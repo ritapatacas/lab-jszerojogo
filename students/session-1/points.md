@@ -47,6 +47,33 @@ Mais em [score](../reference/objects.md#score-lives).
 
 </div>
 
+##### Alternativa: os pontos do jogo
+
+<div class="step">
+
+Em vez dos pontos do player, podes usar os pontos do jogo todo, sem dono:
+
+```js {3}
+let catchCoin = function () {
+  if (player.isTouching(coin)) {
+    Game.score.add(1);
+    coin.getNewPosition();
+  }
+};
+```
+
+<div class="note">
+
+Estes pontos não voltam a 0 sozinhos: põe `Game.score.set(0);` dentro do `start()`.
+
+Usa um ou outro, não os dois: com `Game.score`, os pontos do player deixam de aparecer.
+
+Mais em [Game.score](../reference/game.md#score).
+
+</div>
+
+</div>
+
 <details class="stuck">
 <summary>Não funciona?</summary>
 
@@ -55,6 +82,8 @@ Mais em [score](../reference/objects.md#score-lives).
 | Os pontos sobem sem parar | O `player.addScore(1)` está dentro do `if`? |
 | Os pontos não sobem | Chamaste `catchCoin()` dentro do `run()`? |
 | Os pontos não voltam a 0 | O player é criado dentro do `start()`? |
+| Os pontos não voltam a 0 com `Game.score` | Tens `Game.score.set(0);` dentro do `start()`? |
+| Os pontos do player não aparecem | Tens também `Game.score` no código? Usa só um dos dois. |
 
 </details>
 
