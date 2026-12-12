@@ -76,7 +76,13 @@
     #right > #rightTabs button { flex: 1 1 0; min-height: 0; writing-mode: vertical-rl; padding: 14px 0; overflow: hidden; }   /* the tabs share the whole height */
     /* Grey frame drawn on top, so nothing changes size when it appears. */
     #left::after, #right::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; z-index: 5; }
-    #left.active::after, #right.active::after { border-color: var(--frame); }
+    #left.active::after { border-color: var(--frame); }
+    /* The right panel: a blue frame, the same blue as the open tab, as if it went on from it.
+       While the keyboard is elsewhere, the open tab goes grey. */
+    #right.active::after { border-color: var(--blue); right: 40px; }   /* around the content, next to the tabs */
+    #right.active > #rightTabs { border-left-color: var(--blue); padding-left: 2px; }
+    #right.active #rightTabs button.active { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -2px; }
+    #right:not(.active) #rightTabs button.active { background: #4a4a4a; border-color: #4a4a4a; }
     /* Bottom-right corner of the game: 💡 tips and 🎯 objetivos, each opening a small panel above it */
     #corner { position: absolute; right: 52px; bottom: calc(var(--errorsHeight, 0px) + 12px); z-index: 6; display: flex; gap: 8px; }
     /* like the buttons of the top bar, a little bigger */
@@ -362,17 +368,21 @@
     applyFontSize();
 
 
-    // Grey frame around the area that has the keyboard: the code or the game.
+    // Frame around the area that has the keyboard: yellow on the code, blue on the right panel.
     function setActive(which) {
       document.getElementById("left").classList.toggle("active", which === "editor");
       document.getElementById("right").classList.toggle("active", which === "game");
     }
-    // Clicking inside the game iframe moves focus to it, and the page window loses it.
+    // The game, the documentation or the screen share (all iframes in the right panel) has the keyboard.
+    function rightPanelHasFocus() {
+      return document.activeElement !== document.body && document.getElementById("right").contains(document.activeElement);
+    }
+    // Clicking inside an iframe of the right panel moves focus to it, and the page window loses it.
     window.addEventListener("blur", function () {
-      if (document.activeElement === frame) setActive("game");
+      if (rightPanelHasFocus()) setActive("game");
     });
     window.addEventListener("focus", function () {
-      if (document.activeElement !== frame && !(editor && editor.hasTextFocus())) setActive(null);
+      if (!rightPanelHasFocus() && !(editor && editor.hasTextFocus())) setActive(null);
     });
 
     // ---- Console: shows what the game writes with console.log ----
@@ -1456,7 +1466,7 @@
       updateStatus();
       editor.onDidFocusEditorText(function () { setActive("editor"); });
       editor.onDidBlurEditorText(function () {
-        setTimeout(function () { setActive(document.activeElement === frame ? "game" : null); }, 0);
+        setTimeout(function () { setActive(rightPanelHasFocus() ? "game" : null); }, 0);
       });
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
 
