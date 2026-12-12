@@ -16,6 +16,9 @@ Game = {
   createGame(),           // cria o ecrã do jogo
   startGame(),            // começa o jogo
   stopGame(),             // pára o jogo
+  gameOver(),             // pára o jogo e mostra a mensagem: o fim do jogo
+  restart(),              // recomeça do início: apaga tudo e corre outra vez o start()
+  isGameOver,             // true depois do gameOver(), até o jogo recomeçar
   clear(),                // apaga tudo, para recomeçar
   isRunning(),            // true se o jogo está a correr
   onUpdate(),             // corre a tua função 60 vezes por segundo
@@ -161,7 +164,58 @@ if (ship.isTouching(iceberg)) {
 }
 ```
 
-Para jogar outra vez, usa `clear()` e `startGame(start)`.
+Para jogar outra vez, usa [`restart()`](#restart).
+
+</div>
+
+</div>
+
+### `gameOver(mensagem)`
+
+<div class="step">
+
+O fim do jogo: pára e mostra a mensagem.
+
+```js
+if (player.isTouching(enemy)) {
+  Game.gameOver("GAME OVER");
+}
+```
+
+<div class="note">
+
+- `mensagem`: opcional, o texto que aparece. Sem nada, é "GAME OVER". Para ganhar: `Game.gameOver("GANHASTE!")`
+
+Não recomeça sozinho. Para o jogador poder jogar outra vez, chama o [`restart()`](#restart) numa tecla.
+
+</div>
+
+</div>
+
+### `restart()`
+
+<div class="step">
+
+Recomeça o jogo do início: apaga tudo e corre outra vez o teu `start()`, o que deste ao `Game.startGame(start)`.
+
+```js
+Keyboard.onHold({
+  // ... up, down, left, right ...
+  enter: function () {
+    Game.restart();
+  }
+});
+```
+
+<div class="note">
+
+Põe-na numa tecla à tua escolha (aqui o Enter), no `Keyboard.onHold` das setas. Com o jogo parado, uma tecla do `onHold` corre uma vez por toque: por isso funciona no ecrã de GAME OVER.
+
+Para recomeçar **só** depois do game over: `if (Game.isGameOver) { Game.restart(); }`. O `Game.isGameOver` é `true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar.
+
+Apaga as coisas, as listas, as esperas e a mensagem. Os pontos e as vidas voltam a 0, porque o `start()` cria um player novo.
+
+É o mesmo que `Game.clear()` e, a seguir, `Game.startGame(start)`.
 
 </div>
 
@@ -181,7 +235,7 @@ Game.clear();
 
 Apaga as coisas, os pontos, as vidas, as esperas e a mensagem. Ficam:
 
-- as teclas que registaste no `Keyboard`
+- as teclas que registaste no `Keyboard`, fora do `start()` (as de dentro do `start()` são apagadas: o `start()` volta a criá-las)
 - o `run()` do `Game.onUpdate`
 - o fundo do `createBackground`
 
@@ -211,11 +265,11 @@ Por exemplo, com dois finais possíveis na mesma atualização: um só `if (Game
 
 ```js
 if (Game.isRunning()) {
-  if (points1 >= 10) {
+  if (player1.score >= 10) {
     Game.stopGame();
     showMessage("AZUL GANHA!\nCarrega em Enter");
   }
-  if (points2 >= 10) {
+  if (player2.score >= 10) {
     Game.stopGame();
     showMessage("BRANCO GANHA!\nCarrega em Enter");
   }
@@ -347,7 +401,9 @@ Objetos dentro de `Game`, cada um com as suas funções: escreve `Game.`, o nome
 
 ### score
 
-Gere os pontos. Aparecem no ecrã.
+Gere os pontos do jogo todo, sem dono. Aparecem no ecrã.
+
+Nos teus jogos, usa os pontos do player: [`player.score` e `player.addScore()`](objects.md#score-lives). Cada objeto tem os seus, por isso dá para jogar a dois. Não juntes os dois: com `Game.score`, os pontos dos objetos deixam de aparecer.
 
 #### `set(n)`
 
@@ -420,7 +476,9 @@ if (Game.score.get() >= 10) {
 
 ### lives
 
-Gere as vidas. Aparecem no ecrã como corações.
+Gere as vidas do jogo todo, sem dono. Aparecem no ecrã como corações.
+
+Nos teus jogos, usa as vidas do player: [`player.lives` e `player.loseLife()`](objects.md#score-lives).
 
 #### `set(n)`
 

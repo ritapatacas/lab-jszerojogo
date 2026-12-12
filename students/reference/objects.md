@@ -26,18 +26,27 @@ player = {
   text,                   // para objetos de texto
   size,                   // se o objeto for texto, o tamanho do texto
   removed,                // true depois de remove()
+  score,                  // os pontos deste objeto (começa em 0)
+  lives,                  // as vidas deste objeto
+  speed,                  // quantos pixels anda com moveUp(), moveLeft()... (começa em 4)
 
   move(),                 // move-o
+  moveUp(),               // anda speed pixels para cima (e moveDown, moveLeft, moveRight)
   setPosition(),          // salta para um sítio
   getNewPosition(),       // salta para um sítio ao acaso
   isTouching(),           // true se está a tocar
+  isNear(),               // true se está perto
   getTouching(),          // a coisa em que está a tocar
+  staysOnScreenX(),       // true se o novo x fica dentro do ecrã (e staysOnScreenY, staysOnScreen)
+  isOnWallX(),            // true se o novo x bate na parede (e isOnWallY)
   setColor(),             // muda a cor
   setImage(),             // muda a imagem
   animate(),              // troca de imagem sozinho
   stopAnimation(),        // pára a animação
   show(),                 // mostra-o
   hide(),                 // esconde-o
+  addScore(),             // soma pontos ao score
+  loseLife(),             // tira uma vida
   blink(),                // pisca
   isBlinking(),           // true enquanto pisca
   remove()                // apaga-o do jogo
@@ -279,14 +288,7 @@ Com `true`, o objeto ressalta quando chega a uma borda do ecrã. Só se nota se 
 coin = Draw.circle({ radius: 10, name: "coin" });
 ```
 
-Dá-se ao criar. Várias coisas podem ter o mesmo nome, e depois encontras todas de uma vez:
-
-```js
-if (player.isTouching("coin")) {
-  let coin = player.getTouching("coin");
-  coin.getNewPosition();
-}
-```
+Dá-se ao criar. Várias coisas podem ter o mesmo nome, e depois encontras todas de uma vez com `player.isTouching("coin")`. Para várias moedas, é mais simples uma [lista](../javascript/extras.md#newlist): `player.isTouching(coins)`.
 
 Também aparece nas mensagens de erro, para saberes de que objeto se trata.
 
@@ -313,7 +315,7 @@ Só existem nos objetos criados com `Draw.text`.
 Mostrar os pontos (`"" +` transforma o número em texto):
 
 ```js
-label.text = "" + Game.score.get();
+label.text = "" + player.score;
 ```
 
 </div>
@@ -333,6 +335,50 @@ if (coin.removed) {
 ```
 
 Diz se o objeto já foi apagado com `remove()`. Não o podes mudar: um objeto apagado não volta.
+
+</div>
+
+</div>
+
+<div class="step topic" id="score-lives" data-title="score, lives">
+
+- `score`, `lives`: os **pontos** e as **vidas** deste objeto. Começam em 0
+
+<div class="note">
+
+```js
+player.addScore();        // one more point
+player.lives = 3;         // 3 lives
+player.loseLife();        // now 2
+```
+
+- `score`: os pontos. Soma com [`addScore()`](#addscoren), ou muda com `=`: `player.score = 0`
+- `lives`: as vidas. Tira uma com [`loseLife()`](#loselife); nunca fica abaixo de 0
+
+Os pontos e as vidas aparecem sozinhos no topo do ecrã, a partir do primeiro ponto ou vida. Com dois jogadores, cada um no seu canto.
+
+Para saber os pontos, lê a variável: `if (player.score >= 10) { ... }`.
+
+Cada objeto tem os seus: num jogo a dois, `player1.score` e `player2.score` (ou `player.score` e `enemy.score`), e quem chega primeiro a 10 ganha.
+
+Se o teu jogo usar [`Game.score`](game.md#score) ou `Game.lives` (a maneira antiga), o topo do ecrã mostra só esses, e os pontos dos objetos deixam de aparecer. Usa um ou outro, não os dois.
+
+</div>
+
+</div>
+
+<div class="step topic" id="speed" data-title="speed">
+
+- `speed`: quantos pixels o objeto anda de cada vez com `moveUp()`, `moveDown()`, `moveLeft()` e `moveRight()`. Começa em 4
+
+<div class="note">
+
+```js
+player.speed = 6;
+player.moveRight();   // 6 pixels to the right
+```
+
+Muda-a para o player andar mais depressa ou mais devagar. Não é o mesmo que `speedX` e `speedY`, que fazem o objeto andar **sozinho**.
 
 </div>
 
@@ -361,6 +407,43 @@ player.move(-5, 5);    // left and down at the same time
 ```
 
 Costuma ir dentro de uma tecla, no `Keyboard.onHold`, com uma variável `speed` em vez do número.
+
+</div>
+
+</div>
+
+### `moveUp()`, `moveDown()`, `moveLeft()`, `moveRight()`
+
+<div class="step">
+
+Anda [`speed`](#speed) pixels nessa direção.
+
+```js
+player.moveRight();
+```
+
+<div class="note">
+
+Não recebe nada entre `( )`: anda o que estiver em `player.speed` (por omissão, 4).
+
+Com as setas, no fim do ficheiro:
+
+```js
+Keyboard.onHold({
+  up: function () { player.moveUp(); },
+  down: function () { player.moveDown(); },
+  left: function () { player.moveLeft(); },
+  right: function () { player.moveRight(); }
+});
+```
+
+É o mesmo que `player.move(0, -player.speed)`, sem teres de pensar no sinal.
+
+Dentro do `start()`, logo a seguir a criares o player, há uma forma mais curta: dás a função à tecla, **sem** `( )`, e o `Keyboard` chama-a enquanto a seta está carregada.
+
+```js
+Keyboard.onHold({ up: player.moveUp, down: player.moveDown, left: player.moveLeft, right: player.moveRight });
+```
 
 </div>
 
@@ -409,7 +492,7 @@ Não recebe nada entre `( )`. O sítio novo fica sempre dentro do ecrã.
 
 ```js
 if (player.isTouching(coin)) {
-  Game.score.add(1);
+  player.addScore(1);
   coin.getNewPosition();
 }
 ```
@@ -422,7 +505,7 @@ if (player.isTouching(coin)) {
 
 <div class="step">
 
-`true` se está a tocar em `enemy`. Com um nome, `isTouching("coin")`, é `true` se está a tocar em qualquer coisa com esse `name`.
+`true` se está a tocar em `enemy`. Com uma lista, `isTouching(coins)`, é `true` se está a tocar em qualquer coisa da lista.
 
 ```js
 if (player.isTouching(enemy)) {
@@ -437,6 +520,7 @@ Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
 Entre `( )` podes dar:
 
 - um **objeto**: `player.isTouching(enemy)`
+- uma **lista**: `player.isTouching(coins)`, para qualquer coisa da lista feita com [`newList()`](../javascript/extras.md#newlist)
 - um **nome**, com aspas: `player.isTouching("coin")`, para qualquer coisa criada com `name: "coin"`
 
 Tocar conta sempre com o retângulo à volta do objeto (também nos círculos e nos triângulos). Objetos escondidos nunca tocam em nada.
@@ -445,28 +529,84 @@ Tocar conta sempre com o retângulo à volta do objeto (também nos círculos e 
 
 </div>
 
-### `getTouching("coin")`
+### `isNear(enemy, distância)`
 
 <div class="step">
 
-A coisa com esse `name` em que está a tocar, ou `null`.
+`true` se está perto de `enemy`: os centros estão a menos de `distância` pixels (por omissão, 80).
 
 ```js
-let coin = player.getTouching("coin");
+if (player.isNear(coin)) {
+  player.addScore();
+}
 ```
 
 <div class="note">
 
-Útil quando há várias coisas com o mesmo nome e queres saber **qual** foi:
+Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
+
+- `enemy`: o outro objeto
+- `distância`: opcional, em pixels. `player.isNear(enemy, 40)` é mais perto
+
+Mais fácil de acertar do que `isTouching`: não é preciso tocar mesmo.
+
+</div>
+
+</div>
+
+### `getTouching(coins)`
+
+<div class="step">
+
+A coisa da lista em que está a tocar, ou `null`.
 
 ```js
-if (player.isTouching("coin")) {
-  let coin = player.getTouching("coin");
-  coin.getNewPosition();
+if (player.isTouching(coins)) {
+  player.getTouching(coins).getNewPosition();
 }
 ```
 
-Se não estiver a tocar em nenhuma, dá `null`: por isso pergunta primeiro com `isTouching`.
+<div class="note">
+
+Útil quando há várias moedas numa [lista](../javascript/extras.md#newlist) e queres mexer **naquela** em que tocaste. Logo a seguir, com um ponto, dizes o que lhe acontece:
+
+- `player.getTouching(coins).getNewPosition()`: vai para outro sítio
+- `coins.remove(player.getTouching(coins))`: desaparece
+
+Também aceita um nome: `player.getTouching("coin")`.
+
+Se não estiver a tocar em nenhuma, dá `null`: por isso fica sempre **dentro** do `if` que pergunta com `isTouching`.
+
+</div>
+
+</div>
+
+### `staysOnScreenX(x)`, `staysOnScreenY(y)`
+
+<div class="step" id="staysonscreen">
+
+`true` se, no `x` (ou `y`) novo, fica dentro do ecrã. Pergunta-se **antes** de mexer.
+
+```js
+if (player.staysOnScreenX(player.x + xSpeed)) {
+  player.x = player.x + xSpeed;
+}
+```
+
+<div class="note">
+
+- `x`, `y`: o sítio novo, o canto de cima à esquerda. `player.x + xSpeed` só **calcula**: ainda não mexe
+- conta com o tamanho do objeto: à direita, a parede é `Game.width - player.width`
+
+Para ressaltar, a contrária, `isOnWallX` (e `isOnWallY`): `true` se o sítio novo **bate na parede**.
+
+```js
+if (enemy.isOnWallX(enemy.x + enemy.speedX)) {
+  enemy.speedX = -enemy.speedX;
+}
+```
+
+Para os dois de uma vez: `player.staysOnScreen(x, y)`.
 
 </div>
 
@@ -603,6 +743,61 @@ Para o apagar de vez, usa `remove()`.
 
 </div>
 
+### `addScore(n)`
+
+<div class="step">
+
+Soma `n` pontos ao [`score`](#score-lives) do objeto. Sem nada entre `( )`, soma 1.
+
+```js
+player.addScore();
+```
+
+<div class="note">
+
+- `n`: opcional, quantos pontos. `player.addScore(5)` soma 5
+
+Os pontos aparecem sozinhos no topo do ecrã. Ao apanhar uma moeda:
+
+```js
+let catchCoin = function () {
+  if (player.isTouching(coin)) {
+    player.addScore();
+    coin.getNewPosition();
+  }
+};
+```
+
+Não te esqueças de chamar `catchCoin();` dentro do `run()`.
+
+</div>
+
+</div>
+
+### `loseLife()`
+
+<div class="step">
+
+Tira uma vida ao objeto. Nunca fica abaixo de 0.
+
+```js
+player.loseLife();
+```
+
+<div class="note">
+
+Começa por dar vidas ao objeto, no `start()`: `player.lives = 3;`. Depois:
+
+```js
+if (player.lives === 0) {
+  Game.gameOver();
+}
+```
+
+</div>
+
+</div>
+
 ### `blink(ms)`
 
 <div class="step">
@@ -644,7 +839,7 @@ Por exemplo, enquanto pisca, não perde outra vida:
 ```js
 if (!player.isBlinking()) {
   if (player.isTouching(enemy)) {
-    Game.lives.set(Game.lives.get() - 1);
+    player.loseLife();
     player.blink(1000);
   }
 }

@@ -2,239 +2,18 @@
 
 Aqui tens tudo o que o jogo sabe fazer. Consulta quando precisares: não é para decorar.
 
-Quase tudo está arrumado em três entidades: **Game**, **Draw** e **Keyboard**. O que crias com `Draw` são [objetos](objects.md), com as suas próprias variáveis e funções. Para usar uma coisa, escreve o nome da entidade, um ponto e o nome: `Game.startGame()`, `Draw.circle()`... Há também [outras funções](#mais-funções), que se usam sem nada à frente, e o que é da própria linguagem está em [JavaScript](#javascript).
+Quase tudo está arrumado em três entidades: **Game**, **Draw** e **Keyboard**. O que crias com `Draw` são [objetos](objects.md), com as suas próprias variáveis e funções. Para usar uma coisa, escreve o nome da entidade, um ponto e o nome: `Game.startGame()`, `Draw.circle()`... Há também [outras funções](#mais-funções), que se usam sem nada à frente.
+
+O que é da própria linguagem (blocos `{ }`, variáveis, funções, `if`, `loop`, `luck`...) está em [JavaScript](../javascript/javascript.md).
 
 **Nesta página:**
 
-- [JavaScript](#javascript)
 - [Game](#game)
 - [Draw](#draw)
 - [Objetos](#objetos)
 - [Keyboard](#keyboard)
 - [Mais funções](#mais-funções)
 - [Atalhos do editor](#atalhos-do-editor)
-
-## JavaScript
-
-**A própria linguagem**: o que usas em todo o lado, com qualquer entidade.
-
-<div class="step topic" data-title="Variáveis">
-
-- *Variáveis*: caixas com um nome, onde guardas um valor: um número, um texto, `true`/`false`, um objeto ou até uma função. Crias com `let` e mudas o valor com `=`.
-
-<div class="note">
-
-Uma caixa com um nome, onde guardas um valor. Cria-se com `let`.
-
-```js
-let speed = 4;
-```
-
-- `let` cria a variável. Só se usa **uma vez**, na primeira
-- o nome não leva espaços nem acentos: `speed`, `coinSpeed`
-- `=` guarda o valor que está à direita
-
-Para mudar o valor depois, já não escreves `let`:
-
-```js
-speed = 8;
-speed = speed + 1;   // now 9
-```
-
-Uma variável pode guardar um número, um texto (com aspas), `true`/`false`, um objeto ou uma função.
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="Funções">
-
-- *Funções*: blocos de código com um nome. Primeiro **declaras** (escreves o que fazem, ainda sem correr); depois **chamas** com `( )`, e aí correm.
-
-<div class="note">
-
-Um bloco de código com um nome. **Declarar** é escrevê-la; **chamar** é fazê-la correr, com `( )`.
-
-```js
-let catchCoin = function () {
-  Game.score.add(1);
-};
-
-catchCoin();
-```
-
-- **declarar**: `let nome = function () { ... };`. O código entre `{ }` ainda **não corre**
-- **chamar**: `nome();`. Agora corre
-
-Uma função pode receber detalhes entre `( )`, separados por vírgulas:
-
-```js
-let jump = function (height) {
-  player.y = player.y - height;
-};
-
-jump(40);
-```
-
-Às vezes dás a função a outra, sem a chamar, para ela a correr depois: `Game.onUpdate(run)`, sem `( )`.
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="Objetos">
-
-- *Objetos*: coisas com variáveis e funções lá dentro, como o `player`. Chegas a elas com um ponto: `player.x`, `player.move(5, 0)`.
-
-<div class="note">
-
-Uma coisa com **variáveis** e **funções** lá dentro. Chegas a elas com um ponto.
-
-```js
-player.x = 100;
-player.move(5, 0);
-```
-
-- `player.x`: a variável `x` do `player`
-- `player.move(5, 0)`: a função `move` do `player`
-
-As entidades também são objetos: `Game.score.add(1)` é a função `add` do objeto `score`, que está dentro de `Game`.
-
-Quando crias uma coisa, dás-lhe opções num objeto entre `{ }`:
-
-```js
-player = Draw.square({ x: 50, y: 50, color: "blue" });
-```
-
-Tudo o que um objeto criado com `Draw` tem está em [Objetos](objects.md).
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="if">
-
-- `if`: "se isto for verdade, faz aquilo". O código entre `{ }` só corre quando o que está entre `( )` dá `true`.
-
-<div class="note">
-
-"**Se** isto for verdade, faz aquilo." O código entre `{ }` só corre se o que está entre `( )` for `true`.
-
-```js
-if (player.isTouching(coin)) {
-  Game.score.add(1);
-}
-```
-
-Com `else`, fazes outra coisa quando **não** é verdade:
-
-```js
-if (Game.score.get() >= 10) {
-  showMessage("YOU WIN!");
-} else {
-  coin.getNewPosition();
-}
-```
-
-Para comparar:
-
-- `a < b`: menor
-- `a > b`: maior
-- `a <= b`, `a >= b`: menor ou igual, maior ou igual
-- `a === b`: igual (três `=`)
-- `!`: "não", como em `!player.isBlinking()`
-- `&&`: "e"; `||`: "ou"
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="console.log()">
-
-- `console.log()`: escreve na Consola o que lhe deres. Serve para veres o valor de uma variável enquanto o jogo corre, e descobrir o que está mal.
-
-<div class="note">
-
-Escreve na **Consola**, por baixo do código. Bom para ver o que se passa no jogo.
-
-```js
-console.log(player.x);
-```
-
-Podes escrever texto, números, variáveis ou objetos inteiros:
-
-```js
-console.log("apanhei uma moeda");
-console.log("pontos:", Game.score.get());
-console.log(player);
-```
-
-Dentro do `run()`, escreve 60 vezes por segundo: põe-no dentro de um `if` para não encher a consola.
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="loop(vezes, função)">
-
-- `loop(vezes, função)`: Repete uma função várias vezes seguidas, tudo de uma vez. Bom para criar muitas coisas iguais, como 5 moedas.
-
-<div class="note">
-
-Repete o que está dentro da função, `vezes` vezes, tudo de seguida. Em vez de escreveres a mesma linha 5 vezes, escreves-a uma vez:
-
-```js
-loop(5, function () {
-  Draw.circle({ radius: 10, position: "random", color: "yellow", name: "coin" });
-});
-```
-
-- `vezes`: quantas vezes repetir
-- `função`: o que repetir, entre `function () {` e `}`
-
-Isto cria 5 moedas, cada uma num sítio ao acaso. Como têm todas o mesmo `name`, depois encontras qualquer uma com `player.isTouching("coin")` ou todas com `Game.getObjects("coin")`.
-
-Usa-se no `start()`, para criar as coisas uma vez. Dentro do `run()`, que corre 60 vezes por segundo, ias criar moedas sem parar.
-
-A função recebe o número da **volta**: 0, 1, 2... Serve para pôr cada coisa num sítio diferente:
-
-```js
-loop(3, function (turn) {
-  Draw.square({ x: 50 + turn * 60, y: 50 });
-});
-```
-
-- volta 0: `x` = 50
-- volta 1: `x` = 110
-- volta 2: `x` = 170
-
-Fica uma fila de 3 quadrados lado a lado.
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="luck()">
-
-- `luck()`: `true` ou `false` ao acaso, como atirar uma moeda ao ar. Usa-se num `if`, para escolher entre duas coisas.
-
-<div class="note">
-
-`true` ou `false` ao acaso, como atirar uma moeda ao ar.
-
-```js
-if (luck()) {
-  enemy.speedX = -enemy.speedX;
-}
-```
-
-Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
-
-Metade das vezes dá `true`, metade `false`. Bom para escolher entre duas coisas ao acaso: uma direção, uma cor, um sítio...
-
-</div>
-
-</div>
 
 <div class="step topic group" data-title="Game, Draw, Objetos e Keyboard">
 
@@ -244,7 +23,7 @@ Metade das vezes dá `true`, metade `false`. Bom para escolher entre duas coisas
 
 Em [Game](game.md) encontras:
 
-- o tamanho do ecrã e como criar, começar, parar e recomeçar o jogo
+- o tamanho do ecrã e como criar, começar, parar e recomeçar o jogo; o fim do jogo com [`gameOver`](game.md#gameovermensagem) e o recomeço com [`restart`](game.md#restart)
 - o fundo (estrelas, céu, uma cor ou uma imagem)
 - saber se duas coisas estão perto, e encontrar todas as coisas com o mesmo nome
 - os [pontos](game.md#score), as [vidas](game.md#lives) e correr uma função [mais tarde](game.md#delay)
@@ -265,7 +44,8 @@ Em [Draw](draw.md) encontras:
 Em [Objetos](objects.md) encontras:
 
 - as [variáveis](objects.md#variáveis) que podes ler e mudar (posição, tamanho, cor, velocidade...)
-- as [funções](objects.md#funções): mexer-se, saltar para outro sítio, tocar noutras coisas, mudar de cor, piscar, esconder-se...
+- as [funções](objects.md#funções): mexer-se, saltar para outro sítio, tocar noutras coisas, [ficar dentro do ecrã](objects.md#staysonscreen), mudar de cor, piscar, esconder-se...
+- os [pontos e as vidas](objects.md#score-lives) de cada objeto (`player.addScore()`) e andar sem contas, com [`player.moveLeft()`](objects.md#moveup-movedown-moveleft-moveright)
 
 ## Keyboard
 
@@ -284,7 +64,7 @@ Em [Keyboard](keyboard.md) encontras:
 Game.createGame();
 Game.startGame(start);
 Game.onUpdate(run);
-Game.score.add(1);
+player.addScore(1);
 ```
 
 **`Draw`**: tudo o que aparece no ecrã. Cada função cria uma forma e devolve-a como um objeto.
@@ -333,26 +113,6 @@ let x = randomNum(0, Game.width - coin.width);
 - `max`: o maior número que pode sair
 
 Um dado: `randomNum(1, 6)`.
-
-</div>
-
-</div>
-
-<div class="step topic" data-title="luck()">
-
-- `luck()`: `true` ou `false` ao acaso, como atirar uma moeda ao ar. Usa-se num `if`, para escolher entre duas coisas.
-
-<div class="note">
-
-```js
-if (luck()) {
-  enemy.speedX = -enemy.speedX;
-}
-```
-
-Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
-
-Metade das vezes dá `true`, metade `false`. Bom para escolher entre duas coisas ao acaso: uma direção, uma cor, um sítio...
 
 </div>
 
@@ -422,7 +182,7 @@ console.log(Game);
 
 <div class="next">
 
-[← JavaScript: do Zero ao Jogo](../game.md)
+[← JS: do Zero ao Jogo](../game.md)
 
 [Game →](game.md)
 

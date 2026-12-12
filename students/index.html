@@ -30,7 +30,7 @@
     #side a { display: block; padding: 4px 10px; margin-right: 6px; border-radius: 6px; color: var(--white); text-decoration: none; opacity: 0.85; font-family: "IBM Plex Mono", "Silkscreen", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem; }
     /* The sections of a document (## titles): smaller, with a dotted line, and indented differently from the documents
        (a document's sections start right under its title, more to the left than the documents under it). */
-    /* More space before each main item (JavaScript: do Zero ao Jogo, Sessão 1, Documentação...), except the first. */
+    /* More space before each main item (JS: do Zero ao Jogo, Sessão 1, Documentação...), except the first. */
     #side > a:not(.sub) { margin-top: 18px; }
     #side > .results + a { margin-top: 0; }
     #side .sections { margin: 2px 6px 6px 28px; border-left: 1px dashed #4a4a4a; }   /* under the title of its document */
@@ -47,6 +47,21 @@
       #side { display: none; position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid #333; }
       #side.open { display: block; }
     }
+    /* Inside the editor (its Documentação tab) there is little room: the documents list is a menu (☰) over the page. */
+    /* There: a top bar with the main sections; hovering one lists its pages; the open section's pages are tabs below it. */
+    html.embedded nav { min-height: 0; padding: 0 8px; gap: 10px; flex-wrap: nowrap; align-items: center; background: #1b1b1b; }
+    html.embedded nav > strong { display: none; }
+    /* the open section's pages, as text; the open one underlined. The other sections are in the ☰ menu. */
+    html.embedded nav .subtabs { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 8px 0; }
+    html.embedded nav .subtab { flex: none; color: #bbb; opacity: 1; font-size: 0.85rem; white-space: nowrap; text-decoration: none; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+    html.embedded nav .subtab:hover { color: var(--white); }
+    html.embedded nav .subtab.current { color: var(--white); text-decoration: underline; text-decoration-color: var(--yellow); }
+    html.embedded nav .subtab.section { color: var(--yellow); font-weight: 700; }
+    html.embedded #menuButton { order: -1; flex: none; display: inline-flex; align-items: center; justify-content: center; margin: 0; width: 34px; height: 30px; padding: 0; font-size: 1.1rem; }
+    html.embedded h1, html.embedded h2, html.embedded h3, html.embedded h4, html.embedded .step { scroll-margin-top: calc(var(--navHeight, 41px) + 15px); }
+    html.embedded #layout { display: block; }
+    html.embedded #side { display: none; position: fixed; top: var(--navHeight, 41px); left: 0; right: auto; z-index: 50; width: min(320px, 90vw); height: calc(100vh - var(--navHeight, 41px)); border-right: 1px solid #333; border-left: 0; box-shadow: 8px 0 24px #000a; }
+    html.embedded #side.open { display: block; }
     h1, h2, h3, h4 { line-height: 1.25; color: var(--white); scroll-margin-top: 72px; }   /* a link to a title stops below the top bar */
     h1 { color: var(--yellow); font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 2.8rem; margin-top: 0; }
     h2, h3, h4 { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; }
@@ -54,16 +69,26 @@
     h2 { font-size: 2.4rem; margin-top: 2.2em; padding-bottom: 6px; border-bottom: 1px solid #333; }
     h3 { font-size: 1.5rem; margin-top: 1.6em; }
     h4 { font-size: 1.25rem; margin-top: 1.4em; }
+    /* A subtitle (##### in the .md): plain text, smaller, not in capitals */
+    h5 { font-size: 1.05rem; font-weight: 600; margin: 1.6em 0 0.4em; color: #c9c9c9; text-transform: none; line-height: 1.3; scroll-margin-top: 72px; }
+    html.embedded h5 { scroll-margin-top: calc(var(--navHeight, 41px) + 15px); }
     #page.reference h2 { font-size: 1.7rem; margin-top: 1.8em; }   /* the reference: smaller section titles (Variáveis, Funções...) */
     h1 code, h2 code, h3 code, h4 code { text-transform: none; font-size: 0.8em; }   /* function names keep their case */
     /* A function's own title (### `createGame(opções)`): small monospace text on a lighter background */
     #page h3 > code:only-child, #page h4 > code:only-child, #hint h4 > code:only-child { font-size: 0.95rem; font-weight: 600; letter-spacing: 0; background: #34343a; color: #ffd60a; padding: 4px 10px; border-radius: 6px; }
     /* A step's text, indented under its title: <div class="step"> ... </div> (blank lines around the markdown) */
-    .step { margin-left: 2em; padding-left: 1em; border-left: 2px solid #333; }
+    .step { margin-left: 2em; padding-left: 1em; border-left: 2px solid #333; scroll-margin-top: 72px; }
     /* Code on the left, a short note on the right: <div class="pair"> code block + <div class="note"> ... </div> </div> */
     .pair { margin: 1em 0 1em 1.4em; }
     .pair > p:first-child { margin-top: 0; }
     .pair pre { margin: 0; }
+    /* More room between the text and the code blocks of the page (not in the side panel) */
+    #page .step > pre, #page .pair > pre { margin: 1.4em 0; }
+    #page .step > p, #page .pair > p { margin: 1em 0; }
+    /* More room between sections: after each step (not the short topic lists) and above the titles */
+    #page .step:not(.topic), #page > .pair { margin-bottom: 2.4em; }
+    #page h3 { margin-top: 2.4em; }
+    #page h5 { margin-top: 2.4em; }
     .pair > .note { margin-top: 12px; }   /* narrow screens: the note goes under the code */
     .note { padding: 10px 14px; border-left: 4px solid var(--yellow); background: #262626; }
     .note p { margin: 0.4em 0; }
@@ -105,6 +130,19 @@
       #layout.has-hint .glossary, #layout.has-hint main .panel { display: none; }
       #layout.has-hint .pair .note, #layout.has-hint .step .note { display: none; }
       #layout.has-hint .pair pre { cursor: help; }
+    }
+    html.embedded #hint { top: var(--navHeight, 41px); height: calc(100vh - var(--navHeight, 41px)); }   /* below the editor's tabs bar */
+    /* Inside the editor (embedded): the menu is hidden, so the notes panel fits beside the page from 860px, a little narrower. */
+    @media (min-width: 1100px) {
+      html.embedded #layout.has-hint { display: flex; }
+    }
+    @media (min-width: 860px) and (max-width: 1099px) {
+      html.embedded #layout.has-hint { display: flex; }
+      html.embedded #layout.has-hint #hint { display: block; width: 300px; }
+      html.embedded #layout.has-hint .pair { display: block; }
+      html.embedded #layout.has-hint .glossary, html.embedded #layout.has-hint main .panel { display: none; }
+      html.embedded #layout.has-hint .pair .note, html.embedded #layout.has-hint .step .note { display: none; }
+      html.embedded #layout.has-hint .pair pre { cursor: help; }
     }
     /* Editable code (<div class="live" data-section="1" data-label="Variáveis"> + a ```js block): Monaco, run in the console panel. */
     .live { position: relative; margin: 1.4em 0 1em; --sec: #22e4ff; }
@@ -150,18 +188,27 @@
     .log.warn .text { color: var(--yellow); }
     .log.error { background: #2a1616; }
     .log.error .text { color: #ff8a8a; }
+    /* A friendly hint under an error (from tumo-errors.js) */
+    .log .hint { display: block; margin-top: 4px; color: #ffd60a; font-family: system-ui, sans-serif; }
+    .log .hint .todo { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 4px; background: #f87171; color: #fff; font-weight: 700; }
+    .log .hint .todo code { background: #0002; color: #fff; }
+    .log .hint code { padding: 0 4px; border-radius: 4px; background: #000; color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; }
     /* Buttons at the end: <div class="next"> [← back](link) [next →](link) </div> (back on the left; class "right" for a single button on the right) */
-    .next { display: flex; justify-content: space-between; gap: 12px; margin: 2em 0; }
+    .next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 2em 0; }
     .next.right { justify-content: flex-end; }
     .next p { margin: 0; }
     .next a { display: inline-block; padding: 10px 22px; border-radius: 8px; background: var(--yellow); color: #000; font-weight: 700; }
-    .next p:not(:last-child) a, .next:not(.right) p:only-child a { background: none; border: 2px solid var(--yellow); color: var(--yellow); padding: 8px 20px; }
+    /* a third link goes on its own line, on the right, under the main one: [← back] [next →] [other →] */
+    .next p + p + p { flex-basis: 100%; text-align: right; }
+    .next p:first-child:not(:only-child) a, .next p + p + p a, .next:not(.right) p:only-child a { background: none; border: 2px solid var(--yellow); color: var(--yellow); padding: 8px 20px; }
     .next a:hover { filter: brightness(1.1); }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
     code { background: #2c2c2c; padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, Consolas, monospace; color: #ffcb6b; }
     pre { background: var(--panel); border: 1px solid #333; border-radius: 8px; padding: 14px 16px; overflow: auto; line-height: 1.5; }
     pre code { background: none; padding: 0; color: #e8e8ff; font-size: 0.8rem; }
+    /* ```js {3}: line 3 is new; the other lines (the code they already have) are a little darker */
+    pre code .old { opacity: 0.45; }
     table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
     th, td { border: 1px solid #3a3a3a; padding: 6px 12px; text-align: left; vertical-align: top; }
     th { background: var(--panel); color: var(--white); }
@@ -208,11 +255,53 @@
     #side .results mark { background: var(--yellow); color: #000; border-radius: 2px; }
     #side .results .none { padding: 4px 10px; opacity: 0.7; font-size: 0.9rem; }
     #side .group { display: block; padding: 2px 10px 6px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; }
+    /* <div class="goals">: the session's objectives, behind a button next to the title (it bounces until opened), in a modal */
+    .goals { display: none; }
+    h1:has(.goalsBtn), h2:has(.goalsBtn), h3:has(.goalsBtn), h4:has(.goalsBtn), h5:has(.goalsBtn) { display: flex; align-items: center; gap: 8px; }
+    .goalsBtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; vertical-align: -3px; }
+    .goalsBtn:hover .icon { filter: brightness(1.25); transform: scale(1.15); }
+    .goalsBtn .icon { display: block; width: 16px; height: 16px; background: var(--yellow); -webkit-mask: url(../img/icons/target.png) center / contain no-repeat; mask: url(../img/icons/target.png) center / contain no-repeat; }
+    h1 .goalsBtn { width: 26px; height: 26px; }
+    h1 .goalsBtn .icon { width: 22px; height: 22px; }
+    p > .goalsBtn:first-child { margin-right: 6px; }
+    .goalsBtn .icon.bulb { -webkit-mask-image: url(../img/icons/bulb.png); mask-image: url(../img/icons/bulb.png); }
+    /* a small, slow hop until it is opened */
+    .goalsBtn.new .icon { animation: goalsBounce 2.4s ease-in-out infinite; }
+    @keyframes goalsBounce { 0%, 30%, 100% { transform: translateY(0); } 15% { transform: translateY(-2px); } }
+    @media (prefers-reduced-motion: reduce) { .goalsBtn.new .icon { animation: none; } }
+    /* the box that opens under an icon (on hover, or a click) */
+    .popBox { display: none; position: fixed; z-index: 70; width: min(420px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; padding: 12px 16px; border: 1px solid #444; border-radius: 10px; background: var(--panel); color: var(--white); box-shadow: 0 10px 30px #000c; font-size: 0.9rem; }
+    .popBox.open { display: block; }
+    .popBox h3 { margin: 0 0 0.5em; font-size: 1.2rem; color: var(--yellow); }
+    .popBox .note { border-left: 0; padding: 0; background: none; }
+    .popBox p:first-child, .popBox .note > p:first-child { margin-top: 0; }
+    /* <div class="carousel"> with <img>s inside: one image at a time, with ‹ › and dots (setupCarousels) */
+    .carousel { position: relative; margin: 1.4em 0; }
+    .carousel .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+    .carousel .track::-webkit-scrollbar { display: none; }
+    .carousel .track img { flex: 0 0 100%; width: 100%; height: auto; scroll-snap-align: center; }
+    .carousel .arrow { width: 32px; height: 32px; border: 1px solid #444; border-radius: 50%; background: rgba(20, 20, 20, 0.85); color: var(--yellow); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    .carousel .arrow:disabled { opacity: 0.25; cursor: default; }
+    .carousel .controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; }
+    .carousel .dots { display: flex; gap: 8px; }
+    .carousel .dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: #555; cursor: pointer; }
+    .carousel .dots button.on { background: var(--yellow); }
     /* Toggles in the WL's pages: <details><summary>...</summary> ... </details> */
     details { margin: 10px 0; border: 1px solid #333; border-radius: 6px; background: #1a1a1a; }
     details > summary { cursor: pointer; padding: 6px 12px; color: var(--yellow); }
     details[open] > summary { border-bottom: 1px solid #333; }
     details > :not(summary) { margin-left: 14px; margin-right: 14px; }
+    /* "Não funciona?" at the end of a topic: closed until clicked */
+    details.stuck { margin: 2.4em 0 1.6em; }
+    /* <details class="extra"><summary>Extra: ...</summary> ... </details>: an optional step, closed until clicked */
+    details.extra { margin: 2.4em 0; border-color: var(--yellow); background: rgba(255, 214, 10, 0.06); }
+    details.extra > summary { padding: 10px 14px; font-weight: 700; }
+    details.extra[open] > summary { border-bottom-color: rgba(255, 214, 10, 0.4); }
+    details.extra > .step { margin: 1.4em 14px 1.4em 1em; }
+    /* <div class="substeps">: the steps inside the one above (the parts of a function) */
+    .substeps { margin-left: 2em; }
+    details.stuck > summary { padding: 10px 14px; font-weight: 600; }
+    details.stuck table { margin: 12px 14px 14px; width: calc(100% - 28px); box-sizing: border-box; }
     /* Diagrams written as ```mermaid blocks */
     .mermaid { margin: 1.5em 0; text-align: center; }
     .mermaid svg { max-width: 100%; height: auto; }
@@ -229,6 +318,7 @@
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <script src="../tumo-monaco.js"></script>
+  <script src="../tumo-errors.js"></script>
   <script>
     var siteRoot = new URL("../", location.href).href;   // site/: editor/, students/, img/...
     // The WL's pages (docs/) are next to site/, only in the WL's own copy (the private repository).
@@ -245,7 +335,22 @@
     // Which sessions the students can see: students/config.json, e.g. { "openSessions": 1 }.
     // 0 = no sessions yet: only the start page.
     // Pages of later sessions are not listed and not opened.
-    var SESSION_PAGES = [["session.md", "Sessão"], ["guide.md", "Guia"], ["extras.md", "Extras"]];
+    // Each session: its page (what we do today), one page per topic, and the extras (not in the menu).
+    // The topics are the ones in the session's "Hoje" panel, in the same order.
+    var SESSION_PAGES = [["session.md", "Sessão"], ["extras.md", "Extras"]];
+    var TOPICS = {
+      1: [["arrows.md", "Mover o player com as setas"], ["coins.md", "Moedas"], ["points.md", "Pontos"]],
+      2: [["walls.md", "Limites do ecrã"], ["bounce.md", "Inimigo"], ["game-over.md", "Game over"]],
+      3: [["coins.md", "Várias moedas"], ["lives.md", "Vidas"], ["picture.md", "Uma imagem para o player"]]
+    };
+    // The language itself (blocks, variables, functions, if...): apart from the library's documentation.
+    // Its page (javascript.md, with the Instruções) and one page per topic, all in students/javascript/.
+    // The start page's sections (its ## titles), listed under it in the menu.
+    var HOME_TOPICS = [];
+    var JAVASCRIPT = ["students/javascript/javascript.md", "JavaScript"];
+    var JS_TOPICS = [["javascript.md#instruções", "Instruções"], ["variables.md", "Variáveis"], ["objects.md", "Objetos"],
+                     ["functions.md", "Funções"], ["if.md", "if"], ["extras.md", "Extras"]];
+    function isJavaScript(path) { return /^students\/javascript\//.test(path || ""); }
     var REFERENCE = [
       ["students/reference/documentation.md", "Documentação"],
       ["students/reference/game.md", "Game"],
@@ -304,26 +409,40 @@
 
     var title = document.createElement("strong");
     title.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 12" width="45" height="30" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 11" width="24" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg>';
-    title.title = "JavaScript: do Zero ao Jogo";
+    title.title = "JS: do Zero ao Jogo";
     nav.appendChild(title);
     var menuButton = document.createElement("button");
     menuButton.id = "menuButton";
     menuButton.textContent = "☰ Documentos";
-    menuButton.onclick = function () { side.classList.toggle("open"); };
+    if (window.self !== window.top) {
+      menuButton.textContent = "☰";
+      menuButton.title = "Menu";
+      menuButton.setAttribute("aria-label", "Menu");
+    }
+    menuButton.onclick = function (e) { e.stopPropagation(); side.classList.toggle("open"); };
+    if (window.self !== window.top) {
+      document.documentElement.classList.add("embedded");
+      // The menu closes after choosing a link, or with a click outside it.
+      document.addEventListener("click", function (e) {
+        if (!side.classList.contains("open")) return;
+        if (!side.contains(e.target) || e.target.closest("a")) side.classList.remove("open");
+      });
+    }
     nav.appendChild(menuButton);
     var editorLink = link("../editor/index.html", "", "editor");
     editorLink.setAttribute("aria-label", "Editor");
     editorLink.title = "Editor";
     editorLink.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 5" width="22" height="10" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z"/></svg><span class="label">Editor</span>';
-    nav.appendChild(editorLink);
+    // Inside the editor (its Documentação tab), the editor is already there: no button.
+    if (window.self === window.top) nav.appendChild(editorLink);
 
-    // Under "Guia": a link to each section (## title) of that guide, read from the guide itself.
+    // A link to each section (## title) of a document, read from the document itself.
     var guideCache = {};
     // top: the document is a main item (not indented), so its sections are indented one step less.
     function guideSections(path, top) {
       var box = document.createElement("div");
       box.className = "sections" + (top ? " top" : "");
-      var titles = guideCache[path] || (guideCache[path] = fetch(urlOf(path))
+      var titles = guideCache[path] || (guideCache[path] = fetch(urlOf(path), { cache: "no-cache" })
         .then(function (r) { return r.ok ? r.text() : ""; })
         .then(function (text) {
           var found = [], code = false;
@@ -345,11 +464,15 @@
 
     // ---- Search: every page the student can open, cut into sections (one per title) ----
     function searchablePages() {
-      var pages = ["students/game.md", "students/starter-code.md"];
+      var pages = ["students/game.md"];
       for (var n = 1; n <= openSessions; n++) {
-        SESSION_PAGES.forEach(function (pg) { pages.push("students/session-" + n + "/" + pg[0]); });
+        SESSION_PAGES.concat(TOPICS[n] || []).forEach(function (pg) { pages.push("students/session-" + n + "/" + pg[0]); });
       }
-      if (wl || openSessions > 0) REFERENCE.forEach(function (r) { pages.push(r[0]); });
+      if (wl || openSessions > 0) {
+        pages.push(JAVASCRIPT[0]);
+        JS_TOPICS.forEach(function (t) { if (t[0].indexOf("#") < 0) pages.push("students/javascript/" + t[0]); });
+        REFERENCE.forEach(function (r) { pages.push(r[0]); });
+      }
       if (hasPlans) PLAN.forEach(function (pl) { pages.push(pl[0]); });
       return pages;
     }
@@ -364,7 +487,7 @@
     function buildIndex() {
       if (searchIndex) return searchIndex;
       searchIndex = Promise.all(searchablePages().map(function (path) {
-        return fetch(urlOf(path)).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
+        return fetch(urlOf(path), { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
           .then(function (md) {
             var sections = [], current = { title: "", anchor: "", lines: [] }, pageTitle = path, code = false;
             md.split("\n").forEach(function (line) {
@@ -451,9 +574,10 @@
       return box;
     }
 
-    // Side panel: the start page and the open sessions (each with its pages).
-    // The reference is listed once a session is open (openSessions > 0), and while one of its pages is open.
-    // The open document also lists its sections (## titles) under its link. The guide always does, while its session is open.
+    // Side panel: the start page (with its sections), JavaScript (with its topics), the open sessions
+    // (each with its topics) and the Documentação (the library).
+    // JavaScript and the Documentação are listed once a session is open (openSessions > 0), and while one of their pages is open.
+    // The open document also lists its sections (## titles) under its link.
     function buildSide() {
       side.textContent = "";
       side.classList.remove("searching");
@@ -462,28 +586,41 @@
       function add(a) {
         side.appendChild(a);
         var path = /^\?doc=([^#]+)$/.exec(a.getAttribute("href") || "");
-        if (path && path[1] === doc && !/\/guide\.md$/.test(doc)) side.appendChild(guideSections(doc, !a.classList.contains("sub")));
+        if (path && path[1] === doc && !sessionOf(doc) && !isJavaScript(doc)) side.appendChild(guideSections(doc, !a.classList.contains("sub")));
       }
       var home = link("?doc=students/game.md", "", doc === "students/game.md" ? "current" : "");
-      home.innerHTML = "JavaScript:<br>do Zero ao Jogo";
-      add(home);
-      add(link("?doc=students/starter-code.md", "O código de início", "sub" + (doc === "students/starter-code.md" ? " current" : "")));
+      home.textContent = "JS: do Zero ao Jogo";
+      side.appendChild(home);
+      // The sub-topics show only under the group of the open page (the others show just their title).
+      if (doc === "students/game.md") {
+        HOME_TOPICS.forEach(function (t) { side.appendChild(link("?doc=students/game.md#" + slug(t), t, "sub")); });
+      }
+      var showRef = wl || openSessions > 0 || /^students\/(reference|javascript)\//.test(doc || "");
+      // JavaScript comes before the sessions: the students start with the language.
+      if (showRef) {
+        add(link("?doc=" + JAVASCRIPT[0], JAVASCRIPT[1], doc === JAVASCRIPT[0] ? "current" : ""));
+        if (isJavaScript(doc)) JS_TOPICS.forEach(function (t) {
+          var path = "students/javascript/" + t[0];
+          side.appendChild(link("?doc=" + path, t[1], "sub" + (doc === path ? " current" : "")));
+        });
+      }
       for (var n = 1; n <= openSessions; n++) {
         var first = "students/session-" + n + "/session.md";
-        add(link("?doc=" + first, "Sessão " + n, doc === first ? "current" : ""));
-        if (sessionOf(doc) === n) {
-          SESSION_PAGES.slice(1).forEach(function (pg) {
-            var path = "students/session-" + n + "/" + pg[0];
-            add(link("?doc=" + path, pg[1], "sub" + (doc === path ? " current" : "")));
-            if (pg[0] === "guide.md") side.appendChild(guideSections(path));
-          });
-        }
+        // The open session shows its topics (each one a page).
+        side.appendChild(link("?doc=" + first, "Sessão " + n, doc === first ? "current" : ""));
+        if (sessionOf(doc) === n) (TOPICS[n] || []).forEach(function (t) {
+          var path = "students/session-" + n + "/" + t[0];
+          side.appendChild(link("?doc=" + path, t[1], "sub" + (doc === path ? " current" : "")));
+        });
       }
-      if (wl || openSessions > 0 || /^students\/reference\//.test(doc || "")) {
+      if (showRef) {
+        var inReference = /^students\/reference\//.test(doc || "");
         REFERENCE.forEach(function (r, i) {
+          if (i && !inReference) return;
           add(link("?doc=" + r[0], r[1], (i ? "sub" : "") + (doc === r[0] ? " current" : "")));
         });
       }
+      buildTabs();
       if (hasPlans) {
         var sep = document.createElement("div");
         sep.className = "sep";
@@ -492,9 +629,40 @@
         label.className = "group";
         label.textContent = "WL";
         side.appendChild(label);
+        var inPlans = PLAN.some(function (pl) { return pl[0] === doc; });
         PLAN.forEach(function (pl, i) {
+          if (i && !inPlans) return;
           add(link("?doc=" + pl[0], pl[1], (i ? "sub" : "") + (doc === pl[0] ? " current" : "")));
         });
+      }
+    }
+
+    // Inside the editor: one bar with the ☰ menu (all the sections) and the pages of the open section.
+    var SESSION_NAMES = { 1: "Comandar", 2: "Complicar", 3: "Completar" };
+    function buildTabs() {
+      if (window.self === window.top) return;
+      nav.querySelectorAll(".subtabs").forEach(function (t) { t.remove(); });
+      var bare = (doc || "").split("#")[0];
+      function pages(folder, list) {
+        return list.map(function (t) { return ["students/" + folder + "/" + t[0], t[1]]; });
+      }
+      var list = [["students/game.md", "JS:0"]];
+      var n = sessionOf(bare);
+      if (isJavaScript(bare)) list = pages("javascript", JS_TOPICS);
+      else if (n) list = [["students/session-" + n + "/session.md", "Sessão " + n + (SESSION_NAMES[n] ? " — " + SESSION_NAMES[n] : ""), "section"]].concat(pages("session-" + n, TOPICS[n] || []));
+      else if (/^students\/reference\//.test(bare)) list = REFERENCE;
+      var subtabs = document.createElement("div");
+      subtabs.className = "subtabs";
+      list.forEach(function (pg) {
+        var here = pg[0].split("#")[0] === bare;
+        subtabs.appendChild(link("?doc=" + pg[0], pg[1], "subtab" + (pg[2] ? " " + pg[2] : "") + (here ? " current" : "")));
+      });
+      nav.appendChild(subtabs);
+      if (!buildTabs.watching && window.ResizeObserver) {
+        buildTabs.watching = true;
+        new ResizeObserver(function () {
+          document.documentElement.style.setProperty("--navHeight", nav.offsetHeight + "px");
+        }).observe(nav);
       }
     }
 
@@ -581,7 +749,7 @@
       outside.replace(INCLUDE, function (all, file, anchor, rows) {
         var target = new URL(file, urlOf(path)).href;
         var targetPath = relOf(target) || file;
-        jobs.push(fetch(target).then(function (r) { return r.ok ? r.text() : ""; }).then(function (md) {
+        jobs.push(fetch(target, { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (md) {
           var part = sectionOf(md, anchor);
           if (part === null) return { all: all, md: "*(parte em falta: " + file + "#" + anchor + ")*" };
           if (rows) part = onlyRows(part, rows.split(",").map(function (s) { return s.trim(); }));
@@ -630,6 +798,32 @@
       return out + escapeHtml(code.slice(last));
     }
 
+    // What is new in a code block, shown in the normal colour; the rest (the code they already have) is darker.
+    //   ```js {3,5-6}   the lines 3, 5 and 6 are new
+    //   «...»           inside a line, only this part is new: if («player.staysOnScreenX(x)») {
+    function markNew(code, spec, text) {
+      var isNew = {};
+      spec.split(",").forEach(function (part) {
+        if (!part) return;
+        var r = part.split("-").map(Number);
+        for (var n = r[0]; n <= (r[1] || r[0]); n++) isNew[n] = true;
+      });
+      code.innerHTML = text.replace(/\n$/, "").split("\n").map(function (line, i) {
+        if (isNew[i + 1]) return highlight(line.replace(/[«»]/g, ""));
+        return line.split(/«(.*?)»/).map(function (part, j) {
+          if (!part) return "";
+          return j % 2 ? highlight(part) : '<span class="old">' + highlight(part) + "</span>";
+        }).join("");
+      }).join("\n");
+    }
+
+    // ```js {3,5-6}, or a block with «...»: keeps what is new (marked keeps only the language).
+    marked.use({ renderer: { code: function (token) {
+      var m = /^(js|javascript)(?:\s*\{([\d,\s-]*)\})?\s*$/.exec(token.lang || "");
+      if (!m || (m[2] === undefined && token.text.indexOf("«") < 0)) return false;
+      return '<pre><code class="language-js" data-new="' + (m[2] || "").replace(/\s/g, "") + '">' + escapeHtml(token.text) + "</code></pre>\n";
+    } } });
+
     function slug(text) {
       return text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
     }
@@ -663,7 +857,8 @@
         if (li.parentElement) li.parentElement.classList.add("tasks");
       });
       box.querySelectorAll("pre code.language-js, pre code.language-javascript").forEach(function (c) {
-        c.innerHTML = highlight(c.textContent);
+        if (c.dataset.new !== undefined) markNew(c, c.dataset.new, c.textContent);
+        else c.innerHTML = highlight(c.textContent);
       });
       box.querySelectorAll("img").forEach(function (img) {
         img.src = new URL(img.getAttribute("src"), base).href;
@@ -671,6 +866,12 @@
       box.querySelectorAll("a[href]").forEach(function (a) {
         var href = a.getAttribute("href");
         if (href.charAt(0) === "#") return;
+        // [texto](config:stream): the link to the WL's screen, from students/config.json. Without one, the item goes.
+        if (href === "config:stream") {
+          if (streamUrl) { a.href = streamUrl; a.target = "_blank"; a.rel = "noopener"; }
+          else (a.closest("li") || a).remove();
+          return;
+        }
         var url = new URL(href, base);
         var rel = relOf(url.href);
         var md = rel && rel.split("#")[0].split("?")[0];
@@ -701,6 +902,7 @@
     // Side panel: each .pair (code + .note) puts its note in #hint while the mouse is over it, followed by the
     // words it uses: <div class="pair" data-terms="variavel funcao"> ... </div>, defined in the page as
     // <div class="term" data-term="variavel"> ... </div> (inside <div class="glossary">).
+    var openPair = function () {};   // set by setupHint: shows a topic's note in the side panel
     function setupHint() {
       var layout = document.getElementById("layout");
       var hint = document.getElementById("hint");
@@ -709,7 +911,8 @@
       var panel = page.querySelector(".panel");   // links and tips, always at the top of the side panel
       var panelHtml = panel ? '<div class="panel">' + panel.innerHTML + "</div>" : "";
       page.querySelectorAll(".term").forEach(function (t) { terms[t.getAttribute("data-term")] = t; });
-      layout.classList.toggle("has-hint", pairs.length > 0 || !!panel);
+      var embedded = window.self !== window.top;   // inside the editor: no side panel, the notes show in the page
+      layout.classList.toggle("has-hint", !embedded && (pairs.length > 0 || !!panel));
       function termsHtml(names, title) {
         var html = "";
         names.forEach(function (n) { if (terms[n]) html += '<div class="term">' + terms[n].innerHTML + "</div>"; });
@@ -722,7 +925,7 @@
         var title = pair.getAttribute("data-title") || "";
         var h = pair;
         var titleHtml = "";
-        while (!title && !titleHtml && (h = h.previousElementSibling)) { if (/^H[1-4]$/.test(h.tagName)) titleHtml = h.innerHTML; }
+        while (!title && !titleHtml && (h = h.previousElementSibling)) { if (/^H[1-5]$/.test(h.tagName)) titleHtml = h.innerHTML; }
         pairs.forEach(function (p) { p.classList.toggle("active", mark && p === pair); });
         var names = (pair.getAttribute("data-terms") || "").split(/\s+/).filter(Boolean);
         hint.innerHTML = (title || titleHtml ? "<h4>" + titleHtml + "</h4>" : "") + '<div class="note">' + note.innerHTML + "</div>" + termsHtml(names, "O que é?");
@@ -741,10 +944,15 @@
         hint.innerHTML = panelHtml + termsHtml(Object.keys(terms), "Palavras importantes");
       }
       reset();
+      // A topic opened from a link stays in the panel until the mouse moves (scrolling there passes under a still mouse).
+      var pinned = false;
+      document.addEventListener("mousemove", function () { pinned = false; });
+      openPair = function (pair) { if (pairs.indexOf(pair) >= 0) { showPair(pair, true); pinned = true; } };
+      function hover(pair) { if (!pinned) showPair(pair, true); }
       pairs.forEach(function (pair) {
-        pair.addEventListener("mouseenter", function () { showPair(pair, true); });
+        pair.addEventListener("mouseenter", function () { hover(pair); });
         var title = pair.previousElementSibling;   // the title just above also updates the panel
-        if (title && /^H[2-4]$/.test(title.tagName)) title.addEventListener("mouseenter", function () { showPair(pair, true); });
+        if (title && /^H[2-5]$/.test(title.tagName)) title.addEventListener("mouseenter", function () { hover(pair); });
       });
     }
 
@@ -785,8 +993,10 @@
       window.addEventListener("error", function (e) {
         var at = where(e.error && e.error.stack);
         // A syntax error has no stack: its line is counted from the top of the game page (see pageLine below).
+        // (Its file is the game page itself, not parte-N.js: window.__part says which block was being run.)
         var file = /parte-(\d+)\.js/.exec(e.filename || "");
-        if (!at.line && file && e.lineno) at = { part: Number(file[1]), line: 0, pageLine: e.lineno };
+        if (!at.line && e.lineno && !/tumo-jslab\.js/.test(e.filename || ""))
+          at = { part: file ? Number(file[1]) : window.__part, line: 0, pageLine: e.lineno };
         send("error", at, e.message);
       });
     }
@@ -870,6 +1080,12 @@
         var text = document.createElement("span");
         text.className = "text";
         text.textContent = m.text;
+        if (m.hint) {
+          var hint = document.createElement("span");
+          hint.className = "hint";
+          hint.innerHTML = "⚠️ " + TumoErrors.toHtml(m.hint);
+          text.appendChild(hint);
+        }
         row.appendChild(from);
         row.appendChild(text);
         logs.appendChild(row);
@@ -879,15 +1095,22 @@
     }
 
     // Runs blocks of code in a frame and sends their messages to onLog.
+    // An error also gets a hint in plain words (tumo-errors.js), from its message and the code of its block.
     function makeRunner(frame, onLog) {
-      var firstLine = {};
+      var firstLine = {}, codes = {};
       window.addEventListener("message", function (e) {
         if (e.source !== frame.contentWindow || !e.data || !e.data.liveLog) return;
         var m = e.data.liveLog;
         if (m.pageLine && firstLine[m.part]) m.line = m.pageLine - firstLine[m.part] + 1;
+        if (m.level === "error" && window.TumoErrors && codes[m.part] !== undefined)
+          m.hint = TumoErrors.explain(m.text, { code: codes[m.part], line: m.line, win: frame.contentWindow });
         onLog(m);
       });
-      return { run: function (blocks) { runInFrame(frame, blocks, firstLine); } };
+      return { run: function (blocks) {
+        codes = {};
+        blocks.forEach(function (b) { codes[b.n] = b.code; });
+        runInFrame(frame, blocks, firstLine);
+      } };
     }
 
     // The game page that runs some blocks of code, in order, each as its own script named parte-N.js.
@@ -975,20 +1198,151 @@
       });
     }
 
+    // A button next to the page title (it bounces until opened) that shows some content in a modal.
+    function titleModal(nodes, titleText, icon, place) {
+      var box = document.createElement("div");
+      box.className = "popBox";
+      var title = document.createElement("h3");
+      title.textContent = titleText;
+      if (titleText) box.appendChild(title);
+      nodes.forEach(function (n) { box.appendChild(n); });
+      document.body.appendChild(box);
+      var button = document.createElement("button");
+      button.type = "button"; button.className = "goalsBtn new";
+      button.setAttribute("aria-label", titleText || "Dica");
+      button.innerHTML = '<span class="icon ' + icon + '"></span>';
+      var hideTimer = 0, pinned = false;
+      function open() {
+        clearTimeout(hideTimer);
+        button.classList.remove("new");
+        box.classList.add("open");
+        var r = button.getBoundingClientRect();
+        var width = box.offsetWidth;
+        box.style.left = Math.max(8, Math.min(r.left - 8, window.innerWidth - width - 8)) + "px";
+        var top = r.bottom + 6;
+        if (top + box.offsetHeight > window.innerHeight - 8 && r.top - box.offsetHeight - 6 > 8) top = r.top - box.offsetHeight - 6;   // no room below: above it
+        box.style.top = top + "px";
+      }
+      function close() { pinned = false; box.classList.remove("open"); }
+      function later() { if (!pinned) hideTimer = setTimeout(close, 200); }
+      button.addEventListener("mouseenter", open);
+      button.addEventListener("mouseleave", later);
+      box.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+      box.addEventListener("mouseleave", later);
+      // a click keeps it open (on a touch screen there is no hover); a click outside or scrolling closes it
+      button.addEventListener("click", function (e) { e.stopPropagation(); if (pinned) close(); else { open(); pinned = true; } });
+      document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
+      window.addEventListener("scroll", close, { passive: true });
+      if (place) { place(button); return; }
+      var h1 = page.querySelector("h1");
+      if (h1) h1.insertBefore(button, h1.firstChild); else page.insertBefore(button, page.firstChild);
+    }
+
+    // <div class="goals" data-title="...">: the session's objectives, behind a target button.
+    // Inside the editor, <div class="pair" data-default> (the topic at the top of a page): its note, behind a bulb button.
+    function setupGoals() {
+      Array.prototype.forEach.call(page.querySelectorAll(".goals"), function (box) {
+        titleModal(Array.prototype.slice.call(box.childNodes), box.dataset.title || "Objetivos", "target");
+        box.remove();
+      });
+      if (window.self === window.top) return;   // only inside the editor: elsewhere the notes show in the side panel
+      var pair = page.querySelector(".pair[data-default]");
+      var note = pair && pair.querySelector(".note");
+      if (note) {
+        note.remove();
+        titleModal([note], pair.getAttribute("data-title") || "", "bulb");
+      }
+      // Every other note (of a step or a pair): a bulb next to the title just above, or in the box's corner.
+      Array.prototype.forEach.call(page.querySelectorAll(".step > .note, .pair > .note"), function (n) {
+        var box = n.parentElement;
+        var heading = box.previousElementSibling;
+        if (!heading || !/^H[2-5]$/.test(heading.tagName)) heading = null;
+        n.remove();
+        titleModal([n], heading ? heading.textContent : (box.getAttribute("data-title") || "Dica"), "bulb", function (button) {
+          var first = box.firstElementChild;
+          if (heading) heading.insertBefore(button, heading.firstChild);
+          else if (first && first.tagName === "P") first.insertBefore(button, first.firstChild);
+          else box.insertBefore(button, box.firstChild);
+        });
+      });
+    }
+
+    // <div class="carousel"> + <img>s: shows one image at a time. Swipe, ‹ ›, the dots or the arrow keys move it.
+    function setupCarousels() {
+      Array.prototype.forEach.call(page.querySelectorAll(".carousel"), function (box) {
+        var imgs = Array.prototype.slice.call(box.querySelectorAll("img"));
+        if (imgs.length < 2) return;
+        var track = document.createElement("div");
+        track.className = "track";
+        imgs.forEach(function (img) { track.appendChild(img); });
+        box.innerHTML = "";
+        box.appendChild(track);
+        var button = function (cls, label, text) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = cls; b.setAttribute("aria-label", label); b.textContent = text || "";
+          return b;
+        };
+        var prev = button("arrow back", "Anterior", "‹"), next = button("arrow forward", "Seguinte", "›");
+        var dots = document.createElement("div");
+        dots.className = "dots";
+        var dotButtons = imgs.map(function (img, n) {
+          var d = button("", "Imagem " + (n + 1));
+          d.addEventListener("click", function () { go(n); });
+          dots.appendChild(d);
+          return d;
+        });
+        var controls = document.createElement("div");
+        controls.className = "controls";
+        controls.appendChild(prev); controls.appendChild(dots); controls.appendChild(next);
+        box.appendChild(controls);
+        var current = 0;
+        function go(n) {
+          n = Math.max(0, Math.min(imgs.length - 1, n));
+          track.scrollTo({ left: n * track.clientWidth });
+        }
+        function mark() {
+          current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+          prev.disabled = current === 0;
+          next.disabled = current === imgs.length - 1;
+          dotButtons.forEach(function (d, n) { d.classList.toggle("on", n === current); });
+        }
+        prev.addEventListener("click", function () { go(current - 1); });
+        next.addEventListener("click", function () { go(current + 1); });
+        track.tabIndex = 0;
+        track.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") { e.preventDefault(); go(current - 1); }
+          if (e.key === "ArrowRight") { e.preventDefault(); go(current + 1); }
+        });
+        track.addEventListener("scroll", mark);
+        mark();
+      });
+    }
+
     function show(text) {
       page.innerHTML = marked.parse(text, { gfm: true });
       page.classList.toggle("reference", /^students\/reference\//.test(doc));
       fixLinks(page);
+      setupGoals();
       setupHint();
       setupLive();
       setupMini();
+      setupCarousels();
       renderMermaid();
       document.title = "JS:documentação";
-      if (location.hash) {
-        var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (target) target.scrollIntoView();
-      }
+      goToHash();
     }
+
+    // #name in the address: scroll there and, for a topic (as in the links from the editor's errors), open its note.
+    function goToHash() {
+      if (!location.hash) return;
+      var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!target) return;
+      var closed = target.closest("details");   // a link into a closed extra opens it
+      if (closed) closed.open = true;
+      target.scrollIntoView({ block: "start" });
+      openPair(target);
+    }
+    window.addEventListener("hashchange", goToHash);
 
     function load() {
       if (!doc) doc = "students/game.md";
@@ -997,7 +1351,7 @@
       buildSide();
       if (!valid) { page.textContent = "Documento não encontrado."; return; }
       if (sessionOf(doc) > openSessions) { page.textContent = "Esta sessão ainda não está disponível."; return; }
-      fetch(urlOf(doc))
+      fetch(urlOf(doc), { cache: "no-cache" })   // always the latest version of the page (checks with the server)
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(function (text) { return resolveIncludes(text, doc); })
         .then(show)
@@ -1024,9 +1378,13 @@
       .then(function (r) { if (r.ok) { hasPlans = true; wl = true; } })
       .catch(function () {});
 
+    var streamUrl = "";   // "stream" in students/config.json: the WL's screen, live (vdo.ninja)
     var configCheck = fetch(siteRoot + "students/config.json", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : {}; })
-      .then(function (cfg) { if (Number(cfg.openSessions) >= 0) openSessions = Number(cfg.openSessions); })
+      .then(function (cfg) {
+        if (Number(cfg.openSessions) >= 0) openSessions = Number(cfg.openSessions);
+        if (typeof cfg.stream === "string" && /^https:\/\//.test(cfg.stream)) streamUrl = cfg.stream;
+      })
       .catch(function () {});
 
     Promise.all([plansCheck, configCheck]).then(load);

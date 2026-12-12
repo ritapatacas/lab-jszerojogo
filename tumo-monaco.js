@@ -153,11 +153,15 @@
         triggerCharacters: ["."],
         provideCompletionItems: function (model, position) {
           var before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
-          var m = before.match(/([A-Za-z_$][\w$]*)\.(\w*)$/);
-          if (!m) return { suggestions: [] };
-          var name = m[1];
-          var made = new RegExp("\\b" + name + "\\s*=\\s*(Draw\\.\\w+|[\\w$]+\\.(getTouching|touching))\\s*\\(");
-          if (!made.test(allCode(model))) return { suggestions: [] };
+          // "player.getTouching(coins)." is a drawn object too (the coin it touches).
+          var m = before.match(/\.(?:getTouching|touching)\([^()]*\)\.(\w*)$/);
+          if (m) m = [m[0], "", m[1]];
+          else {
+            m = before.match(/([A-Za-z_$][\w$]*)\.(\w*)$/);
+            if (!m) return { suggestions: [] };
+            var made = new RegExp("\\b" + m[1] + "\\s*=\\s*(Draw\\.\\w+|[\\w$]+\\.(getTouching|touching))\\s*\\(");
+            if (!made.test(allCode(model))) return { suggestions: [] };
+          }
           var range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: position.column - m[2].length, endColumn: position.column };
           return { suggestions: members.map(function (s) { return Object.assign({ range: range }, s); }) };
         }

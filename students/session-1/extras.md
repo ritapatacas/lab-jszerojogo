@@ -42,7 +42,7 @@ player.move(0, -speed)
 
 Cria uma segunda moeda, de outra cor e mais pequena, que vale **5 pontos**.
 
-Em [`Game.score`](../reference/game.md#score) vês tudo o que podes fazer com os pontos, e em [Objetos](../reference/objects.md) o que a moeda sabe fazer. Uma moeda que pisca? Que aparece só durante uns segundos?
+Em [`score`](../reference/objects.md#score-lives) vês tudo o que podes fazer com os pontos do player, e em [Objetos](../reference/objects.md) o que a moeda sabe fazer. Uma moeda que pisca? Que aparece só durante uns segundos?
 
 <div class="note">
 
@@ -53,7 +53,7 @@ Precisa da sua **própria variável** e do seu **próprio `if`**.
 - faz uma função como a `catchCoin()` e chama-a no `run()`
 
 ```js
-Game.score.add(5)
+player.addScore(5);
 ```
 
 </div>
@@ -169,6 +169,6 @@ Há mais imagens na pasta `img/sprites/` (fantasmas, maçã, morango).
 
 <div class="next">
 
-[← Sessão 1](session.md)
+[← Pontos](points.md)
 
 </div>

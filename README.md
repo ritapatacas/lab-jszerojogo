@@ -1,4 +1,4 @@
-# JavaScript: do Zero ao Jogo
+# JS: do Zero ao Jogo
 
 O site do curso: <https://ritapatacas.github.io/tumo-jslab/>
 

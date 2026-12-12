@@ -1,16 +1,14 @@
 # Sessão 1 — Comandar
 
-<div class="pair" data-default data-title="Hoje">
+![Sessão 1: o que o jogo vai ter e o que vais aprender](../../img/guides/sessions-1.png)
 
-![Sessão 1: o que o jogo vai ter e o que vais aprender](../../img/guides/diagram_session-1.svg)
+<div class="goals" data-title="Objetivos da sessão">
 
-<div class="note">
-
-No fim de hoje vais ter um jogo em que:
+No fim desta sessão vais ter um jogo em que:
 
 - [ ] **moves o player** com as setas
 - [ ] **apanhas moedas**
-- [ ] **sistema de pontos**
+- [ ] **ganhas pontos**
 
 Vais também aprender:
 
@@ -21,277 +19,224 @@ Vais também aprender:
 
 </div>
 
-</div>
+<details id="o-codigo-de-inicio">
+<summary>O código de início</summary>
 
-<div class="pair" data-title="Como trabalhar">
+O jogo já tem um quadrado azul. O código dele tem **3 partes**: experimenta-as aqui.
 
-**Já percebeste como vais trabalhar?**
+Podes mudar o código dos blocos. Carrega em **▶** (ou `Ctrl` + `Enter`) para correr. Por baixo de cada bloco tens a **consola** e o **jogo**.
 
-<div class="note">
+No `game.js` há uma primeira linha, `/// <reference ...>`: ignora-a.
 
-Abre o [editor](../../editor/index.html), muda o código e carrega em **▶ Correr** (ou `Ctrl` + `R`).
+##### 1. Criar o jogo e as variáveis
 
-Se algo correr mal, aparece uma barra **vermelha** por baixo do jogo com a mensagem e a linha.
+Cria o ecrã e uma caixa vazia para o player.
 
-O [guia](guide.md) tem tudo o que precisas hoje.
-
-</div>
-
-</div>
-
-## Passos
-
-### 1. Conhece o ecrã
-
-<div class="step" data-terms="coordenadas">
-
-O canto de cima à esquerda é `(0, 0)`. Para a direita, o `x` aumenta. Para **baixo**, o `y` aumenta.
-
-Muda a [cor e o tamanho](guide.md#desenhar) do player. Depois põe-no num canto, com `x` e `y`.
-
-Experimenta outras zonas do jogo: em cima ao meio, em baixo à direita... Ou deixa o jogo escolher, com `position: "random"`: corre outra vez e o player aparece noutro sítio.
-
-<div class="note">
-
-O ecrã é uma grelha de **pixels**. A posição de cada coisa é um par `(x, y)`:
-
-- `x` cresce para a **direita**
-- `y` cresce para **baixo**
+<div class="live" data-section="1" data-label="Variáveis">
 
 ```js
-Draw.square({ x: 40, y: 300, size: 24, color: "white" })
-```
+/*  =========================================================================
+    ------------------------- JS: DO ZERO AO JOGO! --------------------------
+    =========================================================================  */
 
-Em vez de `x` e `y`, podes usar `position`:
+Game.createGame();   // creates the game: the screen where everything shows up
 
-```js
-Draw.square({ position: "random", color: "white" })   // anywhere in the game
-Draw.square({ position: "center", color: "white" })   // in the middle
+
+
+
+/*  ------------------------  DECLARE VARIABLES  ------------------------  */
+
+let player;   // our main object, created in start()
 ```
 
 </div>
 
-</div>
+- [`Game`](../reference/game.md): a **caixa de ferramentas** do jogo. Escreve `Game.` e o nome da ferramenta
+- [`createGame()`](../reference/game.md#creategameopções): cria o **ecrã**
+- `let player;`: uma **variável**, ainda vazia. O `start()` é que a enche
 
-### 2. Uma variável para a velocidade
-
-<div class="step" data-terms="variavel">
-
-Cria uma [variável](guide.md#variáveis) `speed` com o número de pixels que o player anda de cada vez.
-
-<div class="note">
-
-Cria-a no **topo** do ficheiro, fora das funções. Depois usa o nome em vez do número: para mudar a velocidade, só mudas num sítio.
+Para mudar uma variável, só `=`:
 
 ```js
 let speed = 4;
+speed = 8;
 ```
 
-</div>
+Mais em [variáveis](../javascript/variables.md).
 
-</div>
+##### 2. Declarar as funções
 
-### 3. Mexe o player
+Diz o que o jogo faz. Ainda **não corre**.
 
-<div class="step" data-terms="funcao variavel">
-
-Antes de escrever código, pensa (vamos fazê-lo juntos): o que tem de acontecer para o player se mexer? O que muda quando ele vai para a **direita**? E para a **esquerda**, para **cima** e para **baixo**?
-
-Escreve uma [função](guide.md#a-tua-própria-função) para que o player saiba mover-se! `player.move()`
-
-A função recebe `xSpeed` e `ySpeed`: muda o `x` do player em `xSpeed` e o `y` em `ySpeed`.
-
-Depois preenche as [teclas](guide.md#teclas): cada seta chama `player.move`, na sua direção, com a tua `speed`.
-
-Muda o valor de `speed`. O que acontece?
-
-**Na documentação:** [funções](../reference/documentation.md#javascript) · [`x` e `y` dos objetos](../reference/objects.md#variáveis) · [`Keyboard.onHold`](../reference/keyboard.md#onhold-tecla-função-)
-
-<div class="note">
-
-Escreve a função em `start()`, logo a seguir a criares o player.
-
-Lá dentro, o novo `x` é o `x` de agora mais `xSpeed`. O mesmo para o `y` com `ySpeed`.
-
-Para a esquerda ou para cima, usa um número **negativo**.
-
-Em cada seta, chama a função com quanto o player anda em `x` e em `y`:
+<div class="live" data-section="2" data-label="Funções">
 
 ```js
-player.move(x, y)
-```
+/*  ------------------------  START FUNCTION  ------------------------  */
 
-</div>
+let start = function () {   // the place to create the objects
+  player = Draw.square({ position: "center", color: "blue" });
 
-</div>
-
-### 4. Uma moeda
-
-<div class="step" data-terms="objeto variavel">
-
-Cria uma [moeda](guide.md#desenhar): um círculo amarelo num sítio qualquer do ecrã.
-
-A moeda é um **objeto** do jogo, como o player. Cria-se com uma função do `Draw`, o `Draw.circle()`, e quando a crias passas-lhe algumas **propriedades** entre `{ }`: o tamanho, a cor, a posição... Guarda-a numa variável `coin`, ao lado de `player`, para depois lhe poderes mexer.
-
-**Na documentação:** [`Draw.circle`](../reference/draw.md#circleopções) · [as opções do `Draw`](../reference/draw.md#opções) · [objetos](../reference/objects.md)
-
-<div class="note">
-
-Declara `coin` no topo, ao lado de `player`, e cria-a em `start()`.
-
-Cada propriedade é um **nome**, dois pontos e o seu **valor**, separadas por vírgulas:
-
-```js
-Draw.circle({
-  radius: 10,
-  color: "yellow",
-  position: "random"
-})
-```
-
-`position: "random"` põe-na num sítio ao acaso.
-
-Com o `Draw` também podes criar outras formas:
-
-- `Draw.square()`: um quadrado
-- `Draw.rectangle()`: um retângulo
-- `Draw.circle()`: um círculo
-- `Draw.triangle()`: um triângulo
-- `Draw.image()`: uma imagem
-- `Draw.text()`: um texto
-
-Vê as opções de cada uma em [Draw](../reference/draw.md).
-
-</div>
-
-</div>
-
-### 5. Apanha a moeda
-
-<div class="step" data-terms="se funcao">
-
-Um [**`if`**](guide.md#se) (**se**) faz sempre uma **pergunta de sim ou não**. Se a resposta for **sim** (`true`), corre o código entre `{ }`. Se for **não** (`false`), salta-o.
-
-> O player está a tocar na moeda? **Sim** → soma um ponto. **Não** → não faz nada.
-
-Cria uma função `catchCoin()`: [**se**](guide.md#se) o player tocar na moeda, soma 1 [ponto](guide.md#pontos) e muda a moeda de sítio. Chama-a dentro do `run()` ([uma função para cada regra](guide.md#uma-função-para-cada-regra)).
-
-**Na documentação:** [`if`](../reference/documentation.md#javascript) · [`isTouching`](../reference/objects.md#istouchingenemy) · [`Game.score.add`](../reference/game.md#addn) · [`getNewPosition`](../reference/objects.md#getnewposition)
-
-<div class="note">
-
-Entre `( )` vai a pergunta, que responde `true` (sim) ou `false` (não). Entre `{ }` vai o que acontece quando a resposta é sim. Por exemplo, com um barco e um iceberg:
-
-```js
-if (ship.isTouching(iceberg)) {   // did the ship touch the iceberg?
-  Game.stopGame();                // yes: the game stops
-}
-```
-
-Agora faz o mesmo com o player e a moeda.
-
-O `run()` corre 60 vezes por segundo, por isso a pergunta é feita sempre, 60 vezes por segundo. Para mudar a moeda de sítio, usa `getNewPosition()`.
-
-</div>
-
-</div>
-
-## Os conceitos essenciais
-
-### Variáveis
-
-Uma **caixa com um nome**, onde podemos guardar o que quisermos: números, texto, objetos e até funções. Cria-se uma vez com `let`; depois muda-se com `=`.
-
-```js
-let temperature = 4;    // a box called temperature, with 4 inside
-temperature = -2;       // now it has -2
-```
-
-### Objetos
-
-Um objeto também fica guardado numa variável, e lá dentro pode guardar **inúmeras variáveis**, as suas **propriedades**. É como um **baú do Minecraft**: uma caixa só, cheia de coisas, cada uma no seu sítio.
-
-```js
-iceberg = Draw.triangle({ color: "white" });
-iceberg.color = "lightblue";   // take one thing out of the chest and change it
-```
-
-### Funções
-
-As funções também as guardamos em variáveis. Há dois momentos diferentes:
-
-- **Declarar**: escrever o que a função faz e dar-lhe um nome. Ainda **não corre**: é como escrever uma receita.
-- **Chamar**: pô-la a correr, com `( )`. É cozinhar a receita, e podes fazê-lo as vezes que quiseres.
-
-```js
-let hello = function () {    // declare
-  console.log("Olá!");
 };
+/*  -------------------------------------------------------------------  */
 
-hello();                      // call
+
+
+
+/*  ------------------------  YOUR FUNCTIONS  ------------------------  */
+
+
+/*  -------------------------------------------------------------------  */
+
+
+
+
+/*  ------------------------  RUN FUNCTION  ------------------------  */
+let run = function () {     // where you call your functions, to make them run 60 times per second
+
+
+};
+/*  -------------------------------------------------------------------  */
 ```
 
-### Condições (`if`)
+</div>
 
-Com um `if` controlamos a forma como o código corre: o que queremos que aconteça **depois** de algo ter acontecido. É sempre uma pergunta de **sim ou não**.
+- `start()`: cria as tuas coisas, no início
+- `run()`: corre **60 vezes por segundo**. Aqui ficam as regras. Está vazio
+- [`Draw.square`](../reference/draw.md#squareopções): cria um **objeto**, um quadrado azul. Cada detalhe entre `{ }` é uma **opção**
+
+Um objeto tem **propriedades**: `player.x`, `player.color`.
+
+Mais em [funções](../javascript/functions.md) e [objetos](../javascript/objects.md).
+
+##### 3. Chamar as funções
+
+Põe tudo a correr. Sem estas linhas, **nada acontece**.
+
+<div class="live" data-section="3" data-label="Chamar">
 
 ```js
-if (ship.isTouching(iceberg)) {   // did the ship touch the iceberg?
-  Game.stopGame();                // yes: the game stops
-}
+/*  -------------------------  CALL FUNCTIONS  --------------------------  */
+
+Keyboard.onHold({
+  left: function () {
+
+  },
+  right: function () {
+
+  }
+});
+
+
+
+
+/*  ------------------------- DONT CHANGE THIS ------------------------  */
+Game.startGame(start);   // starts the game: runs start() and turns the game on
+Game.onUpdate(run);      // runs run() 60 times per second
 ```
 
-## Estás preso?
-
-| Problema | Solução |
-|---|---|
-| Barra vermelha por baixo do jogo | Lê a mensagem. Diz-te a linha |
-| As setas não fazem nada | Clica uma vez no jogo |
-| O player sobe quando devia descer | Ir para **baixo** faz o `y` aumentar |
-| A moeda não faz nada quando lhe tocas | Chamaste `catchCoin()` dentro do `run()`? |
-| `speed is not defined` | Criaste a variável `speed` antes de a usar? |
-| `Cannot access 'start' before initialization` | Usaste o `start` antes do `let start = function...`? As funções vêm em cima, o `Game.startGame(start)` no fim |
-
-<div class="glossary">
-
-### O que é...?
-
-<div class="term" data-term="coordenadas">
-
-**Coordenadas**: a posição de uma coisa no ecrã, `x` (para os lados) e `y` (para baixo). O canto de cima à esquerda é `(0, 0)`.
-
 </div>
 
-<div class="term" data-term="variavel">
+- [`Keyboard.onHold`](../reference/keyboard.md#onhold-tecla-função-): corre uma função **enquanto** a tecla está carregada
+- [`startGame(start)`](../reference/game.md#startgamestart): corre o `start()` e liga o jogo
+- [`onUpdate(run)`](../reference/game.md#onupdatefunção): corre o `run()` 60 vezes por segundo
 
-**Variável**: uma caixa com um nome, onde guardas um valor. Pode guardar diferentes tipos de valor: números (`4`), texto (`"olá"`), funções, objetos e até `true` ou `false` (os **booleanos**!).
+**A tua primeira missão:** as funções das setas estão vazias. Põe o quadrado a mexer! Clica no jogo para ele ouvir as setas.
 
-</div>
+</details>
 
-<div class="term" data-term="funcao">
+<details>
+<summary>Estás perdido?</summary>
 
-**Função**: um bloco de código com um nome.
+Abre o [editor](../../editor/index.html), muda o código e carrega em **▶ Correr** (ou `Ctrl` + `R`).
 
-</div>
+Se algo correr mal, aparece uma barra **vermelha** com a mensagem e a linha.
 
-<div class="term" data-term="objeto">
+Em cada página, passa o rato por cima de um passo: a explicação aparece ao lado.
 
-**Objeto**: uma coisa do jogo, como o `player` ou a `coin`. Cria-se com uma função do `Draw` e tem **propriedades** (`x`, `y`, `color`...) que podes ler e mudar com um ponto: `coin.color`.
+</details>
 
-</div>
+<details id="o-codigo-do-fim-da-sessao">
+<summary>O código do fim da sessão</summary>
 
-<div class="term" data-term="se">
+Não acabaste a sessão 1, ou o teu jogo não funciona? Podes começar a sessão 2 com este código: copia-o todo para o teu `game.js`.
 
-**Se** (`if`): uma pergunta de **sim ou não**, entre `( )`. Se a resposta for sim (`true`), o código entre `{ }` corre; se for não (`false`), não corre.
+```js
+/*  =========================================================================
+    ------------------------- JS: DO ZERO AO JOGO! --------------------------
+    =========================================================================  */
 
-</div>
+Game.createGame();
 
-</div>
+
+
+
+/*  ------------------------  DECLARE VARIABLES  ------------------------  */
+
+let speed = 4;
+let player;
+let coin;
+
+
+
+
+/*  ------------------------  START FUNCTION  ------------------------  */
+let start = function () {
+  player = Draw.square({ position: "center", color: "blue" });
+  player.move = function (xSpeed, ySpeed) {
+    player.x = player.x + xSpeed;
+    player.y = player.y + ySpeed;
+  };
+
+  coin = Draw.circle({ radius: 10, color: "yellow" });
+};
+/*  -------------------------------------------------------------------  */
+
+
+
+
+/*  ------------------------  YOUR FUNCTIONS  ------------------------  */
+let catchCoin = function () {
+  if (player.isTouching(coin)) {
+    player.addScore(1);
+    coin.getNewPosition();
+  }
+};
+/*  -------------------------------------------------------------------  */
+
+
+
+
+/*  ------------------------  RUN FUNCTION  ------------------------  */
+let run = function () {
+  catchCoin();
+};
+/*  -------------------------------------------------------------------  */
+
+
+
+
+/*  -------------------------  CALL FUNCTIONS  --------------------------  */
+Keyboard.onHold({                                 
+  up: function () { player.move(0, -speed); },
+  down: function () { player.move(0, speed); },
+  left: function () { player.move(-speed, 0); },
+  right: function () { player.move(speed, 0); }
+});
+
+
+
+
+/*  ------------------------- DONT CHANGE THIS ------------------------  */
+Game.startGame(start);
+Game.onUpdate(run);
+```
+
+</details>
 
 <div class="next">
 
-[← JavaScript: do Zero ao Jogo](../game.md)
+[← if](../javascript/if.md)
 
-[Extras →](extras.md)
+[Mover o player com as setas →](arrows.md)
 
 </div>

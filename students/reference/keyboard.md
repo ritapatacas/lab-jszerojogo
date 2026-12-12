@@ -50,12 +50,13 @@ Keyboard = {
   onHold(),               // corre a tua função enquanto uma tecla está carregada
   onDown(),               // corre a tua função uma vez quando carregas numa tecla
   onUp(),                 // corre a tua função uma vez quando largas uma tecla
-  isPressed()             // true se uma tecla está carregada agora
+  isPressed(),            // true enquanto uma tecla está carregada
+  wasPressed()            // true uma vez, quando carregas numa tecla
 }
 ```
 
 > [!IMPORTANT]
-> Regista as teclas **uma só vez**, fora de `start()`. Se ficarem dentro de `start()`, cada recomeço acrescenta outra cópia e o player fica cada vez mais rápido.
+> Regista as teclas **uma só vez**, no fim do ficheiro, fora de `start()`. (As que ficarem dentro de `start()` são apagadas quando o jogo recomeça com `Game.clear()` ou `Game.restart()`, por isso também funcionam.)
 
 ## Funções
 
@@ -81,6 +82,8 @@ Dás-lhe um **objeto** entre `{ }`, com várias teclas de uma vez:
 - antes dos `:`, o [nome da tecla](#nomes-das-teclas)
 - depois dos `:`, a **função** que corre enquanto essa tecla está carregada
 - entre cada tecla, uma vírgula
+
+Com o jogo parado (depois de um [`Game.gameOver`](game.md#gameovermensagem)), corre **uma vez** por toque. Por isso também serve para recomeçar: `enter: function () { Game.restart(); }`.
 
 Podes chamá-la mais do que uma vez, por exemplo para um segundo jogador com `w`, `a`, `s` e `d`:
 
@@ -162,6 +165,45 @@ Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
 - `tecla`: o [nome da tecla](#nomes-das-teclas), com aspas
 
 Pergunta-se dentro do `run()`, que corre 60 vezes por segundo. Bom para juntar teclas: "se carregas na seta **e** no `shift`, anda mais depressa".
+
+Também serve para andar, em vez do `onHold`:
+
+```js
+let movePlayer = function () {
+  if (Keyboard.isPressed("left")) {
+    player.moveLeft();
+  }
+  if (Keyboard.isPressed("right")) {
+    player.moveRight();
+  }
+};
+```
+
+E chamas `movePlayer();` dentro do `run()`.
+
+</div>
+
+</div>
+
+### `wasPressed(tecla)`
+
+<div class="step">
+
+`true` **uma só vez**, quando carregas na tecla. Fica `false` enquanto a seguras.
+
+```js
+if (Keyboard.wasPressed("space")) {
+  player.y = player.y - 60;
+}
+```
+
+<div class="note">
+
+Dá `true` ou `false`, por isso usa-se dentro de um **`if`**, no `run()`.
+
+- `tecla`: o [nome da tecla](#nomes-das-teclas), com aspas
+
+A diferença para o `isPressed`: segurar a tecla conta **uma vez**. Bom para saltar ou disparar.
 
 </div>
 

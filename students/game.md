@@ -1,4 +1,4 @@
-# JavaScript: do Zero ao Jogo
+# JS: do Zero ao Jogo
 
 Em três sessões vais construir um jogo teu, de raiz. Não precisas de saber nada de programação: vamos aprender tudo pelo caminho.
 
@@ -8,6 +8,9 @@ Em três sessões vais construir um jogo teu, de raiz. Não precisas de saber na
 
 - [**Editor online**](../editor/index.html): onde escreves e corres o teu jogo.
 - [**Criar conta no GitHub**](https://github.com/signup): o site onde se guarda código (para o StackBlitz e o Codespaces).
+- [**Stream**](config:stream): o ecrã do WL, em direto.
+
+---
 
 ### Lembra-te
 
@@ -16,24 +19,32 @@ Em três sessões vais construir um jogo teu, de raiz. Não precisas de saber na
 
 </div>
 
-
-
-
-## O que vais fazer
-
 O jogo pode ser personalizado à tua maneira, mas não vai fugir muito desta estrutura:
 
-<p align="center"><img src="../img/guides/diagram-game.svg" alt="Sessão 1: o que o jogo vai ter e o que vais aprender" width="500"></p>
+- Cria um **player**, controlado com as setas do teclado
+- Adiciona **moedas** que o player apanha para ganhar **pontos**
+- Adiciona um **inimigo** que, ao tocar no player, lhe tira uma **vida**
+- Adiciona o **game over**, imagens e outras regras de jogo que queiras!
 
+Três sessões, cada uma com o seu guia:
 
-Para chegarmos ao nosso objetivo final temos apenas três sessões, em cada uma vais:
+<div class="carousel">
+<img src="../img/guides/sessions-1.png" alt="Sessão 1 — Comandar: o que o jogo vai ter e o que vais aprender">
+<img src="../img/guides/sessions-2.png" alt="Sessão 2 — Complicar: o que o jogo vai ter e o que vais aprender">
+<img src="../img/guides/sessions-3.png" alt="Sessão 3 — Completar: o que o jogo vai ter e o que vais aprender">
+</div>
 
-> **COMANDAR   >   COMPLICAR   >   COMPLETAR**
+#### Como vais trabalhar
 
+1. Segue o **guia** da sessão, tópico a tópico.
+2. Muda o código do teu `game.js` no [editor](../editor/index.html).
+3. Carrega em **▶ Correr** para veres o jogo com o teu código.
+4. Se aparecer um **erro**, corrige-o logo, antes de continuares. A barra vermelha diz a mensagem e a linha.
 
+<details id="duvidas">
+<summary>Dúvidas</summary>
 
-
-## Como trabalhar
+Como trabalhar no editor:
 
 1. Abre o [editor](../editor/index.html). O código do ponto de partida já lá está.
 2. Depois de cada alteração, carrega em **▶ Correr** (ou `Ctrl` + `R`). O jogo recomeça com o teu código.
@@ -71,45 +82,10 @@ O Codespaces liga-se ao teu repositório.
 
 </details>
 
-
-## Hello World!
-
-A primeira coisa que se faz numa linguagem nova: pôr o computador a dizer olá. Carrega em **▶** e vê a mensagem na **consola**, à direita. Depois muda o texto entre aspas e corre outra vez.
-
-<div class="mini">
-
-```js
-console.log("Hello World!");
-```
-
-</div>
-
-`console.log(...)` escreve na consola o que estiver dentro dos parênteses. Vais usá-lo muitas vezes para ver o que o teu código está a fazer.
-
-## O código de início
-
-Já tens um jogo com um quadrado azul no meio do ecrã. Em [O código de início](starter-code.md) vês o código dele, parte a parte, e podes mudá-lo e corrê-lo ali mesmo: por baixo de cada bloco tens uma consola e o jogo.
-
-<div class="glossary">
-
-### O que é...?
-
-<div class="term" data-term="variavel">
-
-**Variável**: uma caixa com um nome, onde guardas um valor. Pode guardar diferentes tipos de valor: números (`4`), texto (`"olá"`), funções, objetos e até `true` ou `false` (os **booleanos**!).
-
-</div>
-
-<div class="term" data-term="funcao">
-
-**Função**: um bloco de código com um nome.
-
-</div>
-
-</div>
+</details>
 
 <div class="next right">
 
-[O código de início →](starter-code.md)
+[JavaScript →](javascript/javascript.md)
 
 </div>

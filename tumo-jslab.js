@@ -7,8 +7,8 @@
  * game logic: students write their own variables, functions, conditions,
  * loops and arrays.
  *
- * Load with a normal <script> tag. Exposes four globals: Game, Draw,
- * Keyboard, and a few loose functions (random, randomNum, loop, luck, showMessage, hideMessage). Browser only, no dependencies, no build step.
+ * Load with a normal <script> tag. Exposes newGame, newList, startFunction and runFunction (the simple way to start, used in engine.js),
+ * Game, Draw, Keyboard, and a few loose functions (random, randomNum, loop, newList, luck, showMessage, hideMessage). Browser only, no dependencies, no build step.
  *
  * File layout (in order):
  *   1. Utils            5. CollisionManager
@@ -70,8 +70,46 @@
    */
   function loop(times, func) {
     checkNumber(times, "times", "loop");
-    checkFunction(func, "loop");
+    if (typeof func !== "function") {
+      fail("loop() precisa de uma função à volta do que queres repetir: loop(5, function () { coins.add(Draw.circle()); });");
+    }
     for (let i = 0; i < times; i++) func(i);
+  }
+
+  // Every list made with newList(): Game.clear() and Game.restart() empty them,
+  // so a list made at the top of the code (let coins = newList();) starts empty again with start().
+  const lists = new Set();
+
+  /**
+   * A list of drawn objects, to treat many coins as one: let coins = newList();
+   *   loop(5, function () { coins.add(Draw.circle()); });
+   *   if (player.isTouching(coins)) { player.getTouching(coins).getNewPosition(); }
+   * A normal array, with three more functions: add, remove and count.
+   * @returns {DrawObject[]}
+   */
+  function newList() {
+    const list = [];
+    Object.defineProperties(list, {
+      // Puts an object in the list and gives it back: coins.add(Draw.circle())
+      add: { value: function (obj) {
+        if (!(obj instanceof DrawObject)) {
+          fail("add() recebe um objeto criado com Draw: coins.add(Draw.circle());");
+        }
+        if (list.indexOf(obj) < 0) list.push(obj);
+        return obj;
+      } },
+      // Takes the object out of the list and off the screen: coins.remove(player.getTouching(coins))
+      remove: { value: function (obj) {
+        const i = list.indexOf(obj);
+        if (i >= 0) list.splice(i, 1);
+        if (obj instanceof DrawObject) obj.remove();
+        return list;
+      } },
+      // How many objects are in the list: if (coins.count() === 0) { ... }
+      count: { value: function () { return list.length; } },
+    });
+    lists.add(list);
+    return list;
   }
 
   /** true or false at random (like flipping a coin). @returns {boolean} */
@@ -113,9 +151,10 @@
   }
 
   let game = null;              // { canvas, ctx, width, height, background }
+  let gameCount = 0;            // how many times a game was made (newGame / createGame)
 
   function requireGame(fnName) {
-    if (!game) fail("chama createGame() antes de " + fnName + "().");
+    if (!game) fail("chama newGame() antes de " + fnName + "().");
   }
 
   // Run a student callback safely. On error: log once and stop the game,
@@ -126,6 +165,10 @@
       return true;
     } catch (err) {
       console.error(PREFIX + "erro dentro de " + label + ":", err);
+      // A page that wants to show it better (the editor marks the line in the code) gets the error too.
+      if (typeof window.onTumoError === "function") {
+        try { window.onTumoError(err, label); } catch (e) {}
+      }
       Engine.stop();
       return false;
     }
@@ -274,6 +317,21 @@
   class DrawObject {
     constructor(options) {
       const o = options || {};
+      // Hidden fields behind size, score and lives (not listed by console.log(player)).
+      for (const field of ["fontSize", "points", "lifeCount", "inHud"]) {
+        Object.defineProperty(this, field, { value: field === "inHud" ? false : 0, writable: true, enumerable: false });
+      }
+      // size, score and lives are getters / setters of the class: copied onto the object, so that
+      // console.log(player) and Object.keys(player) show them like the other properties.
+      for (const name of ["size", "score", "lives"]) {
+        const d = Object.getOwnPropertyDescriptor(DrawObject.prototype, name);
+        Object.defineProperty(this, name, { get: d.get, set: d.set, enumerable: true, configurable: true });
+      }
+      // Each method is also tied to this object, so it can be given on its own:
+      // Keyboard.onHold({ up: player.moveUp }) still moves the player (hidden from console.log).
+      for (const name of METHOD_NAMES) {
+        Object.defineProperty(this, name, { value: DrawObject.prototype[name].bind(this), writable: true, configurable: true, enumerable: false });
+      }
       this.shape = SHAPES.indexOf(o.shape) !== -1 ? o.shape : "rect";
       this.width = isNumber(o.width) ? o.width : 32;
       this.height = isNumber(o.height) ? o.height : 32;
@@ -293,6 +351,7 @@
       this.visible = o.visible === undefined ? true : Boolean(o.visible);
       this.speedX = isNumber(o.speedX) ? o.speedX : 0;
       this.speedY = isNumber(o.speedY) ? o.speedY : 0;
+      this.speed = isNumber(o.speed) ? o.speed : 4;   // pixels per step of moveUp(), moveLeft()...
       this.flipX = Boolean(o.flipX);
       this.flipY = Boolean(o.flipY);
       this.bounce = Boolean(o.bounce);           // bounces on the edges of the game area
@@ -323,6 +382,69 @@
         if (isNumber(o.width) && !isNumber(o.height)) this.keepRatio = "height";
         if (isNumber(o.height) && !isNumber(o.width)) this.keepRatio = "width";
       }
+    }
+
+    /**
+     * Size: the side of a square, the width of a circle (its diameter), the font size of a text.
+     * Changing it keeps the object's centre where it was: player.size = 64
+     */
+    get size() { return this.shape === "text" ? this.fontSize : this.width; }
+    set size(value) {
+      if (!checkNumber(value, "size", "size")) return;
+      if (this.shape === "text") {
+        this.fontSize = value;
+        this.height = value;
+        return;
+      }
+      this.x += (this.width - value) / 2;
+      this.y += (this.height - value) / 2;
+      this.width = value;
+      this.height = value;
+    }
+
+    /** Points of this object (starts at 0). Shown at the top of the screen once used. */
+    get score() { return this.points; }
+    set score(value) {
+      if (!checkNumber(value, "score", "score")) return;
+      this.points = value;
+      this.inHud = true;
+    }
+
+    /** Lives of this object (starts at 0, never below 0). Shown as hearts at the top of the screen. */
+    get lives() { return this.lifeCount; }
+    set lives(value) {
+      if (!checkNumber(value, "lives", "lives")) return;
+      this.lifeCount = Math.max(0, Math.floor(value));
+      this.inHud = true;
+    }
+
+    /** Adds points (no value adds 1): player.addScore(10) @param {number} [value=1] @returns {DrawObject} */
+    addScore(value) {
+      if (value === undefined) value = 1;
+      if (checkNumber(value, "value", "addScore")) this.score = this.points + value;
+      return this;
+    }
+
+    /** Takes one life away (never below 0): player.loseLife() @returns {DrawObject} */
+    loseLife() {
+      this.lives = this.lifeCount - 1;
+      return this;
+    }
+
+    /** Moves speed pixels up (player.speed, 4 by default). Held key = moves all the time. @returns {DrawObject} */
+    moveUp() { return this.step(0, -1, "moveUp"); }
+    /** Moves speed pixels down. @returns {DrawObject} */
+    moveDown() { return this.step(0, 1, "moveDown"); }
+    /** Moves speed pixels left. @returns {DrawObject} */
+    moveLeft() { return this.step(-1, 0, "moveLeft"); }
+    /** Moves speed pixels right. @returns {DrawObject} */
+    moveRight() { return this.step(1, 0, "moveRight"); }
+
+    step(dx, dy, fnName) {
+      if (!checkNumber(this.speed, "speed", fnName)) return this;
+      this.x += dx * this.speed;
+      this.y += dy * this.speed;
+      return this;
     }
 
     /** @param {number} xSpeed @param {number} ySpeed @returns {DrawObject} */
@@ -431,16 +553,62 @@
     }
 
     /**
-     * The object with that name it is touching, or null: let coin = player.getTouching("coin");
-     * @param {string} name @returns {DrawObject|null}
+     * The object of a list (or with that name) it is touching, or null. Inside the if that asks isTouching:
+     *   if (player.isTouching(coins)) { player.getTouching(coins).getNewPosition(); }
+     * @param {DrawObject[]|string} what a list from newList(), or a name @returns {DrawObject|null}
      */
-    getTouching(name) {
-      if (typeof name !== "string") {
-        warnOnce('getTouching() recebe um nome, por exemplo player.getTouching("coin").');
+    getTouching(what) {
+      if (typeof what !== "string" && !Array.isArray(what)) {
+        warnOnce('getTouching() recebe uma lista ou um nome: player.getTouching(coins) ou player.getTouching("coin").');
         return null;
       }
-      return this.touching(name);
+      return this.touching(what);
     }
+
+    /**
+     * Does it stay on the screen? Ask BEFORE moving, with the new place (the top-left corner):
+     *   if (player.staysOnScreenX(player.x + xSpeed)) { player.x = player.x + xSpeed; }
+     *   (to bounce, the opposite: enemy.isOnWallX(enemy.x + enemy.speedX))
+     * The object gives its own width and height.
+     * @param {number} x @returns {boolean}
+     */
+    staysOnScreenX(x) {
+      if (!checkNumber(x, "x", "staysOnScreenX")) return false;
+      return x >= 0 && x <= (game ? game.width : 0) - this.width;
+    }
+
+    /** The same, up and down: player.staysOnScreenY(player.y + ySpeed). @param {number} y @returns {boolean} */
+    staysOnScreenY(y) {
+      if (!checkNumber(y, "y", "staysOnScreenY")) return false;
+      return y >= 0 && y <= (game ? game.height : 0) - this.height;
+    }
+
+    /** Both at once: player.staysOnScreen(player.x + xSpeed, player.y + ySpeed). @returns {boolean} */
+    staysOnScreen(x, y) {
+      return this.staysOnScreenX(x) && this.staysOnScreenY(y);
+    }
+
+    /**
+     * The opposite: true if the new x hits a wall (leaves the screen sideways). For bouncing:
+     *   if (enemy.isOnWallX(enemy.x + enemy.speedX)) { enemy.speedX = -enemy.speedX; }
+     * @param {number} x @returns {boolean}
+     */
+    isOnWallX(x) {
+      if (!checkNumber(x, "x", "isOnWallX")) return false;
+      return !this.staysOnScreenX(x);
+    }
+
+    /** The same, up and down: enemy.isOnWallY(enemy.y + enemy.speedY). @param {number} y @returns {boolean} */
+    isOnWallY(y) {
+      if (!checkNumber(y, "y", "isOnWallY")) return false;
+      return !this.staysOnScreenY(y);
+    }
+
+    /**
+     * true if the other object is closer than distance pixels (centre to centre, default 80): coin.isNear(player)
+     * @param {DrawObject} other @param {number} [distance] @returns {boolean}
+     */
+    isNear(other, distance) { return isObjectNear(this, other, distance); }
 
     /** Blinks for ms milliseconds (it still touches things). @param {number} ms @returns {DrawObject} */
     blink(ms) {
@@ -462,6 +630,12 @@
       return "Draw(" + (this.name || "sem nome") + " em " + this.x + ", " + this.y + ")";
     }
   }
+
+  // The methods of DrawObject (moveUp, hide, ...), tied to each object in the constructor.
+  const METHOD_NAMES = Object.getOwnPropertyNames(DrawObject.prototype).filter(function (name) {
+    const d = Object.getOwnPropertyDescriptor(DrawObject.prototype, name);
+    return name !== "constructor" && typeof d.value === "function";
+  });
 
   const ObjectManager = {
     objects: [],
@@ -701,6 +875,7 @@
     downCallbacks: [],
     upCallbacks: [],
     listening: false,
+    inStart: false,      // true while game.start runs: the keys it registers belong to that round
 
     register(list, key, callback, fnName) {
       // Also accepts an object: Keyboard.onHold({ up: function () {...}, down: function () {...} })
@@ -710,13 +885,15 @@
         }
         return;
       }
-      checkFunction(callback, fnName);
+      if (typeof callback !== "function") {
+        fail(fnName + '(): a tecla "' + key + '" precisa de uma função, por exemplo player.moveUp ou function () { ... }.');
+      }
       const canonical = normalizeKeyName(key);
       if (!canonical) {
         warnOnce("não conheço a tecla \"" + key + "\". Experimenta \"up\", \"space\", \"enter\" ou uma letra como \"a\".");
         return;
       }
-      list.push({ key: canonical, callback: callback });
+      list.push({ key: canonical, callback: callback, fromStart: this.inStart });
     },
 
     fire(list, key, label) {
@@ -737,6 +914,9 @@
       this.pressed.add(key);
       this.justPressed.add(key);
       this.fire(this.downCallbacks, key, "onKeyDown");
+      // With the game stopped (after gameOver), onHold runs once per press: Keyboard.onHold({ enter: ... Game.restart() })
+      // works on the GAME OVER screen. While the game runs, onHold runs in each update instead.
+      if (!Engine.running) this.fire(this.holdCallbacks, key, "onHold");
     },
 
     onKeyUp(event) {
@@ -778,6 +958,14 @@
       window.addEventListener("blur", function () { self.releaseAll(); });
     },
 
+    // game.start() again: the keys of the last round (made for objects that no longer exist) go away.
+    clearStartCallbacks() {
+      const keep = function (entry) { return !entry.fromStart; };
+      this.holdCallbacks = this.holdCallbacks.filter(keep);
+      this.downCallbacks = this.downCallbacks.filter(keep);
+      this.upCallbacks = this.upCallbacks.filter(keep);
+    },
+
     clearCallbacks() {
       this.holdCallbacks = [];
       this.downCallbacks = [];
@@ -800,14 +988,31 @@
     InputManager.register(InputManager.upCallbacks, key, callback, "onKeyUp");
   }
 
-  /** @param {string} key @returns {boolean} true if the key is held right now */
-  function isKeyPressed(key) {
+  function knownKey(key, fnName) {
     const canonical = normalizeKeyName(key);
     if (!canonical) {
-      warnOnce("não conheço a tecla \"" + key + "\".");
-      return false;
+      warnOnce(fnName + '(): não conheço a tecla "' + key + '". Experimenta "up", "space", "enter" ou uma letra como "a" (com aspas).');
     }
-    return InputManager.pressed.has(canonical);
+    return canonical;
+  }
+
+  /**
+   * true WHILE the key is held: asked in game.run (60 times per second), the player keeps moving.
+   * if (Keyboard.isPressed("up")) { player.moveUp(); }
+   * @param {string} key @returns {boolean}
+   */
+  function isKeyPressed(key) {
+    const canonical = knownKey(key, "isPressed");
+    return canonical ? InputManager.pressed.has(canonical) : false;
+  }
+
+  /**
+   * true only ONCE, in the update right after the key went down: if (Keyboard.wasPressed("space")) { ... }
+   * @param {string} key @returns {boolean}
+   */
+  function wasKeyPressed(key) {
+    const canonical = knownKey(key, "wasPressed");
+    return canonical ? InputManager.justPressed.has(canonical) : false;
   }
 
   /* ======================================================================
@@ -909,8 +1114,32 @@
       this.message = null;
     },
 
+    // The top of the screen: Game.score / Game.lives (the old way), or the score and lives of the objects
+    // that use them (player.addScore). One object: points on the left, hearts on the right.
+    // Two objects: one in each corner, with a square of its colour, so each player knows which is theirs.
     drawHud(ctx) {
-      if (!this.hudVisible) return;
+      if (!this.hudVisible) {
+        const players = ObjectManager.objects.filter(function (o) { return o.inHud; }).slice(0, 2);
+        if (players.length === 0) return;
+        this.startText(ctx);
+        if (players.length === 1) {
+          this.drawCorner(ctx, players[0].points, players[0].lifeCount, "left", null);
+        } else {
+          this.drawCorner(ctx, players[0].points, players[0].lifeCount, "left", players[0]);
+          this.drawCorner(ctx, players[1].points, players[1].lifeCount, "right", players[1]);
+        }
+        ctx.restore();
+        return;
+      }
+      this.startText(ctx);
+      ctx.textAlign = "left";
+      ctx.fillText("Pontos: " + this.score, 12, 10);
+      ctx.textAlign = "right";
+      ctx.fillText(this.livesText(this.lives), game.width - 12, 10);
+      ctx.restore();
+    },
+
+    startText(ctx) {
       ctx.save();
       ctx.font = "bold 20px " + HUD_FONT;
       ctx.textBaseline = "top";
@@ -919,12 +1148,33 @@
       ctx.shadowBlur = 4;
       ctx.shadowOffsetX = 2;
       ctx.shadowOffsetY = 2;
-      ctx.textAlign = "left";
-      ctx.fillText("Pontos: " + this.score, 12, 10);
-      ctx.textAlign = "right";
-      const livesText = this.lives > 10 ? "Vidas: " + this.lives : "♥".repeat(this.lives);
-      ctx.fillText(livesText, game.width - 12, 10);
-      ctx.restore();
+    },
+
+    livesText(lives) {
+      return lives > 10 ? "Vidas: " + lives : "♥".repeat(lives);
+    },
+
+    // side: "left" or "right". owner: the object, for the square of its colour (null = no square).
+    // Alone (owner null), the hearts go to the other corner; with a square, they go under the points.
+    drawCorner(ctx, points, lives, side, owner) {
+      const right = side === "right";
+      const edge = right ? game.width - 12 : 12;
+      let textX = edge;
+      if (owner) {
+        ctx.save();
+        ctx.fillStyle = paletteColor(owner.color);
+        ctx.fillRect(right ? edge - 16 : edge, 13, 16, 16);
+        ctx.restore();
+        textX = right ? edge - 24 : edge + 24;
+      }
+      ctx.textAlign = right ? "right" : "left";
+      ctx.fillText("Pontos: " + points, textX, 10);
+      if (!owner) {
+        ctx.textAlign = "right";
+        ctx.fillText(this.livesText(lives), game.width - 12, 10);
+      } else if (lives > 0) {
+        ctx.fillText(this.livesText(lives), edge, 36);
+      }
     },
 
     drawMessage(ctx) {
@@ -1007,7 +1257,7 @@
       if (!Timers.process(STEP)) return;
       if (!InputManager.runHoldCallbacks()) return;
       for (const callback of this.updateCallbacks.slice()) {
-        if (!safeCall("onUpdate", callback, [STEP])) return;
+        if (!safeCall(callback.tumoLabel || "onUpdate", callback, [STEP])) return;
       }
       InputManager.endUpdate();
     },
@@ -1058,6 +1308,7 @@
     // Reset the world (keeps callbacks and running state).
     clearWorld() {
       ObjectManager.removeAll();
+      for (const list of lists) list.length = 0;
       Timers.clearAll();
       GameUI.reset();
       InputManager.releaseAll();
@@ -1081,6 +1332,7 @@
       game = null;
     }
 
+    gameCount++;
     const width = isNumber(o.width) && o.width > 0 ? Math.round(o.width) : window.innerWidth;
     const height = isNumber(o.height) && o.height > 0 ? Math.round(o.height) : window.innerHeight;
 
@@ -1133,16 +1385,53 @@
   /**
    * Turn updates on (idempotent).
    * With a function, calls it first, to put everything at the beginning: Game.startGame(start).
-   * Restarting is the same call after Game.clear(): function restart() { Game.clear(); Game.startGame(start); }
+   * To start again from the beginning: Game.restart().
    * @param {Function} [setup]
    */
+  let lastSetup = null;       // the function given to startGame, for Game.restart()
+  let over = false;           // true after Game.gameOver(), until the game starts again (Game.isGameOver)
+
   function startGame(setup) {
     requireGame("startGame");
+    over = false;
     if (setup !== undefined) {
       checkFunction(setup, "startGame");
-      setup();
+      lastSetup = setup;
+      // Keys registered inside start() belong to this round: Game.clear() removes them, so they don't pile up.
+      InputManager.inStart = true;
+      try {
+        setup();
+      } finally {
+        InputManager.inStart = false;
+      }
     }
     Engine.start();
+  }
+
+  /**
+   * The end of the game (lost or won): stops it and shows the message. It does not start again by itself:
+   * for that, call Game.restart() on a key. onHold also runs once per press while the game is stopped:
+   *   Keyboard.onHold({ enter: function () { if (Game.isGameOver) { Game.restart(); } } });
+   * Game.gameOver("GAME OVER"), Game.gameOver("GANHASTE!")
+   * @param {string} [message] default "GAME OVER"
+   */
+  function gameOver(message) {
+    requireGame("gameOver");
+    Engine.stop();
+    over = true;
+    showMessage(message === undefined ? "GAME OVER" : String(message));
+  }
+
+  /**
+   * Starts the game again from the beginning: clears everything (objects, message, lists, the keys registered
+   * inside start()) and runs the start given to Game.startGame(start) again. Game.restart()
+   */
+  function restart() {
+    requireGame("restart");
+    over = false;
+    Engine.clearWorld();
+    InputManager.clearStartCallbacks();
+    if (lastSetup) startGame(lastSetup); else Engine.start();
   }
 
   /** Turn updates off; drawing continues (idempotent). */
@@ -1151,10 +1440,12 @@
     Engine.stop();
   }
 
-  /** Reset the world: objects, delays, message, score, HUD, keys. */
+  /** Reset the world: objects, delays, message, score, HUD, and the keys registered inside start(). */
   function clear() {
     requireGame("clear");
+    over = false;
     Engine.clearWorld();
+    InputManager.clearStartCallbacks();
   }
 
   /** @returns {boolean} true if updates are running */
@@ -1166,6 +1457,145 @@
   function onUpdate(callback) {
     checkFunction(callback, "onUpdate");
     Engine.updateCallbacks.push(callback);
+  }
+
+  /**
+   * The simple way to make a game: let game = newGame();
+   * The student writes two functions, game.start and game.run, and at the end calls them:
+   *   game.start();   puts everything at the beginning (again, if called again) and turns the game on
+   *   game.run();     runs game.run 60 times per second
+   * start and run are getters / setters: "game.start = function () {...}" keeps the student's function,
+   * and "game.start" gives back a function of the library that does the extra work and calls it.
+   * @param {object} [options] the same as createGame (width, height, background, title)
+   */
+  function newGame(options) {
+    createGame(options);
+    const thisGame = gameCount;   // another newGame() / createGame() later replaces this one
+    let userStart = null;
+    let userRun = null;
+    let started = false;
+    let runAdded = false;
+
+    function start() {
+      if (typeof userStart !== "function") {
+        fail("escreve game.start = function () { ... } antes de chamar game.start().");
+      }
+      // Starting again (after a GAME OVER, for example): clear everything first.
+      // The keys registered inside game.start belong to that round's objects: they go too.
+      if (started) {
+        Engine.clearWorld();
+        InputManager.clearStartCallbacks();
+      }
+      started = true;
+      InputManager.inStart = true;
+      try {
+        userStart();
+      } finally {
+        InputManager.inStart = false;
+      }
+      Engine.start();
+    }
+
+    function run() {
+      if (typeof userRun !== "function") {
+        fail("escreve game.run = function () { ... } antes de chamar game.run().");
+      }
+      if (runAdded) return;
+      runAdded = true;
+      // Calls whatever game.run is now, so changing it later also works.
+      const step = function () { userRun(); };
+      step.tumoLabel = "game.run";
+      Engine.updateCallbacks.push(step);
+    }
+
+    /**
+     * The end of the game (lost or won): stops it and shows the message. game.over("GAME OVER")
+     * game.start() starts again, for example on a key: Keyboard.onDown({ enter: function () { game.start(); } });
+     */
+    function over(message) {
+      Engine.stop();
+      showMessage(message === undefined ? "GAME OVER" : String(message));
+    }
+
+    start.isGameStart = true;
+    run.isGameRun = true;
+    // Used by startFunction / runFunction (engine.js): is the student's function written yet?
+    start.isWritten = function () { return typeof userStart === "function"; };
+    run.isWritten = function () { return typeof userRun === "function"; };
+
+    function keep(name) {
+      return function (value) {
+        if (typeof value !== "function") {
+          warnOnce("game." + name + " tem de ser uma função: game." + name + " = function () { ... };");
+          return;
+        }
+        if (name === "start") userStart = value; else userRun = value;
+      };
+    }
+
+    const g = {
+      /** Pauses the game (the screen stays visible). game.start() turns it on again, from the beginning. */
+      stop: stopGame,
+      over: over,
+      isRunning: isRunning,
+      /** Background: "stars", "sky", a colour or a picture. */
+      background: createBackground,
+      /** Runs the function after ms milliseconds of game time. */
+      delay: delay,
+      getObjects: getObjects,
+    };
+    Object.defineProperty(g, "start", { get: function () { return start; }, set: keep("start"), enumerable: true });
+    Object.defineProperty(g, "run", { get: function () { return run; }, set: keep("run"), enumerable: true });
+    // The size of the game area, the same as Game.width / Game.height (it can be changed).
+    Object.defineProperty(g, "width", { get: function () { syncSize(); return api.width; }, set: function (v) { api.width = v; syncSize(); }, enumerable: true });
+    Object.defineProperty(g, "height", { get: function () { syncSize(); return api.height; }, set: function (v) { api.height = v; syncSize(); }, enumerable: true });
+    return g;
+  }
+
+  // Runs fn when the page has read all its files (game.js comes after engine.js).
+  function whenLoaded(fn) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", fn);
+    } else {
+      setTimeout(fn, 0);
+    }
+  }
+
+  /**
+   * engine.js: startFunction(game.start). When game.js has been read, runs the function once
+   * and turns the game on. (Restarting is game.start() again, or Enter after game.over().)
+   * @param {Function} func
+   */
+  function startFunction(func) {
+    checkFunction(func, "startFunction");
+    whenLoaded(function () {
+      if (func.isGameStart && !func.isWritten()) {
+        warnOnce("ainda não escreveste nada na função start: game.start = function () { ... };\nÉ nesta função que deves criar os elementos do jogo, como o player, o enemy ou as coins.");
+        Engine.start();
+        return;
+      }
+      func();
+      Engine.start();
+    });
+  }
+
+  /**
+   * engine.js: runFunction(game.run). When game.js has been read, runs the function 60 times per second.
+   * @param {Function} func
+   */
+  function runFunction(func) {
+    checkFunction(func, "runFunction");
+    whenLoaded(function () {
+      if (func.isGameRun) {
+        if (!func.isWritten()) {
+          warnOnce("ainda não escreveste nada na função run: game.run = function () { ... };\nÉ nesta função que o jogo anda, 60 vezes por segundo: as teclas, os movimentos e as regras (apanhar coins, perder vidas).");
+          return;
+        }
+        func();
+        return;
+      }
+      Engine.updateCallbacks.push(func);
+    });
   }
 
   /* ======================================================================
@@ -1193,6 +1623,8 @@
     }),
     createGame: createGame,
     stopGame: stopGame,
+    gameOver: gameOver,
+    restart: restart,
     clear: clear,
     // Groups with the more specific functions
     score: Object.freeze({
@@ -1211,7 +1643,8 @@
     onHold: onKey,          // runs on every update while the key is held
     onDown: onKeyDown,      // runs once when the key is pressed
     onUp: onKeyUp,          // runs once when the key is released
-    isPressed: isKeyPressed,
+    isPressed: isKeyPressed,    // true while the key is held
+    wasPressed: wasKeyPressed,  // true once, when the key goes down
   });
   window.Draw = Object.freeze({
     square: drawSquare,
@@ -1221,13 +1654,21 @@
     image: drawImage,
     text: drawText,
   });
-  // Loose functions, used on their own: if (luck()) { ... }, loop(5, function () { ... }), showMessage("GAME OVER")
+  // Loose functions, used on their own: if (luck()) { ... }, loop(5, function () { ... }), let coins = newList()
   window.random = random;
   window.randomNum = randomNum;
   window.loop = loop;
+  window.newList = newList;
   window.luck = luck;
   window.showMessage = showMessage;
+  window.newGame = newGame;
+  window.startFunction = startFunction;
+  window.runFunction = runFunction;
   window.hideMessage = hideMessage;
 
+  // true after Game.gameOver(), until the game starts again: if (Game.isGameOver) { Game.restart(); }
+  Object.defineProperty(api, "isGameOver", { get: function () { return over; }, enumerable: true });
+
   window.Game = api;
+
 })();
