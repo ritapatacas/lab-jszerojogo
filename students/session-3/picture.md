@@ -120,7 +120,7 @@ Quando gostares do resultado, faz o mesmo no teu `game.js`.
 É a mesma ideia: troca `Draw.square` ou `Draw.circle` por `Draw.image`.
 
 ```js
-enemy = Draw.image("img/sprites/ghosts/blinky.png", { x: 500, y: 50 });
+enemy = Draw.image("img/sprites/ghosts/blinky.png", { x: Game.width - 80, y: 50 });
 ```
 
 ```js

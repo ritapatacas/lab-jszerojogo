@@ -115,14 +115,16 @@ O `run()` corre **60 vezes por segundo**: assim, o jogo está sempre a verificar
 
 Para adicionares a possibilidade de o jogador recomeçar, podes chamar a função `restart` ao carregar numa tecla. Junta a tecla ao `Keyboard.onHold` das setas.
 
-```js {6-8}
+```js {6-10}
 Keyboard.onHold({
   up: function () { player.move(0, -speed); },
   down: function () { player.move(0, speed); },
   left: function () { player.move(-speed, 0); },
   right: function () { player.move(speed, 0); }«,»
   enter: function () {
-    Game.restart();
+    if (Game.isGameOver) {
+      Game.restart();
+    }
   }
 });
 ```
@@ -132,6 +134,8 @@ Keyboard.onHold({
 Não te esqueças da **vírgula** depois da tecla `right`: separa uma tecla da outra.
 
 Podes escolher outra tecla em vez do Enter.
+
+`Game.isGameOver` é `true` depois do `Game.gameOver`, e volta a `false` quando o jogo recomeça. Com este `if`, carregar no Enter a meio do jogo não faz nada.
 
 `Game.restart()` apaga tudo e corre outra vez o teu `start()`: o player, a moeda e o inimigo voltam ao início, com a velocidade do início. Os pontos voltam a 0, porque o player é novo.
 
@@ -171,42 +175,13 @@ Aplica a mesma lógica no teu código, com a `touchEnemy` e a tecla `enter`.
 
 </div>
 
-<details class="extra" id="extra-faz-restart-apenas-em-game-over">
-<summary>Extra: faz restart apenas em game over</summary>
-
-<div class="step" data-title="Restart apenas em game over">
-
-Assim como está, o Enter recomeça a qualquer momento, mesmo a meio do jogo. Para recomeçar **só** depois do game over, junta uma condição.
-
-```js {2,4}
-enter: function () {
-  if (Game.isGameOver) {
-    Game.restart();
-  }
-}
-```
-
-<div class="note">
-
-`Game.isGameOver` é `true` depois do `Game.gameOver`, e volta a `false` quando o jogo recomeça.
-
-Com o `if`, carregar no Enter a meio do jogo não faz nada.
-
-Mais em [restart](../reference/game.md#restart).
-
-</div>
-
-</div>
-
-</details>
-
 <details class="stuck">
 <summary>Não funciona?</summary>
 
 | Problema | Solução |
 |---|---|
 | O GAME OVER não aparece | Chamaste `touchEnemy()` dentro do `run()`? |
-| O Enter não faz nada | O `enter` está dentro do `Keyboard.onHold`, com uma vírgula antes? |
+| O Enter não faz nada | O `enter` está dentro do `Keyboard.onHold`, com uma vírgula antes? Só funciona depois do game over |
 | O inimigo continua rápido depois do Enter | Crias o inimigo **dentro** do `start()`? |
 | Os pontos não voltam a 0 | O player é criado **dentro** do `start()`? |
 

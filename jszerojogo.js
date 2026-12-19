@@ -1333,8 +1333,8 @@
     }
 
     gameCount++;
-    const width = isNumber(o.width) && o.width > 0 ? Math.round(o.width) : window.innerWidth;
-    const height = isNumber(o.height) && o.height > 0 ? Math.round(o.height) : window.innerHeight;
+    const width = isNumber(o.width) && o.width > 0 ? Math.round(o.width) : window.innerWidth || 800;   // 0 in a hidden frame (the game's tab is closed)
+    const height = isNumber(o.height) && o.height > 0 ? Math.round(o.height) : window.innerHeight || 600;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;

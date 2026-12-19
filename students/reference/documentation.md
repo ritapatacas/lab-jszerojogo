@@ -16,7 +16,7 @@ Para usar uma ferramenta, escreve o nome dela, um ponto e o nome da função: `G
 
 | Como… | Assim |
 |---|---|
-| [criar e usar variáveis](../javascript/variables.md) e [objetos](../javascript/objects.md) | `let score = 0;` · `player.x = 100;` |
+| [criar e usar variáveis](../javascript/variables.md) e [objetos](../javascript/objects.md) | `let speed = 4;` · `player.x = 100;` |
 | [criar e chamar funções](../javascript/functions.md) | `let jump = function () { ... };` · `jump();` |
 | [criar condições](../javascript/if.md) | `if (player.isTouching(coin)) { ... }` |
 | [repetir](../javascript/extras.md#loop) | `loop(5, function () { ... });` |

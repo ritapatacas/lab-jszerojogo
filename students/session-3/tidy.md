@@ -31,7 +31,7 @@ let start = function () {
   player = Draw.image("img/sprites/pacman/2.png", { position: "center" });
   player.lives = 3;
   // ...
-  enemy = Draw.square({ x: 500, y: 50, color: "red" });
+  enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red" });
   enemy.speedX = 2;
   enemy.speedY = 2;
 

@@ -234,7 +234,9 @@ Recomeça o jogo do início: apaga tudo e corre outra vez o teu `start()`, o que
 Keyboard.onHold({
   // ... up, down, left, right ...
   enter: function () {
-    Game.restart();
+    if (Game.isGameOver) {
+      Game.restart();
+    }
   }
 });
 ```
@@ -243,7 +245,7 @@ Keyboard.onHold({
 
 Põe-na numa tecla à tua escolha (aqui o Enter), no `Keyboard.onHold` das setas. Com o jogo parado, uma tecla do `onHold` corre uma vez por toque: por isso funciona no ecrã de GAME OVER.
 
-Para recomeçar **só** depois do game over: `if (Game.isGameOver) { Game.restart(); }`. O `Game.isGameOver` é `true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar.
+Com o `if`, o Enter só recomeça depois do game over. O `Game.isGameOver` é `true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar.
 
 Apaga as coisas, as listas, as esperas e a mensagem. Os pontos e as vidas voltam a 0, porque o `start()` cria um player novo.
 

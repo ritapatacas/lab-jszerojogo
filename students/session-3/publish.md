@@ -14,6 +14,8 @@ Precisas de:
 
 É grátis.
 
+**Tens menos de 13 anos?** Não precisas de publicar: guarda o teu `game.js` (no editor, **Ficheiro → Guardar**) e mostra o jogo no editor. Para o abrires noutro computador, usa **Ficheiro → Abrir**.
+
 </div>
 
 </div>
@@ -113,6 +115,8 @@ Mudaste o código? Abre **Publicar** e usa o **mesmo nome**: o link fica igual, 
 <div class="note">
 
 Com outro nome, crias outro jogo, com outro link.
+
+O jogo publicado leva uma cópia da biblioteca: continua a funcionar como está, mesmo que o editor mude.
 
 Ainda vês a versão antiga? Espera uns minutos e recarrega com `Ctrl` + `Shift` + `R`.
 

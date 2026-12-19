@@ -100,11 +100,11 @@ O círculo usa `radius` em vez de `size`.
 
 </div>
 
-### Um ecrã maior
+### Outro tamanho de ecrã
 
 <div class="step">
 
-Muda o tamanho do jogo. Vê em [`Game`](../reference/game.md#funções) que opções aceita o `createGame()`, e o que mais podes pedir ao jogo.
+O jogo ocupa o espaço todo que tem. Dá-lhe antes um tamanho teu. Vê em [`Game`](../reference/game.md#funções) que opções aceita o `createGame()`, e o que mais podes pedir ao jogo.
 
 <div class="note">
 
@@ -138,7 +138,7 @@ Game.createBackground("sky");    // right after createGame(), outside start()
 
 Podes dar `"stars"`, `"sky"`, uma cor ou o nome de uma imagem.
 
-Cria o fundo **fora** de `start()`, logo a seguir a `createGame()`: o fundo fica depois de `Game.clear()`.
+Cria o fundo **fora** de `start()`, logo a seguir a `createGame()`: assim, fica quando o jogo recomeça.
 
 </div>
 

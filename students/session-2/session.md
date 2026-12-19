@@ -52,7 +52,7 @@ let start = function () {
     player.y = player.y + ySpeed;
   };
 
-  coin = Draw.circle({ radius: 10, color: "yellow" });
+  coin = Draw.circle({ radius: 10, color: "yellow", position: "random" });
 };
 /*  -------------------------------------------------------------------  */
 
@@ -81,7 +81,7 @@ let run = function () {
 
 
 /*  -------------------------  CALL FUNCTIONS  --------------------------  */
-Keyboard.onHold({                                 
+Keyboard.onHold({
   up: function () { player.move(0, -speed); },
   down: function () { player.move(0, speed); },
   left: function () { player.move(-speed, 0); },

@@ -728,7 +728,7 @@ Só funciona se criaste a imagem com uma **lista** de ficheiros. Chamá-la vári
 
 <div class="step">
 
-Para a animação e fica na imagem que está a aparecer.
+Pára a animação e fica na imagem que está a aparecer.
 
 ```js
 player.stopAnimation();

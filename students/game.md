@@ -6,7 +6,7 @@
 
 - [**Editor online**](../index.html): onde escreves e corres o teu jogo.
 - [**Criar conta no GitHub**](https://github.com/signup): o site onde se guarda código (para o StackBlitz e o Codespaces).
-- [**Stream**](config:stream): o ecrã do WL, em direto.
+- [**Stream**](config:stream): o ecrã do formador, em direto.
 
 </div>
 <h4 align="center">
@@ -45,7 +45,7 @@ Não te assustes! Não precisas de saber nada de programação: vamos aprender t
 
 1. Segue o **guia** de cada sessão.
 2. Muda o teu código no ficheiro `game.js` no [editor](../index.html).
-3. Por baixo do jogo há dois botões, com os **objetivos** para te guiar e **dicas**!
+3. No canto do jogo há dois botões: a taça tem os **objetivos**, para te guiar, e a lâmpada as **dicas**.
 4. Quando vires mensagens a **vermelho**, verifica os erros no teu código e corrige-os logo, antes de continuares.
 
 </div>
@@ -78,7 +78,7 @@ Um editor que corre todo no browser: não precisas de instalar nada. O código f
 
 #### 2. Codespaces
 
-Este é um editor do **GitHub?** - um site onde se guarda código. Cada projeto é um **repositório**: uma pasta online, com o histórico de todas as alterações. 
+Este é um editor do **GitHub**, um site onde se guarda código. Cada projeto é um **repositório**: uma pasta online, com o histórico de todas as alterações. 
 
 O Codespaces liga-se ao teu repositório.
 

@@ -21,7 +21,7 @@ Queremos um inimigo que anda sozinho e não sai do ecrã. Quando o próximo pass
 O inimigo é um quadrado vermelho, como o player. Cria-o no `start()` e, logo a seguir, dá-lhe velocidade.
 
 ```js
-enemy = Draw.square({ x: 500, y: 50, color: "red" });
+enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red" });
 enemy.speedX = 2;
 enemy.speedY = 2;
 ```
@@ -29,6 +29,8 @@ enemy.speedY = 2;
 <div class="note">
 
 Declara `let enemy;` no topo, ao lado de `let player;`.
+
+`Game.width` é a largura do ecrã do jogo. Com `- 80`, o inimigo começa perto da borda direita, em qualquer ecrã.
 
 Com `speedX` e `speedY`, o inimigo anda **sozinho**:
 

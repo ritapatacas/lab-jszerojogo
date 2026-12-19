@@ -221,20 +221,6 @@ Está em [Muda a velocidade do inimigo](../session-2/bounce.md#velocidade-do-ini
 
 </div>
 
-### Recomeçar só depois do game over
-
-<div class="step">
-
-O Enter não faz nada a meio do jogo.
-
-<div class="note">
-
-Está em [Faz restart apenas em game over](../session-2/game-over.md#extra-faz-restart-apenas-em-game-over).
-
-</div>
-
-</div>
-
 ### Ganhar
 
 <div class="step">

@@ -57,8 +57,7 @@ let start = function () {
     }
   };
 
-  coin = Draw.circle({ radius: 10, color: "yellow" });
-  coin.getNewPosition();
+  coin = Draw.circle({ radius: 10, color: "yellow", position: "random" });
 
   enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red" });   // an enemy that moves by itself
   enemy.speedX = 3;
@@ -119,7 +118,9 @@ Keyboard.onHold({
   left: function () { player.move(-speed, 0); },
   right: function () { player.move(speed, 0); },
   enter: function () {
-    Game.restart();   // Enter starts again
+    if (Game.isGameOver) {
+      Game.restart();   // Enter starts again, only after the game over
+    }
   }
 });
 

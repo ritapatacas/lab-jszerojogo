@@ -241,7 +241,7 @@ Com as opções mais usadas nos exemplos:
 ```js
 player = Draw.square({ position: "center", color: "blue" });
 coin = Draw.circle({ radius: 10, position: "random", color: "yellow", name: "coin" });
-enemy = Draw.square({ x: 500, y: 50, color: "red", speedX: 3, speedY: 2, bounce: true });
+enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red", speedX: 3, speedY: 2, bounce: true });
 ```
 
 O `enemy` anda sozinho (3 pixels para o lado e 2 para baixo de cada vez) e ressalta nas bordas.
@@ -252,7 +252,7 @@ O `enemy` anda sozinho (3 pixels para o lado e 2 para baixo de cada vez) e ressa
 
 ## Animação
 
-Dás uma **lista** de imagens e a biblioteca troca de imagem sozinha. `animate(ms)` diz de quantos em quantos milissegundos, e `stopAnimation()` para:
+Dás uma **lista** de imagens e a biblioteca troca de imagem sozinha. `animate(ms)` diz de quantos em quantos milissegundos, e `stopAnimation()` pára a animação:
 
 ```js
 player = Draw.image(["img/sprites/pacman/1.png", "img/sprites/pacman/2.png", "img/sprites/pacman/3.png"], { position: "center" });
