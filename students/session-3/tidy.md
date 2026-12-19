@@ -28,7 +28,7 @@ let enemy;
 let coins = newList();
 
 let start = function () {
-  player = Draw.image("img/sprites/pacman/2.png", { position: "center" });
+  player = Draw.image("sprites/characters/pacman/pacman.png", { position: "center" });
   player.lives = 3;
   // ...
   enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red" });
@@ -121,7 +121,7 @@ Se nenhuma variável muda, não precisas deste passo.
 
 <div class="next">
 
-[← Uma imagem para o player](picture.md)
+[← Extras](extras.md)
 
 [Publicar o jogo →](publish.md)
 

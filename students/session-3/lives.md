@@ -83,7 +83,7 @@ let touchEnemy = function () {
     if (player.isTouching(enemy)) {
       player.loseLife();
       player.blink(1000);
-      if (player.lives === 0) {
+      if (player.lives < 1) {
         Game.gameOver("GAME OVER");
       }
     }
@@ -93,7 +93,7 @@ let touchEnemy = function () {
 
 <div class="note">
 
-`===` pergunta se é **igual**. Um `=` sozinho não pergunta: muda o valor.
+`<` quer dizer **menor**: com menos de 1 vida, já não há nenhuma.
 
 Conta as chavetas: cada `{` tem a sua `}`. O editor alinha-as por ti em **Definições → Formatar**.
 
@@ -119,7 +119,7 @@ let touchEnemy = function () {
     if (player.isTouching(enemy)) {
       player.loseLife();
       player.blink(1000);
-      if (player.lives === 0) {
+      if (player.lives < 1) {
         Game.gameOver("GAME OVER");
       }
     }
@@ -185,8 +185,8 @@ Usa os nomes que deste aos teus inimigos.
 |---|---|
 | Perdes as 3 vidas de uma vez | Tens o `if (!player.isBlinking())` à volta e o `player.blink(1000)` lá dentro? |
 | Nunca perdes vidas | Escreveste os `( )` em `isBlinking()`? |
-| É game over logo à primeira | `player.lives = 3;` está no `start()`, depois de criares o player? |
-| Ficas sem vidas e o jogo continua | Escreveste `===`, e não `=`? O `if` está a seguir ao `loseLife()`? |
+| É game over logo à primeira | `player.lives = 3;` está no `start()`, depois de criares o player? Escreveste `< 1`, e não `> 1`? |
+| Ficas sem vidas e o jogo continua | Escreveste `player.lives < 1`? O `if` está a seguir ao `loseLife()`? |
 | Um dos inimigos ainda dá game over | Vê [Tens mais do que um inimigo?](#mais-do-que-um-inimigo) |
 
 </details>
@@ -195,6 +195,6 @@ Usa os nomes que deste aos teus inimigos.
 
 [← Várias moedas](coins.md)
 
-[Uma imagem para o player →](picture.md)
+[Adiciona imagens →](picture.md)
 
 </div>

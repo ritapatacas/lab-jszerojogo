@@ -43,7 +43,7 @@ A tecla que recomeça depois do game over também serve aqui.
 Os pontos estão em `player.score`: lê-os como uma variável.
 
 ```js
-if (player.score >= 10) {
+if (player.score > 9) {
   Game.gameOver("GANHASTE!");
 }
 ```
@@ -113,7 +113,7 @@ Experimenta-a num segundo inimigo.
 
 <div class="note">
 
-<!-- include: ../reference/draw.md#funções | rows: bounce -->
+<!-- include: ../reference/draw.md#draw | rows: bounce -->
 
 </div>
 
@@ -121,7 +121,7 @@ Experimenta-a num segundo inimigo.
 
 ## Para te adiantares
 
-Desafios de outras sessões que já consegues fazer.
+Desafios que já consegues fazer, mesmo sem a sessão 3.
 
 ### O inimigo começa numa direção ao acaso
 
@@ -145,14 +145,7 @@ Estrelas, céu, uma cor ou uma imagem atrás do jogo.
 
 <div class="note">
 
-Cria-o **fora** do `start()`, logo a seguir ao `Game.createGame();`:
-
-```js
-Game.createGame();
-Game.createBackground("sky");
-```
-
-Podes dar `"stars"`, `"sky"`, uma cor ou o nome de uma imagem. Mais em [createBackground](../reference/game.md#createbackgroundfundo).
+Está em [Um fundo](../session-1/extras.md#um-fundo), nos extras da sessão 1.
 
 </div>
 
@@ -166,14 +159,7 @@ Troca o quadrado do player por uma imagem, e vira-a para o lado para onde o play
 
 <div class="note">
 
-<!-- include: ../reference/draw.md#funções | rows: image, flipX -->
-
-```js
-player = Draw.image("img/sprites/pacman/2.png", { position: "center" });
-player.flipX = true;    // looks the other way
-```
-
-Há mais imagens na pasta `img/sprites/` (fantasmas, maçã, morango).
+Está em [Adiciona imagens](../session-3/picture.md), na sessão 3.
 
 </div>
 

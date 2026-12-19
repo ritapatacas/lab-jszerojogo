@@ -40,7 +40,7 @@ if (player.isTouching(coin)) {
 Com `else`: o que acontece se for não.
 
 ```js
-if (player.score >= 10) {
+if (player.score > 9) {
   Game.gameOver("GANHASTE!");
 } else {
   coin.getNewPosition();

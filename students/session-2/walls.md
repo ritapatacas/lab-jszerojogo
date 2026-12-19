@@ -4,14 +4,16 @@
 
 Para que o player não consiga sair da área de jogo, precisamos de verificar se ele fica dentro do ecrã **antes** de o mover.
 
+Antes de cada passo, calculamos onde o player vai estar, `player.x + xSpeed`, e perguntamos se esse sítio fica dentro do ecrã. Se fica (`true`), mexe. Se não fica (`false`), fica onde está.
+
+![Antes de cada passo, o player calcula onde vai estar (player.x + xSpeed) e pergunta se fica dentro do ecrã: dá true duas vezes e mexe; junto à parede da direita dá false e fica onde está](../../img/guides/player-walls.gif)
+
 ```js
 // esta linha não pode correr se isso fizer o player sair para os lados do ecrã
 player.x = player.x + xSpeed;
 ```
 
 <div class="note">
-
-Se o sítio para onde vai ficar dentro do ecrã, mexe. Se não, fica onde está.
 
 As perguntas já vêm prontas em cada objeto: `player.staysOnScreenX` e `player.staysOnScreenY`.
 
@@ -158,7 +160,7 @@ Escreve a condição que falta, com `staysOnScreenY`. Depois aplica a mesma lóg
 |---|---|
 | O player não se mexe nada | O player começa dentro do ecrã? Usaste `+ xSpeed` e `+ ySpeed`? |
 | O player sai na mesma | As linhas com `=` estão **dentro** do `if`? |
-| Só para nos lados, mas não em cima e em baixo | Falta o `if` com `player.staysOnScreenY` |
+| Só pára nos lados, mas não em cima e em baixo | Falta o `if` com `player.staysOnScreenY` |
 
 </details>
 

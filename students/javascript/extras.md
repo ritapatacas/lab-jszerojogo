@@ -56,7 +56,9 @@ if (player.isTouching(coins)) {
 }
 ```
 
-E para ver se já não sobra nenhuma: `if (coins.count() === 0) { ... }`.
+E para ver se já não sobra nenhuma: `if (coins.count() < 1) { ... }`.
+
+Uma lista também pode guardar imagens, para fazer uma [animação](../reference/draw.md#animação). As imagens ficam na lista quando o jogo recomeça.
 
 </div>
 

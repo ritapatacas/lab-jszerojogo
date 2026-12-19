@@ -4,6 +4,8 @@
 
 O jogo em si: cria o ecrã, começa, acaba e recomeça o jogo, e corre as regras 60 vezes por segundo.
 
+Aqui encontras funções indispensáveis, como a `createGame`, e variáveis que podes alterar, por exemplo para definir o tamanho do ecrã de jogo.
+
 <div class="note">
 
 Três linhas fazem o jogo funcionar, e já vêm no teu `game.js`:
@@ -21,12 +23,6 @@ Game.onUpdate(run);
 </div>
 
 </div>
-
-**Nesta página:**
-
-- [Variáveis](#variáveis)
-- [Funções](#funções)
-- [Objetos](#objetos): [score](#score), [lives](#lives), [delay](#delay)
 
 ```js
 Game = {
@@ -46,29 +42,31 @@ Game = {
   getObjects(),           // lista de tudo o que está no jogo (ou só os que têm um nome)
   createBackground(),     // fundo: "stars", "sky", uma cor ou uma imagem
 
-  score,                  // funções para gestão de pontos
-  lives,                  // funções para gestão de vidas
-  delay                   // funções para correr algo mais tarde
+  delay,                  // funções para correr algo mais tarde
+  score,                  // pontos do jogo todo (a maneira antiga)
+  lives                   // vidas do jogo todo (a maneira antiga)
 }
 ```
 
-Os pontos, as vidas e as esperas são [objetos](#objetos) dentro de `Game`: [score](#score), [lives](#lives) e [delay](#delay).
+Para os pontos e as vidas, usa os do player: [`player.score` e `player.lives`](objects.md#score-lives).
 
 ## Variáveis
 
 Escreve `Game.` e o nome da variável: `Game.width`.
 
-<div class="step topic" data-title="width">
+### `width`
 
-- `width`: Largura do ecrã. Podes mudá-la: `Game.width = 800;`
+<div class="step">
 
-<div class="note">
+Largura do ecrã. Podes mudá-la: `Game.width = 800;`
 
 ```js
 if (player.x > Game.width - player.width) {
   player.x = Game.width - player.width;
 }
 ```
+
+<div class="note">
 
 A largura do ecrã, em pixels. A borda da **direita** do ecrã é `Game.width`; a da esquerda é `0`.
 
@@ -80,17 +78,19 @@ Para escolher o tamanho do ecrã, usa as opções do [`createGame`](#creategameo
 
 </div>
 
-<div class="step topic" data-title="height">
+### `height`
 
-- `height`: Altura do ecrã. Também podes mudá-la
+<div class="step">
 
-<div class="note">
+Altura do ecrã. Também podes mudá-la
 
 ```js
 if (player.y > Game.height - player.height) {
   player.y = Game.height - player.height;
 }
 ```
+
+<div class="note">
 
 A altura do ecrã, em pixels. A borda de **baixo** do ecrã é `Game.height`; a de cima é `0`.
 
@@ -100,11 +100,11 @@ O exemplo impede o player de sair por baixo.
 
 </div>
 
-<div class="step topic" data-title="isGameOver">
+### `isGameOver`
 
-- `isGameOver`: `true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar
+<div class="step">
 
-<div class="note">
+`true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar
 
 ```js
 enter: function () {
@@ -113,6 +113,8 @@ enter: function () {
   }
 }
 ```
+
+<div class="note">
 
 Assim o Enter só recomeça depois do game over: a meio do jogo, não faz nada. É um valor: escreve-se sem `( )`.
 
@@ -299,10 +301,10 @@ Por exemplo, com dois finais possíveis na mesma atualização: um só `if (Game
 
 ```js
 if (Game.isRunning()) {
-  if (player1.score >= 10) {
+  if (player1.score > 9) {
     Game.gameOver("AZUL GANHA!");
   }
-  if (player2.score >= 10) {
+  if (player2.score > 9) {
     Game.gameOver("BRANCO GANHA!");
   }
 }
@@ -358,10 +360,10 @@ Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
 - `a`, `b`: os dois objetos
 - `distância`: em pixels, de centro a centro. Se não deres nenhuma, é 80
 
-Mudar uma moeda de sítio enquanto estiver perto do player:
+Mudar uma moeda de sítio se estiver perto do player:
 
 ```js
-while (Game.isObjectNear(coin, player, 80)) {
+if (Game.isObjectNear(coin, player, 80)) {
   coin.getNewPosition();
 }
 ```
@@ -387,7 +389,7 @@ let coins = Game.getObjects("coin");
 A lista tem um tamanho, `coins.length`. Quando já não há moedas:
 
 ```js
-if (Game.getObjects("coin").length === 0) {
+if (Game.getObjects("coin").length < 1) {
   Game.gameOver("GANHASTE!");
 }
 ```
@@ -429,141 +431,17 @@ Game.createBackground("sky");
 
 ## Objetos
 
-Objetos dentro de `Game`, cada um com as suas funções: escreve `Game.`, o nome do objeto, um ponto e a função, como em `Game.score.add(1)`.
+Objetos dentro de `Game`, cada um com as suas funções: escreve `Game.`, o nome do objeto, um ponto e a função, como em `Game.delay.add(1000, função)`.
 
-### score
-
-Gere os pontos do jogo todo, sem dono. Aparecem no ecrã.
-
-Nos teus jogos, usa os pontos do player: [`player.score` e `player.addScore()`](objects.md#score-lives). Cada objeto tem os seus, por isso dá para jogar a dois. Não juntes os dois: com `Game.score`, os pontos dos objetos deixam de aparecer.
-
-#### `set(n)`
+### `delay`
 
 <div class="step">
-
-Define os pontos.
-
-```js
-Game.score.set(0);
-```
-
-<div class="note">
-
-- `n`: o número de pontos
-
-Põe-na no `start()`, para os pontos voltarem a 0 sempre que o jogo recomeça.
-
-</div>
-
-</div>
-
-#### `add(n)`
-
-<div class="step">
-
-Soma pontos (`add()` soma 1).
-
-```js
-Game.score.add(1);
-```
-
-<div class="note">
-
-- `n`: quantos pontos somar. Sem nada, soma 1. Com um número negativo, tira pontos
-
-Uma moeda especial que vale 5:
-
-```js
-Game.score.add(5);
-```
-
-</div>
-
-</div>
-
-#### `get()`
-
-<div class="step">
-
-Dá os pontos.
-
-```js
-let points = Game.score.get();
-```
-
-<div class="note">
-
-Ganhar ao chegar a 10 pontos:
-
-```js
-if (Game.score.get() >= 10) {
-  Game.gameOver("GANHASTE!");
-}
-```
-
-</div>
-
-</div>
-
-### lives
-
-Gere as vidas do jogo todo, sem dono. Aparecem no ecrã como corações.
-
-Nos teus jogos, usa as vidas do player: [`player.lives` e `player.loseLife()`](objects.md#score-lives).
-
-#### `set(n)`
-
-<div class="step">
-
-Define as vidas (nunca menos de 0).
-
-```js
-Game.lives.set(3);
-```
-
-<div class="note">
-
-- `n`: o número de vidas. Até 10 aparecem como corações; mais do que isso, como número
-
-Para perder uma vida, dá as vidas de agora menos 1:
-
-```js
-Game.lives.set(Game.lives.get() - 1);
-```
-
-</div>
-
-</div>
-
-#### `get()`
-
-<div class="step">
-
-Dá as vidas.
-
-```js
-let lives = Game.lives.get();
-```
-
-<div class="note">
-
-Perder quando as vidas acabam:
-
-```js
-if (Game.lives.get() === 0) {
-  Game.gameOver("GAME OVER");
-}
-```
-
-</div>
-
-</div>
-
-### delay
 
 Corre uma função daqui a pouco. Usa o tempo do jogo, por isso pára quando fazes `stopGame()`.
 
-#### `add(ms, função)`
+</div>
+
+#### `delay.add(ms, função)`
 
 <div class="step">
 
@@ -592,7 +470,7 @@ let id = Game.delay.add(1500, function () {
 
 </div>
 
-#### `cancel(id)`
+#### `delay.cancel(id)`
 
 <div class="step">
 
@@ -607,6 +485,140 @@ Game.delay.cancel(id);
 - `id`: o número que o `add` te deu
 
 Se a espera já correu, não faz nada.
+
+</div>
+
+</div>
+
+### `score`
+
+<div class="step">
+
+Os pontos do jogo todo, sem dono: é a maneira antiga. Nos teus jogos, usa os do player: [`player.score`](objects.md#score-lives). Cada objeto tem os seus, por isso dá para jogar a dois.
+
+Usa uma maneira ou a outra, não as duas: com `Game.score` ou `Game.lives`, os pontos e as vidas dos objetos deixam de aparecer.
+
+</div>
+
+#### `score.set(n)`
+
+<div class="step">
+
+Define os pontos.
+
+```js
+Game.score.set(0);
+```
+
+<div class="note">
+
+- `n`: o número de pontos
+
+Põe-na no `start()`, para os pontos voltarem a 0 sempre que o jogo recomeça.
+
+</div>
+
+</div>
+
+#### `score.add(n)`
+
+<div class="step">
+
+Soma pontos (`add()` soma 1).
+
+```js
+Game.score.add(1);
+```
+
+<div class="note">
+
+- `n`: quantos pontos somar. Sem nada, soma 1. Com um número negativo, tira pontos
+
+Uma moeda especial que vale 5:
+
+```js
+Game.score.add(5);
+```
+
+</div>
+
+</div>
+
+#### `score.get()`
+
+<div class="step">
+
+Dá os pontos.
+
+```js
+let points = Game.score.get();
+```
+
+<div class="note">
+
+Ganhar ao chegar a 10 pontos:
+
+```js
+if (Game.score.get() > 9) {
+  Game.gameOver("GANHASTE!");
+}
+```
+
+</div>
+
+</div>
+
+### `lives`
+
+<div class="step">
+
+As vidas do jogo todo, sem dono. Também é a maneira antiga: nos teus jogos, usa [`player.lives`](objects.md#score-lives). Aparecem no ecrã como corações.
+
+</div>
+
+#### `lives.set(n)`
+
+<div class="step">
+
+Define as vidas (nunca menos de 0).
+
+```js
+Game.lives.set(3);
+```
+
+<div class="note">
+
+- `n`: o número de vidas. Até 10 aparecem como corações; mais do que isso, como número
+
+Para perder uma vida, dá as vidas de agora menos 1:
+
+```js
+Game.lives.set(Game.lives.get() - 1);
+```
+
+</div>
+
+</div>
+
+#### `lives.get()`
+
+<div class="step">
+
+Dá as vidas.
+
+```js
+let lives = Game.lives.get();
+```
+
+<div class="note">
+
+Perder quando as vidas acabam:
+
+```js
+if (Game.lives.get() < 1) {
+  Game.gameOver("GAME OVER");
+}
+```
 
 </div>
 

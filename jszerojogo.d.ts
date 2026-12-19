@@ -49,7 +49,7 @@ interface CircleOptions extends Omit<DrawOptions, "width" | "height"> {
   radius?: number;
 }
 
-/** 32 x 32 by default. Give only width (or only height) and the other side follows the picture's proportion. */
+/** Without a size, the picture's own (a tiny one, up to 24 pixels, shows at twice its size; a big one is made smaller, to 64). Give only width (or only height) and the other side follows the picture's proportion. */
 type ImageOptions = DrawOptions;
 
 interface TextOptions extends Omit<DrawOptions, "width" | "height"> {
@@ -112,10 +112,14 @@ interface DrawObject {
   /** Jumps to a place. */
   setPosition(x: number, y: number): DrawObject;
   setColor(color: string): DrawObject;
-  /** A picture (file name, web address or image element). null goes back to the colour. */
+  /** A picture (file name, web address or image element), or a folder of sprites, which starts its animation. null goes back to the colour. */
   setImage(image: string | HTMLImageElement | null): DrawObject;
   /** Changes the picture every ms milliseconds (500 = half a second), cycling through the list given to Draw.image(). Calling it again keeps the timing. */
   animate(ms: number): DrawObject;
+  /** All the pictures of a folder of sprites: player.animate("sprites/characters/robot/blue/up"). ms: the time of each picture (100 if not given). */
+  animate(folder: string, ms?: number): DrawObject;
+  /** The same with another list of pictures, for example one for each arrow key: player.animate(walkLeft, 100). Calling it again keeps the timing. */
+  animate(list: List | (string | HTMLImageElement)[], ms: number): DrawObject;
   /** Stops the animation and keeps the picture that is showing. */
   stopAnimation(): DrawObject;
   /** Shows the object. With ms, it hides itself after ms milliseconds (1000 = 1 second): supercoin.show(3000). Calling it again starts the count from zero. */
@@ -262,9 +266,10 @@ declare const Draw: {
   circle(options?: CircleOptions): DrawObject;
   /** Points up. */
   triangle(options?: DrawOptions): DrawObject;
-  /** A picture: a file name, a web address or an image element. */
-  /** A picture, or a list of pictures for an animation: Draw.image(["img/1.png", "img/2.png"], { position: "center" }). */
-  image(image: string | HTMLImageElement | string[], options?: ImageOptions): DrawObject;
+  /** A picture: a file name ("sprites/characters/pacman/pacman.png"), a web address or an image element. */
+  /** Or a folder of sprites, which moves by itself: Draw.image("sprites/characters/robot/blue/up", { position: "center" }). */
+  /** A picture, or a list of pictures (newList) for an animation: Draw.image(walk, { position: "center" }). */
+  image(image: string | HTMLImageElement | List | string[], options?: ImageOptions): DrawObject;
   /** Text. Change it later with label.text = "...". */
   text(text: string | number, options?: TextOptions): DrawObject;
 };
@@ -291,10 +296,12 @@ declare function randomNum(min: number, max: number): number;
 /** Runs the function a number of times: loop(5, function () { ... }). It receives the turn: 0, 1, 2... */
 declare function loop(times: number, func: (turn: number) => void): void;
 
-/** A list of drawn objects, made with newList(). Game.clear() and the restart after gameOver empty it. */
+/** A list made with newList(): drawn objects, or the pictures of an animation. Game.clear() and the restart after gameOver take the objects out; the pictures stay. */
 interface List extends Array<DrawObject> {
   /** Puts an object in the list and gives it back: coins.add(Draw.circle()) */
   add<T extends DrawObject>(obj: T): T;
+  /** Puts a picture in the list, for an animation: walk.add("img/walk-1.png") */
+  add(picture: string | HTMLImageElement): string | HTMLImageElement;
   /** Takes the object out of the list and off the screen: coins.remove(player.getTouching(coins)) */
   remove(obj: DrawObject | null): List;
   /** How many objects are in the list: if (coins.count() === 0) { ... } */

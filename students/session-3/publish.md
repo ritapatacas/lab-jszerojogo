@@ -124,14 +124,6 @@ Ainda vês a versão antiga? Espera uns minutos e recarrega com `Ctrl` + `Shift`
 
 </div>
 
-### Antes de saíres do computador
-
-<div class="step">
-
-Se o computador não é teu, sai da tua conta: no editor, **Publicar → Sair**, e depois em [github.com/logout](https://github.com/logout).
-
-</div>
-
 </div>
 
 ## Publicar à mão
@@ -223,7 +215,5 @@ Antes de apagares, guarda o teu `game.js`: no editor, **Ficheiro → Guardar**.
 <div class="next">
 
 [← Arruma o teu jogo](tidy.md)
-
-[Extras →](extras.md)
 
 </div>

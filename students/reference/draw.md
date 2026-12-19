@@ -4,6 +4,8 @@
 
 Cria tudo o que vês no jogo: quadrados, círculos, triângulos, imagens e texto.
 
+Aqui encontras uma função para cada forma, como a `square`, e as opções que lhes podes dar, por exemplo para escolher a cor, o tamanho ou o sítio onde aparecem.
+
 <div class="note">
 
 Dás os detalhes entre `{ }`, as **opções**. Depois podes mudá-los, com um ponto:
@@ -19,12 +21,6 @@ O que crias fica no jogo até lhe fazeres `remove()`. O que crias **primeiro** f
 
 </div>
 
-**Nesta página:**
-
-- [Funções](#funções)
-- [Opções](#opções)
-- [Animação](#animação)
-
 ```js
 Draw = {
   square(),               // cria um quadrado
@@ -36,9 +32,9 @@ Draw = {
 }
 ```
 
-Cada uma devolve uma coisa nova, um **objeto**, que guardas numa variável. O que um objeto tem e sabe fazer está em [Objetos](objects.md).
-
 ## Funções
+
+Escreve `Draw.` e o nome da função: `Draw.square()`. Cada uma devolve uma coisa nova, um **objeto**, que guardas numa variável. O que um objeto tem e sabe fazer está em [Objetos](objects.md).
 
 ### `square(opções)`
 
@@ -158,10 +154,10 @@ let spike = Draw.triangle({ x: 300, y: 200, width: 30, height: 30, color: "red",
 
 <div class="step">
 
-Cria uma imagem, a partir do nome do ficheiro ou de um endereço web. 32 × 32 por omissão.
+Cria uma imagem, a partir do nome do ficheiro ou de um endereço web. Sem `width` nem `height`, fica com o tamanho da própria imagem.
 
 ```js
-player = Draw.image("img/sprites/pacman/2.png");
+player = Draw.image("sprites/characters/pacman/pacman.png");
 ```
 
 <div class="note">
@@ -173,13 +169,15 @@ Opções próprias:
 - `width`, `height`: o tamanho. Se deres só um, o outro acompanha a proporção da imagem
 - `flipX`, `flipY`: espelha a imagem
 
-Há imagens na pasta `img/sprites/` (pacman, fantasmas, maçã, morango).
+Sem tamanho, uma imagem de 46 × 28 pixels ocupa 46 × 28 no jogo, também para tocar e para as paredes. As muito pequenas (até 24 pixels) aparecem ao dobro, e as muito grandes encolhem para 64.
+
+Há imagens prontas em [Sprites prontos a usar](sprites.md).
 
 ```js
-player = Draw.image("img/sprites/pacman/2.png", { position: "center", width: 48 });
+player = Draw.image("sprites/characters/pacman/pacman.png", { position: "center", width: 48 });
 ```
 
-Se deres uma **lista** de ficheiros, é uma [animação](#animação).
+Se deres uma **pasta** ou uma **lista** de ficheiros, é uma [animação](#animação).
 
 </div>
 
@@ -216,35 +214,182 @@ Para mudar as palavras depois, usa `label.text = "..."`.
 
 </div>
 
-### Opções
+## Opções
+
+Todas são opcionais, e servem para todas as funções de `Draw`. Vão entre `{ }`, separadas por vírgulas: `{ color: "red", speedX: 3 }`.
+
+Quase todas são também [variáveis do objeto](objects.md#variáveis): `{ color: "red" }` é o mesmo que `enemy.color = "red";` depois de o criares.
+
+### `x`, `y`
 
 <div class="step">
 
-Todas são opcionais, e servem para todas as funções de `Draw`. Vão entre `{ }`, separadas por vírgulas.
+Posição do canto de cima à esquerda do objeto (por omissão, o meio do ecrã).
 
-Quase todas são também propriedades do objeto: `{ color: "red" }` é o mesmo que `enemy.color = "red";` depois de o criares. As exceções são o `position` (depois de criar, usa `getNewPosition()` ou `setPosition(x, y)`) e o `radius` (usa `size`, a largura).
-
-- `x`, `y`: Posição: pixels desde a borda esquerda (`x`) e desde a borda de cima (`y`) do ecrã até ao canto de cima à esquerda do objeto (por omissão, o meio do ecrã)
-- `position`: Em vez de `x` e `y`: `"random"` (num sítio qualquer) ou `"center"` (no meio). Com aspas
-- `color`: As cores do curso: `"blue"`, `"red"`, `"yellow"`, `"white"`, `"dark"` (preto). Ou qualquer código de cor: `"#ff8800"` (por omissão `"white"`)
-- `speedX`, `speedY`: Pixels que anda sozinho a cada atualização (por omissão 0)
-- `bounce`: `true` faz ressaltar nas bordas do ecrã (usa com `speedX` / `speedY`)
-- `visible`: `false` esconde-o. Objetos escondidos não tocam em nada (por omissão `true`)
-- `flipX`: `true` espelha-o: esquerda ↔ direita
-- `flipY`: `true` espelha-o: cima ↔ baixo
-- `name`: Um nome. Ajuda a encontrar erros, e `Game.getObjects("coin")` dá todos os objetos com esse nome
+```js
+enemy = Draw.square({ x: 100, y: 50 });
+```
 
 <div class="note">
 
-Com as opções mais usadas nos exemplos:
+- `x`: quantos pixels desde a borda **esquerda** do ecrã
+- `y`: quantos pixels desde a borda **de cima** do ecrã
+
+Perto da borda direita, com qualquer tamanho de ecrã:
 
 ```js
-player = Draw.square({ position: "center", color: "blue" });
-coin = Draw.circle({ radius: 10, position: "random", color: "yellow", name: "coin" });
-enemy = Draw.square({ x: Game.width - 80, y: 50, color: "red", speedX: 3, speedY: 2, bounce: true });
+enemy = Draw.square({ x: Game.width - 80, y: 50 });
 ```
 
-O `enemy` anda sozinho (3 pixels para o lado e 2 para baixo de cada vez) e ressalta nas bordas.
+</div>
+
+</div>
+
+### `position`
+
+<div class="step">
+
+Em vez de `x` e `y`: `"random"` (num sítio qualquer) ou `"center"` (no meio). Com aspas.
+
+```js
+player = Draw.square({ position: "center" });
+coin = Draw.circle({ position: "random" });
+```
+
+<div class="note">
+
+Só serve ao criar. Depois, para mudar de sítio, usa `getNewPosition()` (um sítio ao acaso) ou `setPosition(x, y)`.
+
+</div>
+
+</div>
+
+### `color`
+
+<div class="step">
+
+Cor (por omissão `"white"`).
+
+```js
+player = Draw.square({ color: "blue" });
+```
+
+<div class="note">
+
+As cores do curso: `"blue"`, `"red"`, `"yellow"`, `"white"` e `"dark"` (preto). Ou qualquer código de cor, como `"#ff8800"`. Procura mais cores em [coolors.co](https://coolors.co).
+
+Numa imagem, a cor não se vê.
+
+</div>
+
+</div>
+
+### `speedX`, `speedY`
+
+<div class="step">
+
+Quantos pixels anda sozinho de cada vez (por omissão 0).
+
+```js
+enemy = Draw.square({ speedX: 3, speedY: 2 });
+```
+
+<div class="note">
+
+- `speedX`: para os lados. Negativo vai para a esquerda
+- `speedY`: para cima ou para baixo. Negativo vai para cima
+
+O `enemy` do exemplo anda 3 pixels para a direita e 2 para baixo, 60 vezes por segundo.
+
+</div>
+
+</div>
+
+### `bounce`
+
+<div class="step">
+
+`true` faz ressaltar nas bordas do ecrã (usa com `speedX` / `speedY`).
+
+```js
+enemy = Draw.square({ speedX: 3, bounce: true });
+```
+
+<div class="note">
+
+Sem velocidade, não se nota: o objeto está parado.
+
+</div>
+
+</div>
+
+### `visible`
+
+<div class="step">
+
+`false` esconde-o (por omissão `true`).
+
+```js
+supercoin = Draw.circle({ visible: false });
+```
+
+<div class="note">
+
+Objetos escondidos não tocam em nada. Para o mostrar mais tarde, usa `supercoin.show()`.
+
+</div>
+
+</div>
+
+### `flipX`
+
+<div class="step">
+
+`true` espelha-o: esquerda ↔ direita.
+
+```js
+player = Draw.image("sprites/characters/pacman/pacman.png", { flipX: true });
+```
+
+<div class="note">
+
+Só muda o desenho: tocar nas coisas continua igual.
+
+</div>
+
+</div>
+
+### `flipY`
+
+<div class="step">
+
+`true` espelha-o: cima ↔ baixo.
+
+```js
+let spike = Draw.triangle({ flipY: true });
+```
+
+<div class="note">
+
+Um triângulo passa a apontar para baixo.
+
+</div>
+
+</div>
+
+### `name`
+
+<div class="step">
+
+Um nome, com aspas.
+
+```js
+coin = Draw.circle({ radius: 10, name: "coin" });
+```
+
+<div class="note">
+
+Ajuda a encontrar erros: aparece nas mensagens. E `Game.getObjects("coin")` dá todos os objetos com esse nome.
 
 </div>
 
@@ -252,18 +397,113 @@ O `enemy` anda sozinho (3 pixels para o lado e 2 para baixo de cada vez) e ressa
 
 ## Animação
 
-Dás uma **lista** de imagens e a biblioteca troca de imagem sozinha. `animate(ms)` diz de quantos em quantos milissegundos, e `stopAnimation()` pára a animação:
+Dá uma **pasta** de imagens ao `Draw.image`, sem `.png` no fim, e o objeto mexe-se sozinho. As pastas que há: [Sprites prontos a usar](sprites.md). Passo a passo: [Mais animação](../session-3/animation.md).
 
 ```js
-player = Draw.image(["img/sprites/pacman/1.png", "img/sprites/pacman/2.png", "img/sprites/pacman/3.png"], { position: "center" });
-
-Keyboard.onHold({
-  left: function () { player.flipX = true; player.move(-speed, 0); player.animate(100); }   // changes picture every 100 ms
-});
-Keyboard.onUp({ left: function () { player.stopAnimation(); } });                       // stops when you let go of the arrow
+enemy = Draw.image("sprites/characters/ghosts/blinky/down", { position: "random" });
 ```
 
-Chamar `animate()` várias vezes seguidas não reinicia o tempo, por isso podes pô-lo dentro de `Keyboard.onHold`. Também podes fazer a troca de imagem tu próprio: guarda as imagens numa lista e, de tantas em tantas vezes que o player anda, muda para a seguinte com `setImage`.
+Depois, o objeto tem estas funções:
+
+### `animate(ms)`
+
+<div class="step">
+
+Muda a velocidade da animação: cada imagem aparece durante `ms` milissegundos.
+
+```js
+enemy.animate(150);   // slower
+```
+
+<div class="note">
+
+- `ms`: de quantos em quantos milissegundos muda de imagem (1000 = 1 segundo). Se não disseres, são 100
+
+</div>
+
+</div>
+
+### `animate(pasta)`
+
+<div class="step">
+
+Passa a usar outra pasta. Serve para o player ter uma em cada seta.
+
+```js
+Keyboard.onHold({
+  up: function () {
+    player.animate("sprites/characters/robot/blue/up");
+    player.move(0, -speed);
+  },
+  right: function () {
+    player.animate("sprites/characters/robot/blue/left");
+    player.flipX = true;
+    player.move(speed, 0);
+  }
+});
+```
+
+<div class="note">
+
+- `pasta`: o caminho da pasta, com aspas e sem `.png`
+
+As imagens de lado olham para a esquerda. Para a direita, vira-as com `flipX = true`, e põe `false` na seta da esquerda.
+
+Chamar `animate()` várias vezes seguidas não reinicia o tempo, por isso podes pô-lo dentro de `Keyboard.onHold`.
+
+</div>
+
+</div>
+
+### `stopAnimation()`
+
+<div class="step">
+
+Pára a animação.
+
+```js
+Keyboard.onUp({
+  up: function () { player.stopAnimation(); },
+  right: function () { player.stopAnimation(); }
+});
+```
+
+<div class="note">
+
+No exemplo, pára quando largas a seta. Mostra a imagem `stand.png` da pasta ou, se não houver, fica na que está a aparecer.
+
+</div>
+
+</div>
+
+### `animate(lista, ms)`
+
+<div class="step">
+
+Usa imagens tuas, ou por outra ordem: faz uma lista com `newList()`.
+
+```js
+let walk = newList();   // on top
+walk.add("img/walk-1.png");
+walk.add("img/walk-2.png");
+
+player.animate(walk, 100);   // in start()
+```
+
+<div class="note">
+
+- `lista`: uma [lista](../javascript/extras.md#newlist) com os ficheiros das imagens (pelo menos 2)
+- `ms`: de quantos em quantos milissegundos muda de imagem. Com uma lista, tens de o dizer sempre
+
+Também a podes dar logo ao criar:
+
+```js
+player = Draw.image(walk, { position: "center" });
+```
+
+</div>
+
+</div>
 
 <div class="next">
 

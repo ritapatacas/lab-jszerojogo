@@ -4,23 +4,22 @@
 <iframe title="Sessão 3 — Completar: o que o jogo vai ter e o que vais aprender" loading="lazy" src="https://miro.com/app/live-embed/uXjVEDZyo7E=/?focusWidget=3458764693557651718&embedMode=view_only_without_ui&embedId=452467324053" scrolling="no" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
 </div>
 
-Começas com o teu jogo da sessão 2. Hoje acabas o teu jogo: várias moedas, vidas e uma imagem para o player. No fim, o resto da sessão é para as tuas ideias.
-
 <div class="goals" data-title="Objetivos da sessão">
 
 No fim de hoje vais ter um jogo em que:
 
-- [ ] há **várias moedas** no ecrã ao mesmo tempo
-- [ ] tens **3 vidas**, e um momento em que não podes ser atingido
-- [ ] o player é uma **imagem**, que vira para a esquerda e para a direita
-- [ ] estão **as tuas próprias ideias**
-- [ ] está **online**, com um link para partilhares
+- [ ] há **[várias moedas](coins.md)** no ecrã ao mesmo tempo
+- [ ] tens **[3 vidas](lives.md)**, e um momento em que não podes ser atingido
+- [ ] o player é uma **[imagem](picture.md)**, que vira para a esquerda e para a direita
+- [ ] os personagens estão **[animados](animation.md)**
+- [ ] estão **[as tuas próprias ideias](extras.md)**
+- [ ] está **[online](publish.md)**, com um link para partilhares
 
 Vais também aprender:
 
-- [ ] a **repetir** uma ação
-- [ ] a guardar várias coisas numa **lista**
-- [ ] a pôr um `if` **dentro de outro**
+- [ ] a **[repetir](../javascript/extras.md#loop)** uma ação
+- [ ] a guardar várias coisas numa **[lista](../javascript/extras.md#newlist)**
+- [ ] a pôr um `if` **[dentro de outro](lives.md#atualiza-a-tua-função-touchenemy)**
 
 </div>
 
@@ -133,16 +132,6 @@ Game.onUpdate(run);
 ```
 
 </details>
-
-## Hoje
-
-1. [Várias moedas](coins.md)
-2. [Vidas](lives.md)
-3. [Uma imagem para o player](picture.md)
-4. [Arruma o teu jogo](tidy.md)
-5. [Publicar o jogo](publish.md)
-
-Depois, o resto da sessão é teu: escolhe [extras](extras.md) ou inventa os teus. No fim, mostra o teu jogo à turma.
 
 <div class="next">
 

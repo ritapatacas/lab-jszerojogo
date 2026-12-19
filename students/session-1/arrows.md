@@ -76,6 +76,10 @@ Mais sobre [variáveis](../javascript/variables.md).
 
 Dá ao player uma função `move`.
 
+Para andar, o player soma `xSpeed` ao seu `x`. Primeiro calcula onde vai estar, `player.x + xSpeed`; depois vai para lá, com `=`. Para voltar para trás, o `xSpeed` é negativo.
+
+![O player calcula onde vai estar, player.x + xSpeed, e vai para lá com player.x = player.x + xSpeed; três passos para a direita, e depois três para trás com player.x = player.x + (-xSpeed)](../../img/guides/player-move.gif)
+
 ```js
 player.move = function (xSpeed, ySpeed) {
   player.x = player.x + xSpeed;

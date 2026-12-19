@@ -1,16 +1,14 @@
-# Uma imagem para o player
+# Adiciona imagens
 
-<div class="pair" data-default data-title="Uma imagem para o player">
+<div class="pair" data-default data-title="Adiciona imagens">
 
-Queremos trocar o quadrado do player por uma imagem, que olha para o lado para onde anda.
+Em vez de quadrados e círculos, o teu jogo pode ter personagens. Começamos pelo player: trocamos o quadrado por uma imagem, que olha para o lado para onde anda.
 
 <div class="note">
 
-Imagens que podes usar:
+Um **sprite** é uma imagem de um jogo: uma personagem, uma moeda, uma fruta.
 
-- `img/sprites/pacman/`: `1.png`, `2.png`, `3.png`
-- `img/sprites/ghosts/`: `blinky.png`, `blue_ghost.png`, `clyde.png`, `inky.png`, `pinky.png`
-- `img/sprites/other/`: `apple.png`, `dot.png`, `strawberry.png`
+Na página [Sprites prontos a usar](../reference/sprites.md) vês todos, com o caminho que tens de escrever no código.
 
 </div>
 
@@ -24,7 +22,7 @@ No `start()`, só muda a linha que cria o player. As vidas e o `player.move` fic
 
 ```js {2}
 let start = function () {
-  player = Draw.image("img/sprites/pacman/2.png", { position: "center", width: 40 });
+  player = Draw.image("sprites/characters/pacman/pacman.png", { position: "center", width: 40 });
   player.lives = 3;
   // ...
 };
@@ -35,6 +33,8 @@ let start = function () {
 O caminho da imagem vai entre aspas.
 
 Dá só `width`: a altura acompanha, e a imagem não fica esticada.
+
+Sem `width`, a imagem fica com o seu tamanho, e as mais pequenas aparecem ao dobro. É esse tamanho que conta para as paredes e para tocar.
 
 Mais em [Draw.image](../reference/draw.md#imageficheiro-opções).
 
@@ -53,11 +53,11 @@ Nas teclas da esquerda e da direita, `flipX` vira a imagem antes de a mover.
 ```js {3,7}
 Keyboard.onHold({
   left: function () {
-    player.flipX = true;
+    player.flipX = false;
     player.move(-speed, 0);
   },
   right: function () {
-    player.flipX = false;
+    player.flipX = true;
     player.move(speed, 0);
   },
   // ... up, down, enter ...
@@ -66,16 +66,18 @@ Keyboard.onHold({
 
 <div class="note">
 
-- `flipX = true`: a imagem fica espelhada, a olhar para a esquerda
-- `flipX = false`: a imagem como é, a olhar para a direita
+- `flipX = false`: a imagem como é, a olhar para a esquerda
+- `flipX = true`: a imagem fica espelhada, a olhar para a direita
 
-O Pac-Man olha para a direita. Se a tua imagem olhar para a esquerda, troca o `true` com o `false`.
-
-</div>
+O Pac-Man e os outros [sprites](../reference/sprites.md) de lado olham para a esquerda. Se usares uma imagem tua que olhe para a direita, troca o `true` com o `false`.
 
 </div>
 
 </div>
+
+</div>
+
+**Escolhe as tuas imagens: [Sprites prontos a usar →](../reference/sprites.md)**
 
 ##### Experimenta
 
@@ -89,11 +91,11 @@ O Pac-Man olha para a direita. Se a tua imagem olhar para a esquerda, troca o `t
 Game.createBackground("stars");
 
 let start = function () {
-  player = Draw.image("img/sprites/pacman/2.png", {
+  player = Draw.image("sprites/characters/pacman/pacman.png", {
     position: "center",
     width: 40
   });
-  enemy = Draw.image("img/sprites/ghosts/blinky.png", {
+  enemy = Draw.image("sprites/characters/ghosts/blinky/blinky.png", {
     position: "random",
     width: 40
   });
@@ -107,7 +109,7 @@ let start = function () {
 <div class="tryText">
 
 Muda o fundo: experimenta `"sky"` ou uma cor, como `"navy"`.\
-Troca as imagens: os nomes estão no início desta página.\
+Troca as imagens: escolhe outras em [Sprites prontos a usar](../reference/sprites.md).\
 Quando gostares do resultado, faz o mesmo no teu `game.js`.
 
 </div>
@@ -120,11 +122,11 @@ Quando gostares do resultado, faz o mesmo no teu `game.js`.
 É a mesma ideia: troca `Draw.square` ou `Draw.circle` por `Draw.image`.
 
 ```js
-enemy = Draw.image("img/sprites/ghosts/blinky.png", { x: Game.width - 80, y: 50 });
+enemy = Draw.image("sprites/characters/ghosts/blinky/blinky.png", { x: Game.width - 80, y: 50 });
 ```
 
 ```js
-coins.add(Draw.image("img/sprites/other/apple.png", { position: "random", width: 16 }));
+coins.add(Draw.image("sprites/items/apple.png", { position: "random", width: 16 }));
 ```
 
 <div class="note">
@@ -142,7 +144,7 @@ O resto do código fica igual: uma imagem também anda, ressalta e toca.
 
 | Problema | Solução |
 |---|---|
-| A imagem não aparece | Lê a barra vermelha: diz-te o caminho que não encontrou |
+| A imagem não aparece | Lê a caixa vermelha: diz-te o caminho que não encontrou |
 | A imagem fica esticada | Dá só `width` |
 | A imagem olha sempre para o mesmo lado | Tens `true` numa tecla e `false` na outra? |
 
@@ -152,6 +154,6 @@ O resto do código fica igual: uma imagem também anda, ressalta e toca.
 
 [← Vidas](lives.md)
 
-[Arruma o teu jogo →](tidy.md)
+[Mais animação →](animation.md)
 
 </div>

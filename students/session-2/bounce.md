@@ -1,5 +1,7 @@
 # Inimigo
 
+![O inimigo vermelho a ressaltar nas paredes](../../img/guides/enemy-walls.gif)
+
 <div class="pair" data-default data-title="Inimigo">
 
 Queremos um inimigo que anda sozinho e não sai do ecrã. Quando o próximo passo o levaria para fora, troca de sentido.
@@ -7,8 +9,6 @@ Queremos um inimigo que anda sozinho e não sai do ecrã. Quando o próximo pass
 <div class="note">
 
 É parecido com os [limites do ecrã](walls.md) do player. A diferença: o player pára, o inimigo ressalta.
-
-![O inimigo vermelho a ressaltar nas paredes](../../img/guides/enemy-walls.gif)
 
 </div>
 

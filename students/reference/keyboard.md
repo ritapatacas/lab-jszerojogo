@@ -2,7 +2,9 @@
 
 <div class="pair" data-default data-title="Keyboard">
 
-`Keyboard` é a entidade que **ouve o teclado**. Tu dizes-lhe, para cada tecla, que função correr, e ela fica à escuta durante o jogo todo.
+Ouve o teclado: dizes-lhe, para cada tecla, que função correr, e fica à escuta durante o jogo todo.
+
+Aqui encontras as funções que ligam as teclas ao teu código, como a `onHold`, que usas para mexer o player, e os nomes de todas as teclas.
 
 **Como funciona:**
 
@@ -39,11 +41,6 @@ As teclas só chegam ao jogo depois de clicares nele uma vez.
 </div>
 
 </div>
-
-**Nesta página:**
-
-- [Funções](#funções)
-- [Nomes das teclas](#nomes-das-teclas)
 
 ```js
 Keyboard = {
@@ -222,5 +219,7 @@ No objeto do `onHold`, `onDown` e `onUp` escrevem-se sem aspas: `{ space: jump }
 <div class="next">
 
 [← Objetos](objects.md)
+
+[Sprites →](sprites.md)
 
 </div>

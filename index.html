@@ -165,7 +165,9 @@
     /* Bottom-right corner of the game: 💡 tips and 🎯 objetivos, each opening a small panel above it */
     #corner { position: absolute; right: 12px; bottom: calc(var(--errorsHeight, 0px) + 12px); z-index: 6; display: flex; gap: 8px; }
     /* like the buttons of the top bar, a little bigger */
-    #corner > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 0; clip-path: var(--pixel); background: #4a4a4a; }
+    #corner > button { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 0; background: none; }
+    /* the pixel shape clips only the background, so badges can stick out of the corner */
+    #corner > button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #4a4a4a; clip-path: var(--pixel); }
     #corner .icon { display: block; width: 24px; height: 24px; background: var(--white); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
     #corner .icon.trophy { width: 19px; height: 19px; -webkit-mask-image: url(img/icons/trophy.svg); mask-image: url(img/icons/trophy.svg); }
     #corner .icon.bulb { width: 19px; height: 19px; -webkit-mask-image: url(img/icons/bulb.svg); mask-image: url(img/icons/bulb.svg); }
@@ -180,6 +182,9 @@
     #goalsPanel li .help:hover { background: var(--yellow); color: var(--dark); }
     /* the tips button shows only when there are tips: then the bulb is yellow and bounces gently */
     #tipsBtn[hidden] { display: none; }
+    #tipsBtn { position: relative; }
+    #tipsBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); color: var(--white); font: 700 12px/18px ui-monospace, Menlo, Consolas, monospace; text-align: center; box-sizing: border-box; pointer-events: none; }
+    #tipsPanel li .showCode { margin-left: 4px; }
     #tipsBtn.has .icon { background: var(--yellow); animation: tipBounce 2.4s ease-in-out infinite; }
     @keyframes tipBounce { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-2px); } }
     @media (prefers-reduced-motion: reduce) { #tipsBtn.has .icon { animation: none; } }
@@ -341,9 +346,11 @@
     #logs .p { color: #f07178; }
     #logs .c { color: #6c7a99; font-style: italic; }
     #logs .warn { color: var(--yellow); }
-    #logs .tip { color: #7dd3fc; cursor: pointer; }   /* a tip about the code (TumoErrors.lint): click to go to its line */
+    #logs .tip { color: var(--white); cursor: pointer; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 8px; align-items: start; }   /* a tip about the code (TumoErrors.lint): click to go to its line */
     #logs .tip:hover { background: #1e293b; }
-    #logs .tip .where { font-weight: bold; }
+    #logs .tip .more { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: 2px; }
+    #logs .tip .where { grid-column: 2; color: var(--blue); font-weight: bold; }
+    #logs .tip .tipText { grid-column: 2; color: var(--white); }
     #logs .tip code { padding: 0 3px; border-radius: 3px; background: #0f172a; }
     #logs .docLink { margin-left: 8px; }
     #logs .error { color: var(--red); }
@@ -360,16 +367,24 @@
     #editor .err-open { background: rgba(255, 214, 10, 0.15); outline: 2px solid var(--yellow); color: var(--yellow) !important; font-weight: 700; }
     #editor .err-open-num { color: var(--yellow) !important; font-weight: 700; }
     #editor .err-swap { text-decoration: line-through; }   /* a character to change for the faint one before it */
-    /* The code that is missing, drawn between the lines and blinking (it is not in the file until it is accepted or written). */
+    /* A suggestion: the lines that go, crossed out, and the new ones drawn after them, blinking (not in the file until accepted or written). */
+    #editor .old-line { background: rgba(239, 68, 68, 0.16); }
+    #editor .old-text { text-decoration: line-through; text-decoration-color: var(--red); opacity: 0.75; }
     .ghost-code { z-index: 5; white-space: pre; color: #a3adbf; background: rgba(255, 255, 255, 0.035); box-shadow: inset 2px 0 0 var(--blue); user-select: none; -webkit-user-select: none; cursor: default; }
     @keyframes ghostBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .ghost-code .text { animation: ghostBlink 1.4s ease-in-out infinite; }
+    .ghost-code .new { color: var(--white); background: rgba(59, 130, 246, 0.45); border-radius: 2px; }   /* what is different from the old line */
+    .ghost-code .note { font-style: italic; }
+    .ghost-code .where { width: auto; padding: 0 8px; font: 700 11px/18px ui-monospace, Menlo, Consolas, monospace; }   /* "1 de 2": goes to the next one */
     @media (prefers-reduced-motion: reduce) { .ghost-code .text { animation: none; } }
     /* its buttons: in the right corner of what is in sight (--ghostRight: see keepGhostButtons) */
-    .ghost-code .actions { position: absolute; top: 1px; left: calc(var(--ghostRight, 100%) - 6px); display: flex; gap: 4px; transform: translateX(-100%); }
-    .ghost-code button { display: flex; align-items: center; justify-content: center; width: 24px; height: 18px; padding: 0; border-radius: 4px; background: #3a3f4b; color: var(--white); }
+    .ghost-code .actions { position: absolute; top: 0; left: var(--ghostRight, 100%); display: flex; gap: 4px; padding: 1px 6px 2px 18px; background: linear-gradient(90deg, transparent, #262626 14px); transform: translateX(-100%); }
+    .ghost-code button { display: flex; align-items: center; justify-content: center; width: 26px; height: 18px; padding: 0; color: var(--white); position: relative; isolation: isolate; border-radius: 0; background: var(--white); clip-path: var(--pixel); }
+    /* corners in steps of 2px and a thin white edge, like the buttons of the red box: the colour is the same shape, 1px smaller */
+    .ghost-code button::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: #3a3f4b; clip-path: var(--pixel); }
+    .ghost-code button:hover { filter: brightness(1.15); }
     .ghost-code button svg { width: 15px; height: 15px; margin: 0 !important; }
-    .ghost-code .accept { background: var(--blue); }
+    .ghost-code .accept::before { background: var(--blue); }
     .ghost-code .accept svg { width: 10px; height: 10px; }   /* 1px each pixel: as wide as the x */
     /* over the message: the error before (left), a title, and the next one (right) */
     #errors .bar { display: grid; grid-template-columns: 24px 1fr 24px; align-items: center; min-height: 24px; margin-bottom: 6px; white-space: normal; }
@@ -379,12 +394,12 @@
     #errors .bar .next { grid-column: 3; }
     /* the small icon buttons of a message: to the documentation (blue), and to the place in the code */
     .docLink, .showCode { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; padding: 0; border-radius: 0; clip-path: polygon(0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0, 18px 0, 18px 2px, 20px 2px, 20px 4px, 22px 4px, 22px 6px, 24px 6px, 24px 18px, 22px 18px, 22px 20px, 20px 20px, 20px 22px, 18px 22px, 18px 24px, 6px 24px, 6px 22px, 4px 22px, 4px 20px, 2px 20px, 2px 18px, 0 18px); vertical-align: middle; background: var(--blue); color: var(--white); text-decoration: none; white-space: normal; cursor: pointer; }   /* a circle in steps of 2px, like the one of the icon */
+    .showCode { background: var(--yellow); color: var(--dark); clip-path: var(--pixel); }   /* a yellow square, with a dark icon: white on it can't be read */
     .docLink:hover, .showCode:hover { filter: brightness(1.15); }
     .docLink svg, .showCode svg { flex: none; margin: 0 !important; }
     /* at the end of a text: the margins above and below keep the line almost as tall as the others */
     #errors .docLink, #errors .showCode { margin: -2px 0; }
     #errors .do > .showCode { flex: none; margin: 6px 0 0; }   /* beside the highlight, not inside */
-    #errors .showCode[aria-pressed="true"] { background: var(--white); color: var(--blue); }   /* the code is showing */
     .monaco-hover img { vertical-align: -5px; }
     #errors .hint { display: block; padding: 8px 14px 10px; }   /* the texts, with air around them */
     /* every problem is there, one over the other, and only one is seen: the box has the height of the tallest */
@@ -398,6 +413,14 @@
     #errors .do:first-child > .pix { margin: 6px 1px 0 !important; }   /* the bug is 2px smaller than the hand: centred over it */
     #errors .do:first-child { margin-top: 0; }
     #errors .said { padding: 4px 0; }
+    /* the "ver mais" icon sits on the middle of the text, not on the baseline (which dropped it low) */
+    #errors .said > .docLink { vertical-align: middle; margin: -2px 0; }
+    /* a thin white edge on the "ver mais" and "mostrar" buttons: the button is white, and the blue inside
+       is the same pixel shape, 1px smaller on every side, so the white edge is even all round */
+    #errors .docLink, #errors .showCode, #tipsPanel .docLink, #tipsPanel .showCode { position: relative; isolation: isolate; background: var(--white); }
+    #errors .docLink::before, #errors .showCode::before, #tipsPanel .docLink::before, #tipsPanel .showCode::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--blue); clip-path: polygon(0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0, 16px 0, 16px 2px, 18px 2px, 18px 4px, 20px 4px, 20px 6px, 22px 6px, 22px 16px, 20px 16px, 20px 18px, 18px 18px, 18px 20px, 16px 20px, 16px 22px, 6px 22px, 6px 20px, 4px 20px, 4px 18px, 2px 18px, 2px 16px, 0 16px); }
+    #errors .showCode::before, #tipsPanel .showCode::before { background: var(--yellow); clip-path: var(--pixel); }
+    #errors .showCode[aria-pressed="true"]::before, #tipsPanel .showCode[aria-pressed="true"]::before { background: var(--white); }   /* the code is showing: all white */
     #errors .todo { padding: 8px 12px; border-radius: 4px; background: #991b1b; color: var(--white); }
     #errors .todo code { background: #0006; color: var(--white); }
     #errors { display: none; margin: 0; padding: 10px 12px; background: var(--red); color: var(--white); font: 13.5px/1.5 ui-monospace, monospace; white-space: pre-wrap; }   /* one size for all its text */
@@ -637,11 +660,7 @@
       document.documentElement.style.setProperty("--codeSize", fontSize + "px");
       if (editor) {
         editor.updateOptions({ fontSize: fontSize });
-        // the drawings of missing code, again in the new size
-        var drawn = ghosts;
-        hideGhosts();
-        ghosts = drawn.map(function (g) { return { key: g.key, text: g.text, after: g.after, moved: g.moved }; });
-        if (ghosts.length) placeGhosts();
+        placeGhosts(true);   // the suggestion, again in the new size
       }
       try { localStorage.setItem(FONT_KEY, fontSize); } catch (e) {}
     }
@@ -918,7 +937,8 @@
       ["restart", "Uma tecla recomeça o jogo, e volta tudo ao início", "session-2/game-over.md", "recomeça-o-jogo"],
       ["coins", "Tens várias moedas ao mesmo tempo, numa lista", "session-3/coins.md"],
       ["lives", "Tens vidas: o inimigo tira-te uma, e piscas", "session-3/lives.md"],
-      ["picture", "O player é uma imagem que vira para os dois lados", "session-3/picture.md"]
+      ["picture", "O player é uma imagem que vira para os dois lados", "session-3/picture.md"],
+      ["animated", "Os personagens estão animados", "session-3/animation.md"]
     ];
     var openSessions = Infinity;   // from students/config.json (below): the goals of the sessions still closed don't show
     function openGoals() { return GOALS.filter(function (g) { return Number(/session-(\d+)/.exec(g[2])[1]) <= openSessions; }); }
@@ -1037,6 +1057,13 @@
       ok.lives = /\.lives\s*=\s*[1-9]/.test(code) && /isBlinking\s*\(/.test(code) &&
         touchIfs.some(function (f) { return /loseLife\s*\(/.test(f.body) && /\.blink\s*\(/.test(f.body); }) &&
         ifs.some(function (f) { return /\.lives\s*(={2,3}|<)/.test(f.cond) && /gameOver\s*\(/.test(f.body) && runs(code, f.at); });
+      // Animated: animate() that runs, or Draw.image with a folder (no .png at the end) or with a list of pictures.
+      var moving = /\.animate\s*\(|\bDraw\s*\.\s*image\s*\(\s*(?:(["'`])([^"'`]+)\1|([\w$]+))/g;
+      while ((m = moving.exec(code))) {
+        if (m[2] && /\.\w+$/.test(m[2])) continue;   // one picture
+        if (m[3] && !new RegExp("\\b" + m[3].replace(/\$/g, "\\$") + "\\s*=\\s*newList\\s*\\(").test(code)) continue;
+        if (runs(code, m.index)) ok.animated = true;
+      }
       // The picture: turned to one side and to the other.
       ok.picture = /player\s*=\s*Draw\s*\.\s*image\s*\(|player\s*\.\s*setImage\s*\(/.test(code) &&
         /\.flipX\s*=\s*true/.test(code) && /\.flipX\s*=\s*false/.test(code);
@@ -1106,13 +1133,18 @@
           (li.lastChild || li).appendChild(document.createTextNode(" "));
           (li.lastChild || li).appendChild(more);
         }
-        li.onclick = function () {
+        function goToLine() {
           tipsPanel.hidden = true;
           showCode();
           editor.revealLineInCenter(w.line);
           editor.setPosition({ lineNumber: w.line, column: w.col });
           editor.focus();
-        };
+        }
+        // The same button as in the red box: the change drawn in the code, with ✓ (accept) and ✕ (refuse); without one, the line.
+        var show = showButton(w, function () { tipsPanel.hidden = true; }, goToLine);
+        (li.lastChild || li).appendChild(document.createTextNode(" "));
+        (li.lastChild || li).appendChild(show);
+        li.onclick = goToLine;
         ul.appendChild(li);
       });
       if (tips.length) tipsPanel.appendChild(ul);
@@ -1129,6 +1161,9 @@
         nav.appendChild(next);
         tipsPanel.appendChild(nav);
       }
+      var count = tipsBtn.querySelector(".count");
+      if (!count) { count = document.createElement("span"); count.className = "count"; count.setAttribute("aria-hidden", "true"); tipsBtn.appendChild(count); }
+      count.textContent = tips.length;   // the number of tips, on a red badge
       tipsBtn.title = "Dicas sobre o teu código (" + tips.length + ")";
       tipsBtn.setAttribute("aria-label", tipsBtn.title);
       tipsBtn.classList.toggle("has", tips.length > 0);
@@ -1268,7 +1303,7 @@
         var line = document.createElement("div");
         line.className = "line tip";
         line.title = "Clica para ir para a linha " + w.line;
-        line.innerHTML = '<span class="where">linha ' + w.line + ":</span> " + TumoErrors.toHtml(w.message);
+        line.innerHTML = '<span class="more" aria-hidden="true">' + TumoErrors.INFO + '</span><span class="where">Linha ' + w.line + ':</span><span class="tipText">' + TumoErrors.toHtml(w.message) + '</span>';
         line.onclick = function () {
           showCode();
           editor.revealLineInCenter(w.line);
@@ -1406,30 +1441,36 @@
         place.appendChild(document.createTextNode(" "));
         place.appendChild(button);
       }
-      if (p.doc) addButton(docLink(p.doc), said);
-      if (p.ghosts.length || p.line) addButton(showButton(p), todo ? todo.parentNode : said);
+      if (p.doc) {   // the "ver mais" link goes first, right after the bug icon
+        said.insertBefore(docLink(p.doc), said.firstChild);
+        said.insertBefore(document.createTextNode(" "), said.childNodes[1]);
+      }
+      if (offers(p) || p.line) addButton(showButton(p, null, function () {
+        if (editor.getModel() !== gameModel) return;
+        markCode(p);
+        showCode();
+        editor.revealLineInCenter(p.line);
+        editor.setPosition({ lineNumber: p.line, column: gameModel.getLineFirstNonWhitespaceColumn(p.line) || 1 });
+        editor.focus();
+      }), todo ? todo.parentNode : said);
       return box;
     }
-    // "Mostrar no código": the missing code in grey where it goes (again: hides it), or, if none is missing, the line.
-    function showButton(p) {
-      var show = document.createElement("button"), on = ghosts.some(function (g) { return g.key === p.key; });
+    // "Mostrar no código", for an error or a tip: draws the change that solves it (again: hides it), or, if it is the student who decides, goes to the line.
+    function showButton(item, before, goToLine) {
+      var show = document.createElement("button"), can = offers(item), on = can && isShown(item);
+      show.type = "button";
       show.className = "showCode";
       show.innerHTML = TumoErrors.SHOW;
-      show.title = on ? "Esconder do código" : p.ghosts.length ? "Mostrar no código o que falta e onde fica" : "Mostrar no código (linha " + p.line + ")";
+      show.title = on ? "Esconder do código" : can ? "Mostrar no código o que está mal e uma sugestão" : "Mostrar no código (linha " + item.line + ")";
       show.setAttribute("aria-label", show.title);
-      if (p.ghosts.length) show.setAttribute("aria-pressed", String(on));
-      show.onclick = function () {
-        if (p.ghosts.length) {
-          if (on) hideGhosts(p.key); else showGhosts(p);
-          drawProblem(true, true);
-        } else if (editor) {
-          if (editor.getModel() !== gameModel) return;
-          markCode(p);
-          showCode();
-          editor.revealLineInCenter(p.line);
-          editor.setPosition({ lineNumber: p.line, column: gameModel.getLineFirstNonWhitespaceColumn(p.line) || 1 });
-          editor.focus();
-        }
+      if (can) show.setAttribute("aria-pressed", String(on));
+      show.onclick = function (e) {
+        e.stopPropagation();   // (in a tip: not a click on the tip)
+        if (!editor || editor.getModel() !== gameModel) return;
+        if (before) before();
+        if (!can) { goToLine(); return; }
+        if (on) hideGhosts(); else showGhosts(item);
+        refreshButtons();
       };
       return show;
     }
@@ -1440,25 +1481,97 @@
       if (problems[i].line && editor) editor.revealLineInCenterIfOutsideViewport(problems[i].line);
     }
 
-    // ---- The code that is missing, in grey between the lines: a drawing, to write by hand or to accept (it goes in the file) ----
-    var ghosts = [];   // [{ key, text, after, moved, zone, node }]
-    function showGhosts(p) {
-      if (!editor || editor.getModel() !== gameModel) return;
-      showCode();
-      p.ghosts.forEach(function (g) { ghosts.push({ key: p.key, text: g.text, after: Math.min(g.after, gameModel.getLineCount()), moved: g.moved }); });
-      placeGhosts();
-      editor.revealLineInCenterIfOutsideViewport(ghosts[ghosts.length - p.ghosts.length].after);
+    // ---- A suggestion, drawn in the code: the lines that go are crossed out, and the new ones come in grey after them.
+    //      Only a drawing, one at a time: ✓ (accept) writes it in the file, ✕ (refuse) takes it away. ----
+    var ghosts = [];     // its pieces: [{ from, to, text, gone, times, zone, node }] (from, to: the old lines; to < from: only new ones, after "to")
+    var oldLines = [];   // the decorations over the lines that go, and over the place it is about
+    var shown = null;    // whose it is: { key } of an error, or { message, line } of a tip
+    var checked = { code: null, list: [] };   // the items already checked, for this code
+
+    // Is there a change to show for this error or tip? Only one that solves it (TumoErrors.solves).
+    function offers(item) {
+      if (!window.TumoErrors || !TumoErrors.solves || !item.edits || !item.edits.length) return false;
+      var code = getCode(), id = item.tip ? "tip:" + item.line + item.message : "error:" + item.key;
+      if (checked.code !== code) checked = { code: code, list: {} };
+      if (checked.list[id] === undefined) checked.list[id] = TumoErrors.solves(code, item);
+      return checked.list[id];
     }
+    // The line of a tip changes while the student writes above it, and so do the ones named in its text.
+    function plain(message) { return message.replace(/(linhas?) \d+( e \d+)?/g, "$1"); }
+    function shownLine() { var r = shown && shown.place && gameModel.getDecorationRange(shown.place); return r ? r.startLineNumber : shown ? shown.line : 0; }
+    function isShown(item) { return !!shown && (item.tip ? shown.message === plain(item.message) && shownLine() === item.line : !!shown.key && shown.key === item.key); }
+    // The error or the tip as it is now (the code may have changed since it was drawn).
+    function shownNow() {
+      if (!shown) return null;
+      if (shown.key) return findProblems().filter(function (p) { return p.key === shown.key; })[0] || null;
+      var line = shownLine();
+      return TumoErrors.lint(getCode()).filter(function (w) { return plain(w.message) === shown.message; })
+        .sort(function (a, b) { return Math.abs(a.line - line) - Math.abs(b.line - line); })[0] || null;
+    }
+    function refreshButtons() { drawProblem(true, true); renderTips(); }
+
+    function showGhosts(item) {
+      if (!editor || editor.getModel() !== gameModel) return;
+      hideGhosts();
+      showCode();
+      var code = getCode();
+      shown = item.tip ? { message: plain(item.message), line: item.line } : { key: item.key };
+      ghosts = TumoErrors.hunks(code, item.edits);
+      // The red marks of the error would be over the same lines.
+      if (errorMarks.length) errorMarks = gameModel.deltaDecorations(errorMarks, []);
+      var marks = [{ range: new monaco.Range(Math.max(1, item.line), 1, Math.max(1, item.line), 1), options: {} }];
+      ghosts.forEach(function (g) {
+        g.old = code.split("\n").slice(g.from - 1, Math.max(g.from - 1, g.to)).join("\n");
+        g.times = timesWritten(g.gone ? g.old : g.text);
+        for (var n = g.from; n <= g.to; n++) {
+          marks.push({ range: new monaco.Range(n, 1, n, 1), options: { isWholeLine: true, className: "old-line" } });
+          var a = gameModel.getLineFirstNonWhitespaceColumn(n);
+          if (a) marks.push({ range: new monaco.Range(n, a, n, gameModel.getLineLastNonWhitespaceColumn(n)), options: {
+            inlineClassName: "old-text", stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges } });
+        }
+      });
+      oldLines = gameModel.deltaDecorations(oldLines, marks);
+      shown.place = oldLines[0];
+      placeGhosts();
+      goToGhost(0);
+    }
+    function goToGhost(n) { editor.revealLineInCenterIfOutsideViewport(Math.max(1, Math.max(ghosts[n].to, ghosts[n].from - 1))); }
+
     // The drawings are as wide as the longest line of the file and scroll with it: their buttons stay at the right of what is in sight.
     function keepGhostButtons() {
       var info = editor.getLayoutInfo();
       document.getElementById("editor").style.setProperty("--ghostRight", editor.getScrollLeft() + info.contentWidth - info.verticalScrollbarWidth + "px");
     }
-    function placeGhosts() {
+    // The new lines, with what is different from the old ones in a stronger colour.
+    function ghostText(g) {
+      var text = span("text", "");
+      if (g.gone) {
+        var other = ghosts.some(function (o) { return o !== g && !o.gone && squeeze(o.text).indexOf(squeeze(g.old)) >= 0; }), many = g.to > g.from;
+        text.className += " note";
+        text.textContent = /^[ \t]*/.exec(g.old)[0] + (other ? (many ? "estas linhas mudam de sítio" : "esta linha muda de sítio") : (many ? "apaga estas linhas" : "apaga esta linha"));
+        return text;
+      }
+      var was = g.old.split("\n"), now = g.text.split("\n"), pairs = g.to >= g.from && was.length === now.length;
+      now.forEach(function (line, n) {
+        if (n) text.appendChild(document.createTextNode("\n"));
+        var a = 0, b = 0, old = was[n];
+        if (!pairs || old === line) { text.appendChild(document.createTextNode(line)); return; }
+        while (a < line.length && a < old.length && line[a] === old[a]) a++;
+        while (b < line.length - a && b < old.length - a && line[line.length - 1 - b] === old[old.length - 1 - b]) b++;
+        text.appendChild(document.createTextNode(line.slice(0, a)));
+        if (a < line.length - b) text.appendChild(span("new", line.slice(a, line.length - b)));
+        text.appendChild(document.createTextNode(line.slice(line.length - b)));
+      });
+      return text;
+    }
+    // again: the ones already there too (the size of the letters changed)
+    function placeGhosts(again) {
+      if (!ghosts.length) return;
       keepGhostButtons();
       editor.changeViewZones(function (zones) {
-        ghosts.forEach(function (g) {
-          if (g.zone) return;
+        ghosts.forEach(function (g, n) {
+          if (g.zone && !again) return;
+          if (g.zone) zones.removeZone(g.zone);
           var node = document.createElement("div");
           node.className = "ghost-code";
           editor.applyFontInfo(node);
@@ -1471,51 +1584,77 @@
             b.onmousedown = function (e) { e.preventDefault(); e.stopPropagation(); action(); };
             actions.appendChild(b);
           }
-          node.appendChild(span("text", g.text));
-          button("accept", TumoErrors.CHECK, g.moved ? "Aceitar: muda a função para aqui" : "Aceitar: põe este código no ficheiro", function () { acceptGhosts(g.key); });
-          button("close", TumoErrors.CLOSE, "Esconder", function () { hideGhosts(g.key); drawProblem(true, true); });
+          node.appendChild(ghostText(g));
+          // a change in more than one place: from one to the next
+          if (ghosts.length > 1) button("where", n + 1 + " de " + ghosts.length, "Esta sugestão muda o código em " + ghosts.length + " sítios: ver o seguinte", function () { var i = ghosts.indexOf(g); goToGhost((i + 1) % ghosts.length); });
+          button("accept", TumoErrors.CHECK, "Aceitar: faz esta alteração no código (Ctrl+Z desfaz)", acceptGhosts);
+          button("close", TumoErrors.CLOSE, "Recusar: deixa o código como está", function () { refuseGhosts(); });
           node.appendChild(actions);
           g.node = node;
-          g.zone = zones.addZone({ afterLineNumber: g.after, heightInLines: g.text.split("\n").length, domNode: node, suppressMouseDown: true });
+          g.zone = zones.addZone({ afterLineNumber: Math.min(Math.max(g.to, g.from - 1), gameModel.getLineCount()), heightInLines: g.gone ? 1 : g.text.split("\n").length, domNode: node, suppressMouseDown: true });
         });
       });
     }
-    // "Aceitar": everything drawn for a problem goes in the file, as one change (Ctrl+Z takes it back).
-    function acceptGhosts(key) {
-      var p = findProblems().filter(function (q) { return q.key === key; })[0];   // read again: the code may have changed since
-      hideGhosts(key);
-      if (p && p.ghosts.length && editor.getModel() === gameModel) {
-        var g = p.ghosts[0];
+    // ✓: the whole change goes in the file, as one (Ctrl+Z takes it back).
+    function acceptGhosts() {
+      if (editor.getModel() !== gameModel) return;
+      var item = shownNow(), code = getCode(), pieces = item && TumoErrors.solves(code, item) ? TumoErrors.hunks(code, item.edits) : [];
+      hideGhosts();
+      if (pieces.length) {
+        var first = pieces[0], at = Math.max(1, first.to < first.from ? first.from : Math.min(first.from, first.to));
         editor.pushUndoStop();
-        editor.executeEdits("ghost", TumoErrors.editsFor(getCode(), p.ghosts).map(function (e) {
-          return { range: monaco.Range.fromPositions(gameModel.getPositionAt(e.from), gameModel.getPositionAt(e.to)), text: e.text };
+        editor.executeEdits("ghost", pieces.map(function (h) {
+          return { range: monaco.Range.fromPositions(gameModel.getPositionAt(h.edit.from), gameModel.getPositionAt(h.edit.to)), text: h.edit.text };
         }));
         editor.pushUndoStop();
+        at = Math.min(at, gameModel.getLineCount());
         // a new function: the cursor waits inside it
-        if (/\{\n  \n\};$/.test(g.text)) editor.setPosition({ lineNumber: g.after + 2, column: 3 });
-        editor.revealLineInCenterIfOutsideViewport(Math.min(g.after + 1, gameModel.getLineCount()));
+        if (/\{\n  \n\};$/.test(first.text)) editor.setPosition({ lineNumber: at + 1, column: 3 });
+        else editor.setPosition({ lineNumber: at, column: gameModel.getLineMaxColumn(at) });
+        editor.revealLineInCenterIfOutsideViewport(at);
         editor.focus();
+        // An error: the game runs again, to see that it is solved (and what comes next).
+        if (!item.tip) { run(true); return; }
       }
-      drawProblem(true, true);
+      refreshButtons();
     }
-    // key: only the ones of a problem (none: all of them)
-    function hideGhosts(key, which) {
-      var out = ghosts.filter(function (g) { return (!key || g.key === key) && (!which || which(g)); });
-      if (!out.length) return;
+    // ✕: the code stays as it is, with the marks of the error again.
+    function refuseGhosts() {
+      var error = shown && shown.key && problems[problemAt] && problems[problemAt].key === shown.key ? problems[problemAt] : null;
+      hideGhosts();
+      if (error) markCode(error, true);
+      refreshButtons();
+      editor.focus();
+    }
+    // which: only some of its pieces (none: all of it)
+    function hideGhosts(which) {
+      var out = ghosts.filter(function (g) { return !which || which(g); });
       ghosts = ghosts.filter(function (g) { return out.indexOf(g) < 0; });
-      if (editor) editor.changeViewZones(function (zones) { out.forEach(function (g) { zones.removeZone(g.zone); }); });
+      if (out.length && editor) editor.changeViewZones(function (zones) { out.forEach(function (g) { if (g.zone) zones.removeZone(g.zone); }); });
+      if (ghosts.length) return;
+      shown = null;
+      if (oldLines.length && gameModel) oldLines = gameModel.deltaDecorations(oldLines, []);
     }
-    // Written by the student: the drawing is no longer needed.
     function squeeze(code) { return code.replace(/\/\/[^\n]*/g, "").replace(/[\s;]+/g, " ").replace(/ ?([^\w$ ]) ?/g, "$1"); }
+    // How many times some lines are in the code, whatever the spaces.
+    function timesWritten(lines) {
+      var code = squeeze(getCode()), text = squeeze(lines).trim().replace(/\{\}$/, "{"), n = 0;   // a new function: whatever is written inside
+      for (var at = text ? code.indexOf(text) : -1; at >= 0; at = code.indexOf(text, at + 1))
+        if (!(/[\w$]$/.test(text) && /[\w$]/.test(code.charAt(at + text.length)))) n++;   // enemy, not enemy2
+      return n;
+    }
+    // The student wrote it by hand (or took out what was to take out): that piece is no longer needed.
     function dropWrittenGhosts() {
       if (!ghosts.length) return;
-      var code = squeeze(getCode());
-      hideGhosts("", function (g) {
-        if (g.moved) return !problems.some(function (p) { return p.key === g.key; });   // moved out of the other function
-        var text = squeeze(g.text).replace(/\{\}$/, "{"), at = code.indexOf(text);   // a function: whatever is written inside
-        while (at >= 0 && /[\w$]$/.test(text) && /[\w$]/.test(code.charAt(at + text.length))) at = code.indexOf(text, at + 1);   // enemy, not enemy2
-        return at >= 0;
+      var done = ghosts.filter(function (g) { var n = timesWritten(g.gone ? g.old : g.text); return g.gone ? n < g.times : n > g.times; });
+      // A line that changes place: written in the new one, it is there once more; taken out of the old one, once less.
+      done.forEach(function (d) {
+        ghosts.forEach(function (g) {
+          if (g.gone && !d.gone && squeeze(d.text).indexOf(squeeze(g.old).trim()) >= 0) g.times++;
+          if (!g.gone && d.gone && squeeze(g.text).trim() === squeeze(d.old).trim()) g.times--;
+        });
       });
+      hideGhosts(function (g) { return done.indexOf(g) >= 0; });
     }
 
     // ---- Marks in the code: where the error is ----
@@ -2651,7 +2790,7 @@
       });
       editor.onDidScrollChange(keepGhostButtons);
       editor.onDidLayoutChange(keepGhostButtons);
-      editor.onDidChangeModel(function () { ghosts = []; });   // the tutorial's demo: the drawings go with the file
+      editor.onDidChangeModel(function () { ghosts = []; oldLines = []; shown = null; });   // the tutorial's demo: the drawings go with the file
       lintCode();
       renderGoals();
       renderTips();

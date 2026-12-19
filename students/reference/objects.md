@@ -2,7 +2,9 @@
 
 <div class="pair" data-default data-title="Objetos">
 
-Tudo o que crias com [`Draw`](draw.md) é um **objeto**: o player, as moedas, o inimigo... Cada objeto tem **variáveis** que podes ler e mudar, e **funções**.
+Tudo o que crias com [`Draw`](draw.md) é um objeto: o player, as moedas, o inimigo...
+
+Aqui encontras as variáveis de cada objeto, que podes ler e mudar, por exemplo a posição ou a cor, e as funções que dizem o que ele sabe fazer, como a `isTouching`, para saber se toca noutro.
 
 <div class="note">
 
@@ -19,11 +21,6 @@ player.addScore(1);
 </div>
 
 </div>
-
-**Nesta página:**
-
-- [Variáveis](#variáveis)
-- [Funções](#funções)
 
 ```js
 player = {
@@ -77,16 +74,18 @@ A maioria das funções devolve o próprio objeto, por isso podes juntá-las: `p
 
 As variáveis do objeto. Escreve o nome do objeto, um ponto e a variável: `player.x`. Para a ler, usa só o nome; para a mudar, usa `=`.
 
-<div class="step topic" data-title="x, y">
+### `x`, `y`
 
-- `x`, `y`: Coordenadas: horizontal (`x`) e vertical (`y`)
+<div class="step">
 
-<div class="note">
+Coordenadas: horizontal (`x`) e vertical (`y`)
 
 ```js
 player.x = 100;
 player.y = player.y + 5;   // 5 pixels down
 ```
+
+<div class="note">
 
 - `x`: a coordenada horizontal. Quantos pixels há desde a borda **esquerda** do ecrã até ao objeto. Para a direita, aumenta
 - `y`: a coordenada vertical. Quantos pixels há desde a borda **de cima** do ecrã até ao objeto. Para **baixo**, aumenta
@@ -105,16 +104,18 @@ if (player.x < 0) {
 
 </div>
 
-<div class="step topic" data-title="width, height">
+### `width`, `height`
 
-- `width`, `height`: Tamanho
+<div class="step">
 
-<div class="note">
+Tamanho
 
 ```js
 player.width = 64;
 player.height = 64;
 ```
+
+<div class="note">
 
 - `width`: a largura, em pixels
 - `height`: a altura, em pixels
@@ -125,15 +126,17 @@ player.height = 64;
 
 </div>
 
-<div class="step topic" data-title="color">
+### `color`
 
-- `color`: Cor
+<div class="step">
 
-<div class="note">
+Cor
 
 ```js
 player.color = "red";
 ```
+
+<div class="note">
 
 Podes usar as cores `"blue"`, `"red"`, `"yellow"`, `"white"`, `"dark"` ou um código de cor como `"#ff8800"`. Procura mais cores em [coolors.co](https://coolors.co).
 
@@ -143,15 +146,17 @@ O mesmo que `player.setColor("red")`. Num objeto com imagem, a cor não se vê.
 
 </div>
 
-<div class="step topic" data-title="image">
+### `image`
 
-- `image`: A imagem, ou `null`
+<div class="step">
 
-<div class="note">
+A imagem, ou `null`
 
 ```js
-player.image = "img/sprites/pacman/3.png";
+player.image = "sprites/characters/ghosts/blinky/blinky.png";
 ```
+
+<div class="note">
 
 O nome do ficheiro da imagem que o objeto mostra, com aspas. Se não tiver imagem, é `null`.
 
@@ -160,24 +165,22 @@ O nome do ficheiro da imagem que o objeto mostra, com aspas. Se não tiver image
 - **perguntar** qual é a imagem de agora, num `if`:
 
 ```js
-if (player.image === "img/sprites/pacman/3.png") {
-  player.image = "img/sprites/pacman/2.png";
+if (player.image === "sprites/characters/ghosts/blinky/blinky.png") {
+  player.image = "sprites/characters/pacman/pacman.png";
 }
 ```
 
-Também funciona num quadrado ou num círculo: passa a mostrar a imagem. O mesmo que `player.setImage(...)`. Há imagens na pasta `img/sprites/`.
+Também funciona num quadrado ou num círculo: passa a mostrar a imagem. O mesmo que `player.setImage(...)`. Há imagens em [Sprites prontos a usar](sprites.md).
 
 </div>
 
 </div>
 
-<div class="step topic" data-title="shape">
+### `shape`
 
-- `shape`: `"rect"`, `"circle"`, `"triangle"` ou `"text"`
+<div class="step">
 
-<div class="note">
-
-A forma do objeto: diz com que função de `Draw` foi criado. Os quadrados, os retângulos e as imagens são `"rect"`.
+`"rect"`, `"circle"`, `"triangle"` ou `"text"`
 
 ```js
 if (thing.shape === "circle") {
@@ -185,22 +188,28 @@ if (thing.shape === "circle") {
 }
 ```
 
+<div class="note">
+
+A forma do objeto: diz com que função de `Draw` foi criado. Os quadrados, os retângulos e as imagens são `"rect"`.
+
 Tocar conta sempre com o retângulo à volta do objeto, qualquer que seja a forma.
 
 </div>
 
 </div>
 
-<div class="step topic" data-title="speedX, speedY">
+### `speedX`, `speedY`
 
-- `speedX`, `speedY`: Quantos pixels anda de cada vez
+<div class="step">
 
-<div class="note">
+Quantos pixels anda de cada vez
 
 ```js
 enemy.speedX = 3;
 enemy.speedY = 2;
 ```
+
+<div class="note">
 
 Com velocidade, o objeto anda **sozinho**, 60 vezes por segundo, sem precisares de o mexer no `run()`.
 
@@ -217,15 +226,17 @@ enemy.speedX = -enemy.speedX;
 
 </div>
 
-<div class="step topic" data-title="visible">
+### `visible`
 
-- `visible`: Visível ou escondido
+<div class="step">
 
-<div class="note">
+Visível ou escondido
 
 ```js
 supercoin.visible = false;
 ```
+
+<div class="note">
 
 `true` vê-se, `false` está escondido. Escondido, não toca em nada.
 
@@ -241,21 +252,23 @@ if (supercoin.visible) {
 
 </div>
 
-<div class="step topic" data-title="flipX">
+### `flipX`
 
-- `flipX`: Espelhado: esquerda ↔ direita
+<div class="step">
 
-<div class="note">
+Espelhado: esquerda ↔ direita
 
 ```js
 player.flipX = true;
 ```
 
+<div class="note">
+
 Vira a imagem para o outro lado. Bom para o player olhar para onde anda:
 
 ```js
-player.flipX = true;    // looks left
-player.flipX = false;   // looks right
+player.flipX = false;   // looks left, like the picture
+player.flipX = true;    // looks right
 ```
 
 Só muda o desenho: tocar nas coisas continua igual.
@@ -264,15 +277,17 @@ Só muda o desenho: tocar nas coisas continua igual.
 
 </div>
 
-<div class="step topic" data-title="flipY">
+### `flipY`
 
-- `flipY`: Espelhado: cima ↔ baixo
+<div class="step">
 
-<div class="note">
+Espelhado: cima ↔ baixo
 
 ```js
 spike.flipY = true;
 ```
+
+<div class="note">
 
 Vira o objeto de pernas para o ar. Um triângulo passa a apontar para baixo.
 
@@ -280,15 +295,17 @@ Vira o objeto de pernas para o ar. Um triângulo passa a apontar para baixo.
 
 </div>
 
-<div class="step topic" data-title="bounce">
+### `bounce`
 
-- `bounce`: Ressalta nas bordas
+<div class="step">
 
-<div class="note">
+Ressalta nas bordas
 
 ```js
 enemy.bounce = true;
 ```
+
+<div class="note">
 
 Com `true`, o objeto ressalta quando chega a uma borda do ecrã. Só se nota se tiver velocidade (`speedX` ou `speedY`).
 
@@ -296,15 +313,17 @@ Com `true`, o objeto ressalta quando chega a uma borda do ecrã. Só se nota se 
 
 </div>
 
-<div class="step topic" data-title="name">
+### `name`
 
-- `name`: O nome (para encontrar erros e para `Game.getObjects`)
+<div class="step">
 
-<div class="note">
+O nome (para encontrar erros e para `Game.getObjects`)
 
 ```js
 coin = Draw.circle({ radius: 10, name: "coin" });
 ```
+
+<div class="note">
 
 Dá-se ao criar. Várias coisas podem ter o mesmo nome, e depois encontras todas de uma vez com `player.isTouching("coin")`. Para várias moedas, é mais simples uma [lista](../javascript/extras.md#newlist): `player.isTouching(coins)`.
 
@@ -314,15 +333,17 @@ Também aparece nas mensagens de erro, para saberes de que objeto se trata.
 
 </div>
 
-<div class="step topic" data-title="size">
+### `size`
 
-- `size`: Tamanho. Num quadrado é o lado, num círculo a largura, num texto o tamanho das letras
+<div class="step">
 
-<div class="note">
+Tamanho. Num quadrado é o lado, num círculo a largura, num texto o tamanho das letras
 
 ```js
 coin.size = 20;
 ```
+
+<div class="note">
 
 Ao mudar o `size`, o centro do objeto fica no mesmo sítio.
 
@@ -332,15 +353,17 @@ Num retângulo ou numa imagem, a largura e a altura ficam as duas iguais ao `siz
 
 </div>
 
-<div class="step topic" data-title="text">
+### `text`
 
-- `text`: Só para texto: as palavras
+<div class="step">
 
-<div class="note">
+Só para texto: as palavras
 
 ```js
 label.text = "Nível 2";
 ```
+
+<div class="note">
 
 Só existe nos objetos criados com `Draw.text`. As palavras vão com aspas.
 
@@ -354,11 +377,11 @@ label.text = "" + player.score;
 
 </div>
 
-<div class="step topic" data-title="removed">
+### `removed`
 
-- `removed`: `true` depois de `remove()` (só se pode ler)
+<div class="step">
 
-<div class="note">
+`true` depois de `remove()` (só se pode ler)
 
 ```js
 if (coin.removed) {
@@ -366,17 +389,19 @@ if (coin.removed) {
 }
 ```
 
+<div class="note">
+
 Diz se o objeto já foi apagado com `remove()`. Não o podes mudar: um objeto apagado não volta.
 
 </div>
 
 </div>
 
-<div class="step topic" id="score-lives" data-title="score, lives">
+### `score`, `lives`
 
-- `score`, `lives`: os **pontos** e as **vidas** deste objeto. Começam em 0
+<div class="step">
 
-<div class="note">
+Os **pontos** e as **vidas** deste objeto. Começam em 0
 
 ```js
 player.addScore();        // one more point
@@ -384,12 +409,14 @@ player.lives = 3;         // 3 lives
 player.loseLife();        // now 2
 ```
 
+<div class="note">
+
 - `score`: os pontos. Soma com [`addScore()`](#addscoren), ou muda com `=`: `player.score = 0`
 - `lives`: as vidas. Tira uma com [`loseLife()`](#loselife); nunca fica abaixo de 0
 
 Os pontos e as vidas aparecem sozinhos no topo do ecrã, a partir do primeiro ponto ou vida. Com dois jogadores, cada um no seu canto.
 
-Para saber os pontos, lê a variável: `if (player.score >= 10) { ... }`.
+Para saber os pontos, lê a variável: `if (player.score > 9) { ... }`.
 
 Cada objeto tem os seus: num jogo a dois, `player1.score` e `player2.score` (ou `player.score` e `enemy.score`), e quem chega primeiro a 10 ganha.
 
@@ -399,16 +426,18 @@ Se o teu jogo usar [`Game.score`](game.md#score) ou `Game.lives` (a maneira anti
 
 </div>
 
-<div class="step topic" id="speed" data-title="speed">
+### `speed`
 
-- `speed`: quantos pixels o objeto anda de cada vez com `moveUp()`, `moveDown()`, `moveLeft()` e `moveRight()`. Começa em 4
+<div class="step">
 
-<div class="note">
+Quantos pixels o objeto anda de cada vez com `moveUp()`, `moveDown()`, `moveLeft()` e `moveRight()`. Começa em 4
 
 ```js
 player.speed = 6;
 player.moveRight();   // 6 pixels to the right
 ```
+
+<div class="note">
 
 Muda-a para o player andar mais depressa ou mais devagar. Não é o mesmo que `speedX` e `speedY`, que fazem o objeto andar **sozinho**.
 
@@ -687,7 +716,7 @@ O mesmo que `player.color = "yellow"`. Numa imagem, a cor não se vê.
 Muda a imagem (`null` volta à cor).
 
 ```js
-player.setImage("img/sprites/pacman/3.png");
+player.setImage("sprites/characters/ghosts/blinky/blinky.png");
 ```
 
 <div class="note">
@@ -708,7 +737,7 @@ Para trocar de imagem sozinho, usa uma [animação](draw.md#animação).
 
 <div class="step">
 
-Troca de imagem a cada `ms` milissegundos, na lista que deste a `Draw.image`.
+Mostra as imagens de uma pasta, umas a seguir às outras. Cada uma aparece durante `ms` milissegundos.
 
 ```js
 player.animate(100);
@@ -718,7 +747,13 @@ player.animate(100);
 
 - `ms`: de quantos em quantos milissegundos muda de imagem (1000 = 1 segundo)
 
-Só funciona se criaste a imagem com uma **lista** de ficheiros. Chamá-la várias vezes seguidas não reinicia o tempo, por isso podes pô-la dentro de `Keyboard.onHold`. Vê [Animação](draw.md#animação).
+Para usar outra pasta, dá-a antes do tempo. Serve para ter uma animação em cada seta:
+
+```js
+player.animate("sprites/characters/robot/blue/up", 100);
+```
+
+Sem pasta, usa a que deste a `Draw.image`. Sem tempo, são 100 milissegundos. Também aceita uma lista de imagens, feita com `newList()`, mas aí o tempo é obrigatório: `player.animate(lista, 100)`. Chamá-la várias vezes seguidas não reinicia o tempo, por isso podes pô-la dentro de `Keyboard.onHold`. Vê [Animação](draw.md#animação).
 
 </div>
 
@@ -728,7 +763,7 @@ Só funciona se criaste a imagem com uma **lista** de ficheiros. Chamá-la vári
 
 <div class="step">
 
-Pára a animação e fica na imagem que está a aparecer.
+Pára a animação. Mostra a imagem `stand.png` da pasta ou, se não houver, fica na que está a aparecer.
 
 ```js
 player.stopAnimation();
@@ -837,7 +872,7 @@ player.loseLife();
 Começa por dar vidas ao objeto, no `start()`: `player.lives = 3;`. Depois:
 
 ```js
-if (player.lives === 0) {
+if (player.lives < 1) {
   Game.gameOver();
 }
 ```

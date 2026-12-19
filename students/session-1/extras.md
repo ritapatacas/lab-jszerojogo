@@ -150,18 +150,18 @@ Cria o fundo **fora** de `start()`, logo a seguir a `createGame()`: assim, fica 
 
 Troca o quadrado do player por uma imagem, e vira-a para o lado para onde o player anda. Em [`Draw`](../reference/draw.md#funções) há mais sobre imagens, e até como as pôr a mexer, com uma [animação](../reference/draw.md#animação):
 
-<!-- include: ../reference/draw.md#funções | rows: image, flipX -->
+<!-- include: ../reference/draw.md#draw | rows: image, flipX -->
 
 ```js
-player = Draw.image("img/sprites/pacman/2.png", { position: "center" });
+player = Draw.image("sprites/characters/pacman/pacman.png", { position: "center" });
 player.flipX = true;    // looks the other way
 ```
 
 <div class="note">
 
-Há mais imagens na pasta `img/sprites/` (fantasmas, maçã, morango).
+Há mais imagens: robôs, fantasmas, animais, frutas... Vê-as todas em [Sprites prontos a usar](../reference/sprites.md).
 
-`flipX = true` vira a imagem. Põe-no na tecla `left`, e `false` na `right`.
+`flipX = true` vira a imagem. Os sprites de lado olham para a esquerda: põe `true` na tecla `right`, e `false` na `left`.
 
 </div>
 

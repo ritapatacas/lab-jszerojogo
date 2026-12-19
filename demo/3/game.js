@@ -114,7 +114,7 @@ let touchEnemy = function () {
       Game.lives.set(Game.lives.get() - 1);           // ~> loses a life
       player.blink(1000);                             // ~> blinks for 1 second
 
-      if (Game.lives.get() === 0) {                   // ~> no lives left: game over
+      if (Game.lives.get() < 1) {                     // ~> no lives left: game over
         Game.stopGame();
         showMessage("GAME OVER\nCarrega em Enter");
       }

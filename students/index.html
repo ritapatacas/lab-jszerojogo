@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap">
   <style>
     /* Same colours as the color object in the game files. */
     :root { --railWidth: 60px; --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000; --panel: #141414; --page: #1f1f1f; }
@@ -70,7 +70,7 @@
        on hover, the whole documents list slides in over the page. There is no ☰. */
     #rail { display: none; }
     #docBar { display: none; }
-    html.embedded { --navBar: #141414; }   /* the navigation of the docs tab (the bar of icons and the list it opens): the grey of the editor's top bar */
+    html.embedded { --navBar: #141414; --sideWidth: 220px; }   /* the navigation of the docs tab (the bar of icons and the list it opens): the grey of the editor's top bar */
     @media (min-width: 680px) {
       html.embedded #layout { display: flex; }
       html.embedded main { order: 1; }
@@ -98,17 +98,16 @@
       html.embedded #rail a.current { color: var(--yellow); }
       /* Open list: the bar and the list are one panel, no line between them (it comes back as the list closes). */
       html.embedded.navReady #rail { transition: border-color 0s 0.4s; }
-      html.embedded #rail:has(a:hover, button:hover), html.embedded #rail:has(+ #side:hover), html.embedded #rail:has(+ #side:focus-within) { border-right-color: var(--navBar); transition-delay: 0s; }
+      html.embedded #rail:has(a:hover, button:not(.openList):hover), html.embedded #rail:has(+ #side:hover), html.embedded #rail:has(+ #side:focus-within) { border-right-color: var(--navBar); transition-delay: 0s; }
       html.embedded #rail .maskIcon { display: block; width: 20px; height: 20px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-      html.embedded #rail button .maskIcon { width: 16px; height: 16px; }   /* the magnifying glass, a little smaller */
       html.embedded #rail a.dot { height: 14px; }   /* a page of the open section */
       html.embedded #rail a.dot::before { content: "•"; }   /* in VT323, like the rest of the bar */
       html.embedded #rail a.dot.current { font-size: 1.9rem; }
-      html.embedded #side { display: block; position: fixed; top: var(--navHeight, 41px); left: var(--railWidth); right: auto; z-index: 60; width: 270px; height: calc(100vh - var(--navHeight, 41px)); padding: 8px 6px 40px 12px; background: var(--navBar); border-left: 0; border-right: 1px solid #333; box-shadow: 8px 0 24px #000a; transform: translateX(calc(-100% - var(--railWidth))); visibility: hidden; }
+      html.embedded #side { display: block; position: fixed; top: var(--navHeight, 41px); left: var(--railWidth); right: auto; z-index: 60; width: var(--sideWidth); height: calc(100vh - var(--navHeight, 41px)); padding: 8px 6px 40px 12px; background: var(--navBar); border-left: 0; border-right: 1px solid #333; box-shadow: 8px 0 24px #000a; transform: translateX(calc(-100% - var(--railWidth))); visibility: hidden; }
       /* Slides only on hover, not while the page loads. It waits a moment before closing: time to go from the button to the list. */
       html.embedded.navReady #side { transition: transform 0.18s ease 0.25s, visibility 0.18s 0.25s; }
       /* Opens only over one of the buttons, not over the empty part of the bar. */
-      html.embedded #rail:has(a:hover, button:hover) + #side, html.embedded #side:hover, html.embedded #side:focus-within { transform: none; visibility: visible; transition-delay: 0s; }
+      html.embedded #rail:has(a:hover, button:not(.openList):hover) + #side, html.embedded #side:hover, html.embedded #side:focus-within { transform: none; visibility: visible; transition-delay: 0s; }
       html.embedded #side a { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 1.35rem; line-height: 1.1; }
       html.embedded #side a.sub { font-size: 1.2rem; }
       /* Like the icons of the bar: no background, only the colour of the text (yellow: the open page; lighter on hover). */
@@ -131,6 +130,7 @@
     h1 { color: var(--yellow); font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 2.8rem; margin-top: 0; }
     h2, h3, h4 { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; }
     h1, h2, h3, h4 { text-transform: uppercase; }
+    #page h2 + h3.tool { margin-top: 1rem; }   /* the first one, right below the section's title */
     h3.tool { text-transform: none; }   /* the tools' names as they are written: Game, Draw, Keyboard, objetos */
     h2 { font-size: 2.4rem; margin-top: 2.2em; padding-bottom: 6px; border-bottom: 1px solid #333; }
     h3 { font-size: 1.5rem; margin-top: 1.6em; }
@@ -139,6 +139,12 @@
     h5 { font-size: 1.05rem; font-weight: 600; margin: 1.6em 0 0.4em; color: #c9c9c9; text-transform: none; line-height: 1.3; scroll-margin-top: 72px; }
     html.embedded h5 { scroll-margin-top: calc(var(--navHeight, 41px) + 15px); }
     #page.reference h2 { font-size: 1.7rem; margin-top: 1.8em; }   /* the reference: smaller section titles (Variáveis, Funções...) */
+    /* a list of pages (Como, Guias): the letters of an h4, in white, with a small link icon */
+    #page ul.linkList { padding-left: 1.2em; list-style: none; }
+    #page ul.linkList li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; background: var(--white); -webkit-mask: url(../img/icons/angle-right.svg) center / contain no-repeat; mask: url(../img/icons/angle-right.svg) center / contain no-repeat; }   /* instead of the bullet */
+    #page ul.linkList li a { color: var(--white); font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 1.25rem; line-height: 1.25; font-weight: 400; text-transform: uppercase; text-decoration: none; }
+    #page ul.linkList li a::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 6px; background: var(--white); -webkit-mask: url(../img/icons/open-page.svg) center / contain no-repeat; mask: url(../img/icons/open-page.svg) center / contain no-repeat; }
+    #page ul.linkList li a:hover { color: var(--yellow); }
     h1 code, h2 code, h3 code, h4 code { text-transform: none; font-size: 0.8em; }   /* function names keep their case */
     /* A function's own title (### `createGame(opções)`): small monospace text on a lighter background */
     #page h3 > code:only-child, #page h4 > code:only-child, #hint h4 > code:only-child { font-size: 0.95rem; font-weight: 600; letter-spacing: 0; background: #34343a; color: #ffd60a; padding: 4px 10px; border-radius: 6px; }
@@ -155,10 +161,25 @@
     #page .step:not(.topic), #page > .pair { margin-bottom: 2.4em; }
     #page h3 { margin-top: 2.4em; }
     /* The pages of extras: smaller titles, and what each extra says further in, under its title */
+    /* our logo (JS:0 -> joystick) inside a title, in white */
+    h2 .logo { display: inline-block; height: 0.6em; aspect-ratio: 135 / 25; margin-left: 0.3em; vertical-align: 0.02em; background: var(--white); -webkit-mask: url(../img/icons/logo.svg) center / contain no-repeat; mask: url(../img/icons/logo.svg) center / contain no-repeat; }
     #page.extras h2 { font-size: 1.8rem; }
     #page.extras h3 { font-size: 1.25rem; }
     #page.extras > :not(h1):not(h2):not(h3):not(h4):not(.pair):not(.next) { margin-left: 2.5em; }
+    /* A title that is a link (#### [Title](page.md) in the extras, <h3 class="tool"><a> in the documentation): the whole title opens the page, with an icon after it */
+    #page.extras:has(> h4) > p:not(#side) { margin-left: 0; }
+    #page.extras h4 { margin: 1.5em 0 0; }
+    #page.extras h4 + p { margin-top: 0.2em; color: #c9c9c9; }
+    :is(#page.extras h4, #page h3.tool) > a { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+    :is(#page.extras h4, #page h3.tool) > a::after { content: ""; flex: none; width: 12px; height: 12px; background: var(--white); -webkit-mask: url(../img/icons/open-page.svg) center / contain no-repeat; mask: url(../img/icons/open-page.svg) center / contain no-repeat; }
+    :is(#page.extras h4, #page h3.tool) > a:hover { color: var(--yellow); }
     #page h5 { margin-top: 2.4em; }
+    /* The reference: each function is short, so its title is small and they come close together. */
+    #page.reference :is(h3, h4):has(> code) { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+    #page.reference h3 > code, #page.reference h4 > code { font-size: 0.85rem; padding: 2px 8px; font-weight: 600; letter-spacing: 0; background: #34343a; color: #ffd60a; border-radius: 6px; }
+    #page.reference .step:not(.topic) { margin-bottom: 1.5rem; }
+    #page.reference .step > p { margin: 0.4em 0; }
+    #page.reference .step > pre { margin: 0.7em 0; }
     .pair > .note { margin-top: 12px; }   /* narrow screens: the note goes under the code */
     .note { padding: 10px 14px; border-left: 4px solid var(--yellow); background: #262626; }
     .note p { margin: 0.4em 0; }
@@ -188,7 +209,7 @@
     #hint .panel li { margin: 4px 0; }
     .panel li > strong:first-child { color: var(--yellow); }
     #hint .panel p { margin: 14px 0 6px; }
-    #hint .panel p > strong:first-child, #hint .panel p > a:first-child { color: var(--yellow); }
+    #hint .panel p > strong:first-child { color: var(--yellow); }
     #hint .panel pre { margin: 0 0 6px; padding: 8px 10px; }
     #hint .panel pre code { font-size: 0.78rem; }
     #hint :not(pre) > code { white-space: nowrap; }   /* a short bit of code never breaks in the middle */
@@ -303,6 +324,9 @@
     .next a:hover { filter: brightness(1.1); }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    /* the links in the text: blue, bold and underlined (not the ← → buttons) */
+    :is(#page, #hint) :is(p, li, td):not(.next *) a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    :is(#page, #hint) :is(p, li, td):not(.next *) a code { padding: 0; background: none; font-weight: inherit; }   /* no box: it reads as a link */
     code { background: #2c2c2c; padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, Consolas, monospace; color: #ffcb6b; }
     a code { color: var(--blue); }   /* code inside a link: in the link's colour, so it reads as clickable */
     pre { background: var(--panel); border: 1px solid #333; border-radius: 8px; padding: 14px 16px; overflow: auto; line-height: 1.5; }
@@ -312,6 +336,9 @@
     table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
     th, td { border: 1px solid #3a3a3a; padding: 6px 12px; text-align: left; vertical-align: top; }
     th { background: var(--panel); color: var(--white); }
+    /* the first column says what each row is about: white on our blue. Not the row of titles, nor the tables of keys */
+    :is(#page, #hint) table:not(:has(th code), .keys *) td:first-child { background: var(--blue); color: var(--white); }
+    :is(#page, #hint) table:not(:has(th code), .keys *) td:first-child:not(.next *) :is(a, code) { padding: 0; background: none; color: inherit; font-weight: 600; }
     th:first-child, td:first-child { min-width: 6.5em; }   /* first and last columns a little wider */
     th:last-child, td:last-child { min-width: 9em; }
     .keys th:first-child, .keys td:first-child { min-width: 11em; white-space: nowrap; }   /* editor shortcuts: keys on one line */
@@ -350,7 +377,7 @@
     /* Search box at the top of the side panel; while searching, the results replace the list of pages. */
     #side .search { display: block; width: calc(100% - 6px); margin: 0 6px 12px 0; padding: 7px 10px; border: 1px solid #444; border-radius: 6px; background: #1f1f1f; color: var(--white); font: inherit; font-size: 0.9rem; }
     #side .search:focus { outline: none; border-color: var(--yellow); }
-    #side.searching > :not(.search):not(.results) { display: none; }
+    #side.searching > :not(.search):not(.results):not(.pinRow) { display: none; }
     #side .results { display: none; }
     #side.searching .results { display: block; }
     #side .results a { margin-bottom: 4px; }
@@ -416,6 +443,31 @@
     .pixelHeart { margin-right: 6px; vertical-align: -1px; color: var(--red); }   /* the pixel heart before a note's title */
     .pixelHeart + strong { font-weight: 800; -webkit-text-stroke: 0.5px currentColor; }   /* its title: bolder than bold (a thin outline, as monospace fonts often stop at bold) */
     .runIcon.help { width: auto; height: auto; margin-right: 4px; vertical-align: -2px; background: none; color: inherit; clip-path: none; }   /* the "?" of the editor's top bar, only the symbol */
+    /* The button at the bottom of the documents list (inside the editor): the pin keeps the list open; then it folds the list away.
+       sideOpen: kept open. sidePush: there is room, so the page moves aside (without it the list stays over the page). */
+    #side .pinRow { display: none; }
+    @media (min-width: 680px) {
+/* The list is a column, with the button always at the bottom of it, also when the list scrolls. */
+      html.embedded #side { display: flex; flex-direction: column; padding-bottom: 0; }
+      html.embedded #side > * { flex: none; }
+      html.embedded #side .pinRow { display: flex; justify-content: flex-end; position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 8px 4px 10px 0; background: var(--navBar); }
+      html.embedded #sideToggle { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 0; background: var(--navBar); color: #bbb; cursor: pointer; pointer-events: auto; }
+      html.embedded #sideToggle:hover, html.embedded #sideToggle:focus-visible { color: var(--yellow); filter: none; }
+      html.embedded.sideOpen #side { transform: none; visibility: visible; transition-delay: 0s; }
+      /* Its pair, at the bottom of the bar of icons: opens the list. Not there while the list shows on hover (the pin is). */
+      html.embedded #rail .openList { position: absolute; left: 8px; right: 0; bottom: 0; width: auto; height: 56px; border-radius: 0; background: var(--navBar); }
+      html.embedded #rail .openList:hover, html.embedded #rail .openList:focus-visible { color: var(--yellow); }
+      html.embedded #rail:has(a:hover, button:not(.openList):hover) .openList, html.embedded #rail:has(+ #side:hover) .openList, html.embedded #rail:has(+ #side:focus-within) .openList { visibility: hidden; }
+      /* Kept open: the list takes the place of the bar of icons (hidden, but still there: it keeps the rows in line). */
+      html.embedded.sideOpen #rail { visibility: hidden; }
+      html.embedded.sideOpen #side { left: 0; padding-left: 20px; }
+      /* Folded with the button: at once, even with the mouse still over the list. */
+      html.embedded.sideNow:not(.sideOpen) #side { transform: translateX(calc(-100% - var(--railWidth))); visibility: hidden; transition-delay: 0s; }
+      html.embedded.sidePush #side { box-shadow: none; }
+      html.embedded.sidePush #rail { margin-right: calc(var(--sideWidth) - var(--railWidth)); }
+      html.embedded.sidePush #docBar, html.embedded.sidePush .popBox.dock { left: var(--sideWidth); }
+      html.embedded.sidePush main { padding-left: 40px; padding-right: 32px; }
+    }
     /* ‹ › on the edge of the notes panel (inside the editor): closes it or opens it again. */
     #hintToggle, #hintResize { display: none; }
     @media (min-width: 860px) {
@@ -496,6 +548,26 @@
     /* "Não funciona?" at the end of a topic: closed until clicked */
     details.stuck { margin: 2.4em 0 1.6em; }
     /* <details class="extra"><summary>Extra: ...</summary> ... </details>: an optional step, closed until clicked */
+    /* the gallery of sprites (reference/sprites.md) */
+    .sprites { display: grid; gap: 1px; margin: 1em 0 2em; background: #3a3a3a; border: 1px solid #3a3a3a; }   /* the gap is the line between two rows */
+    /* which sprites show: always in sight */
+    .spriteBar { position: sticky; top: 52px; z-index: 5; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 1.5em 0 0; padding: 6px 14px; background: var(--panel); border: 1px solid #3a3a3a; }
+    .spriteBar + .sprites { margin-top: 0; border-top: 0; }
+    html.embedded .spriteBar { top: var(--navHeight, 41px); }
+    .spriteBar button, .sprite .moves button { padding: 2px 0; font: inherit; font-size: 0.85rem; color: #bbb; background: none; border: 0; cursor: pointer; }
+    .spriteBar button:hover, .sprite .moves button:hover { color: var(--white); }
+    .spriteBar button[aria-pressed="true"], .sprite .moves button[aria-pressed="true"] { color: var(--yellow); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    /* one row for each sprite: the picture, its movements and a button that copies the path */
+    .sprite { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding: 6px 14px; background: #1b1b1b; }
+    .sprite[hidden] { display: none; }
+    .sprite canvas { flex: none; width: 40px; height: 40px; }
+    .sprite .moves { flex: 1; display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; }
+    .sprite .copy { flex: none; display: flex; padding: 6px; color: #bbb; background: none; border: 0; cursor: pointer; }
+    .sprite .copy:hover { color: var(--yellow); }
+    .sprite .copy svg { display: block; width: 24px; height: 24px; }   /* its own size: every pixel of the drawing is 2px */
+    /* a short message at the bottom of the panel, over everything, that goes away by itself */
+    #toast { position: fixed; bottom: 20px; z-index: 1000; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); padding: 10px 16px; font-size: 0.85rem; overflow-wrap: anywhere; color: var(--dark, #000); background: var(--yellow); box-shadow: 0 4px 16px #000a; pointer-events: none; }
+    #toast:empty { display: none; }
     details.extra { margin: 2.4em 0; border-color: var(--yellow); background: rgba(255, 214, 10, 0.06); }
     details.extra > summary { padding: 10px 14px; font-weight: 700; }
     details.extra[open] > summary { border-bottom-color: rgba(255, 214, 10, 0.4); }
@@ -549,8 +621,14 @@
     var TOPICS = {
       1: [["create-coin.md", "Criar uma moeda"], ["arrows.md", "Mover o player"], ["coins.md", "Apanhar moedas"], ["points.md", "Pontos"]],
       2: [["walls.md", "Limites do ecrã"], ["bounce.md", "Inimigo"], ["game-over.md", "Game over"]],
-      3: [["coins.md", "Várias moedas"], ["lives.md", "Vidas"], ["picture.md", "Uma imagem para o player"], ["tidy.md", "Arruma o teu jogo"], ["publish.md", "Publicar o jogo"]]
+      3: [["coins.md", "Várias moedas"], ["lives.md", "Vidas"], ["picture.md", "Adiciona imagens"], ["animation.md", "Mais animação"], ["extras.md", "Extras"], ["tidy.md", "Arruma o teu jogo"], ["publish.md", "Publicar o jogo"]]
     };
+    // The guides of the extras of session 3, one page each (students/session-3/extras/): listed under "Extras" while it, or one of them, is open.
+    var EXTRAS = [
+      ["extras/background.md", "Um fundo"], ["extras/style.md", "Muda o aspeto"], ["extras/auto-bounce.md", "O inimigo ressalta sozinho"], ["extras/random-direction.md", "O inimigo começa numa direção ao acaso"], ["extras/faster-enemy.md", "O inimigo acelera"], ["extras/win.md", "Ganhar aos 10 pontos"], ["extras/time-limit.md", "Ganhar ao fim de algum tempo"], ["extras/vanishing-coins.md", "As moedas desaparecem"], ["extras/score-text.md", "Os pontos num texto"],
+      ["extras/special-coin.md", "Uma moeda especial"], ["extras/special-key.md", "Uma tecla especial"], ["extras/more-enemies.md", "Mais inimigos"], ["extras/safe-coins.md", "As moedas não nascem ao pé do player"],
+      ["extras/levels.md", "Níveis"], ["extras/two-players.md", "Dois jogadores"], ["extras/tag.md", "Apanhada"]
+    ];
     // The language itself (blocks, variables, functions, if...): apart from the library's documentation.
     // Its page (javascript.md: words, instructions, blocks, comments) and one page per topic, all in students/javascript/.
     // The start page's sections (its ## titles), listed under it in the menu.
@@ -573,7 +651,8 @@
       ["students/reference/game.md", "Game"],
       ["students/reference/draw.md", "Draw"],
       ["students/reference/objects.md", "Objetos"],
-      ["students/reference/keyboard.md", "Keyboard"]
+      ["students/reference/keyboard.md", "Keyboard"],
+      ["students/reference/sprites.md", "Sprites"]
     ];
     var openSessions = 1;
     var ALL_SESSIONS = 3;
@@ -599,7 +678,7 @@
     var doc = params.get("doc");
     // Only the students' markdown files (students/ and its subfolders) can be opened,
     // plus the WL's pages (docs/, docs/archive/...) when they exist.
-    var DOC_PATH = /^students\/([\w-]+\/)?[\w.-]+\.md$/;
+    var DOC_PATH = /^students\/([\w-]+\/){0,2}[\w.-]+\.md$/;
     var PLAN_PATH = /^docs\/([\w-]+\/){0,2}[\w.-]+\.md$/;
     function allowed(path) {
       if (!path || path.indexOf("..") !== -1) return false;
@@ -684,7 +763,10 @@
     function searchablePages() {
       var pages = ["students/game.md"];
       for (var n = 1; n <= openSessions; n++) {
-        SESSION_PAGES.concat(TOPICS[n] || []).forEach(function (pg) { pages.push("students/session-" + n + "/" + pg[0]); });
+        SESSION_PAGES.concat(TOPICS[n] || [], n === 3 ? EXTRAS : []).forEach(function (pg) {
+          var path = "students/session-" + n + "/" + pg[0];
+          if (pages.indexOf(path) === -1) pages.push(path);
+        });
       }
       if (wl || openSessions > 0) {
         pages.push(JAVASCRIPT[0]);
@@ -792,6 +874,16 @@
       return box;
     }
 
+    function extrasList() {
+      var box = document.createElement("div");
+      box.className = "sections";
+      EXTRAS.forEach(function (t) {
+        var path = "students/session-3/" + t[0];
+        box.appendChild(link("?doc=" + path, t[1], "sub2" + (doc === path ? " current" : "")));
+      });
+      return box;
+    }
+
     // Side panel: the start page (with its sections), JavaScript (with its topics), the open sessions
     // (each with its topics) and the Documentação (the library).
     // JavaScript and the Documentação are listed once a session is open (openSessions > 0), and while one of their pages is open.
@@ -832,6 +924,7 @@
         if (sessionOf(doc) === n) (TOPICS[n] || []).forEach(function (t) {
           var path = "students/session-" + n + "/" + t[0];
           side.appendChild(link("?doc=" + path, t[1], "sub" + (doc === path ? " current" : "")));
+          if (n === 3 && t[0] === "extras.md" && /^students\/session-3\/extras[.\/]/.test(doc)) side.appendChild(extrasList());
         });
       }
       if (showRef) {
@@ -844,7 +937,6 @@
       if (searchLast) side.appendChild(searchBox());
       buildRail(showRef);
       buildTabs();
-      alignRail();
       if (hasPlans) {
         var sep = document.createElement("div");
         sep.className = "sep";
@@ -859,11 +951,14 @@
           add(link("?doc=" + pl[0], pl[1], (i ? "sub" : "") + (doc === pl[0] ? " current" : "")));
         });
       }
+      addSideToggle();
+      alignRail();
     }
 
     // Inside the editor, with room: a bar of icons on the left, next to the documents list (it opens on hover).
     var RAIL_ICONS = {
-      search: '<span class="maskIcon" style="-webkit-mask-image: url(../img/icons/find.png); mask-image: url(../img/icons/find.png)"></span>',
+      // Font Awesome Pro 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2026 Fonticons, Inc.
+      search: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="20" height="20" fill="currentColor" shape-rendering="crispEdges"><path d="M112 0l0 56 224 0 0-56-224 0zM56 56l0 56 56 0 0-56-56 0zm280 0l0 56 56 0 0-56-56 0zM0 112l0 224 56 0 0-224-56 0zm392 0l0 224 56 0 0-224-56 0zM56 336l0 56 56 0 0-56-56 0zm280 0l0 56 56 0 0-56-56 0zM112 392l0 56 224 0 0-56-224 0zm280 0l0 56 56 0 0-56-56 0zm56 56l0 56 56 0 0-56-56 0zm56 56l0 56 56 0 0-56-56 0z"/></svg>',
       home: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="22" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg>',   // the joystick of the logo
       book: '<span class="maskIcon" style="-webkit-mask-image: url(../img/icons/book.png); mask-image: url(../img/icons/book.png)"></span>'
     };
@@ -899,6 +994,15 @@
       find.setAttribute("aria-label", "Procurar");
       find.onclick = function () { var input = side.querySelector("input.search"); if (input) input.focus(); };
       rail.appendChild(find);
+      // at the bottom of the bar, where the list has its own button: opens the list and keeps it open
+      var open = document.createElement("button");
+      open.className = "openList";
+      open.type = "button";
+      open.innerHTML = PIXEL_OPEN;
+      open.title = "Abrir a lista de páginas";
+      open.setAttribute("aria-label", open.title);
+      open.onclick = function () { setSideOpen(true); };
+      rail.appendChild(open);
     }
 
     // The list next to the bar: each title on the same line as its icon. Under the icon of the open section,
@@ -907,11 +1011,11 @@
       var rail = document.getElementById("rail");
       if (!rail) return;
       rail.querySelectorAll("a.dot").forEach(function (d) { d.remove(); });
-      rail.querySelectorAll("a, button").forEach(function (icon) { icon.style.marginTop = ""; });
+      rail.querySelectorAll("a, button:not(.openList)").forEach(function (icon) { icon.style.marginTop = ""; });
       side.querySelectorAll(":scope > a, :scope > .search").forEach(function (a) { a.style.marginTop = ""; });
       if (!rail.offsetHeight) return;   // no bar (narrow panel)
       var pairs = [];
-      rail.querySelectorAll("a, button").forEach(function (icon) {
+      rail.querySelectorAll("a, button:not(.openList)").forEach(function (icon) {
         var row = icon.tagName === "BUTTON" ? side.querySelector(".search")
           : side.querySelector(':scope > a[href="' + icon.getAttribute("href") + '"]');
         if (!row) return;
@@ -963,7 +1067,7 @@
       var subtabs = document.createElement("div");
       subtabs.className = "subtabs";
       list.forEach(function (pg) {
-        var here = pg[0].split("#")[0] === bare;
+        var here = pg[0].split("#")[0] === bare.replace(/\/extras\/.*$/, "/extras.md");   // an extra's guide: the Extras tab
         subtabs.appendChild(link("?doc=" + pg[0], pg[1], "subtab" + (pg[2] ? " " + pg[2] : "") + (here ? " current" : "")));
       });
       nav.appendChild(subtabs);
@@ -1267,6 +1371,68 @@
     function wideEnoughForHint() { return window.self !== window.top && window.innerWidth >= 860; }
     function roomForHint() { return wideEnoughForHint() && !hintClosed(); }
 
+    // The button inside the documents list: pins it open, in place of the bar of icons, or folds it away (remembered in this browser).
+    var SIDE_OPEN_KEY = "tumo-docs-side-open";
+    var SIDE_WIDTH = 220;   // the list, open (in place of the bar of icons): --sideWidth in the CSS
+    var sideOpen = false;
+    try { sideOpen = localStorage.getItem(SIDE_OPEN_KEY) === "1"; } catch (e) {}
+    function setSideOpen(open) {
+      var root = document.documentElement;
+      sideOpen = open;
+      try { localStorage.setItem(SIDE_OPEN_KEY, open ? "1" : "0"); } catch (e) {}
+      if (!open && side.contains(document.activeElement)) document.activeElement.blur();   // the focus inside keeps the list open
+      if (!open) {   // folded until the mouse moves: it is still where the list was, which would open it again
+        root.classList.add("sideNow");
+        document.addEventListener("pointermove", function () { root.classList.remove("sideNow"); }, { once: true });
+      }
+      var pushed = root.classList.contains("sidePush");
+      placeSide();
+      placeHintToggle();
+      // Miro doesn't fit its board again when the page gets another width: the page is drawn again.
+      if (pushed !== root.classList.contains("sidePush") && page.querySelector(".embed")) {
+        var y = window.scrollY;
+        show(lastText);
+        window.scrollTo(0, y);
+      }
+    }
+    // (buildSide makes the list again for each page, and the button with it)
+    function addSideToggle() {
+      if (window.self === window.top) return;
+      var row = document.createElement("div"), button = document.createElement("button");
+      row.className = "pinRow";
+      button.id = "sideToggle";
+      button.type = "button";
+      button.addEventListener("click", function () { setSideOpen(!sideOpen); });
+      row.appendChild(button);
+      side.appendChild(row);
+      placeSide();
+    }
+    var sideReady = false;
+    function setupSideToggle() {
+      if (window.self === window.top || sideReady) return;
+      sideReady = true;
+      var root = document.documentElement;
+      // With no room the list covers the page: it closes after choosing a page, or with a click on the page.
+      document.addEventListener("click", function (e) {
+        if (!sideOpen || root.classList.contains("sidePush")) return;
+        if (e.target.closest("#side a, #rail a, #page, #hint")) setSideOpen(false);
+      });
+      window.addEventListener("resize", placeSide);
+      placeSide();
+    }
+    function placeSide() {
+      var button = document.getElementById("sideToggle");
+      if (!button) return;
+      var hint = document.getElementById("hint");
+      var room = window.innerWidth - SIDE_WIDTH - hint.offsetWidth >= 400;
+      var root = document.documentElement;
+      root.classList.toggle("sideOpen", sideOpen);
+      root.classList.toggle("sidePush", sideOpen && room && window.innerWidth >= 680);
+      button.innerHTML = sideOpen ? PIXEL_FOLD : PIXEL_PIN;
+      button.title = sideOpen ? "Encolher a lista de páginas" : "Fixar a lista de páginas";
+      button.setAttribute("aria-label", button.title);
+    }
+
     // The ‹ › button on the right: closes the notes panel, or opens it again. Only where the page has notes.
     function setupHintToggle(hasNotes) {
       var button = document.getElementById("hintToggle");
@@ -1304,6 +1470,7 @@
       else nudgeTimer = setTimeout(function () { button.classList.remove("wants"); }, 300);
     }
     function placeHintToggle() {
+      placeSide();   // the notes panel takes room from the page
       var button = document.getElementById("hintToggle");
       var hint = document.getElementById("hint");
       if (!button) return;
@@ -1358,6 +1525,7 @@
       var embedded = window.self !== window.top && !roomForHint();
       layout.classList.toggle("has-hint", !embedded && (pairs.length > 0 || !!panel));
       // (with the panel closed, the notes have already gone into the bulbs' boxes: those count too)
+      setupSideToggle();
       if (window.self !== window.top) setupHintToggle(pairs.length > 0 || !!panel || !!page.querySelector(".goalsBtn .bulb"));
       function termsHtml(names, title) {
         var html = "";
@@ -1768,6 +1936,9 @@
     }
 
     // Pixel arrows (‹ ›) for the carousel's buttons.
+    var PIXEL_PIN = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 8" width="18" height="16" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1z"/></svg>';
+    var PIXEL_OPEN = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 7" width="18" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1z"/></svg>';
+    var PIXEL_FOLD = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 7" width="18" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1z"/></svg>';   // an arrow against the left edge
     var PIXEL_RIGHT = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 7" width="10" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M1 0h1v1h-1zM2 1h1v1h-1zM3 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM0 0h1v1h-1zM1 1h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1z"/></svg>';
     var PIXEL_LEFT = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 7" width="10" height="14" fill="currentColor" shape-rendering="crispEdges"><path transform="matrix(-1 0 0 1 5 0)" d="M1 0h1v1h-1zM2 1h1v1h-1zM3 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM0 0h1v1h-1zM1 1h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1z"/></svg>';
 
@@ -1839,6 +2010,204 @@
       pad.addEventListener("gesturestart", function (e) { e.preventDefault(); pinched = slide.live.w; });
       pad.addEventListener("gesturechange", function (e) { e.preventDefault(); if (pinched && !Object.keys(fingers).length) zoom(pinched / e.scale, e.clientX, e.clientY); });
       pad.addEventListener("gestureend", function (e) { e.preventDefault(); pinched = 0; });
+    }
+    // <div class="sprites" data-folder="characters">: a table with a row for each character (or item) of that folder of img/sprites/:
+    // the sprite, moving on the spot, its movements and a copy button. Above the one of the characters, a bar: which ones show.
+    // students/sprites.json says what there is (tools/sync.py writes it from the folder), so a new one always shows up.
+    var SPRITE_NAMES = {
+      "characters/pacman": "Pac-Man", "characters/guy": "Rapaz", "characters/radish": "Rabanete", "characters/skull": "Caveira",
+      "characters/robot/blue": "Robô azul", "characters/robot/red": "Robô vermelho",
+      "characters/ghosts/blinky": "Blinky", "characters/ghosts/pinky": "Pinky", "characters/ghosts/inky": "Inky",
+      "characters/ghosts/clyde": "Clyde", "characters/ghosts/scared": "Fantasma assustado",
+      "characters/animals/angrypig": "Porco zangado", "characters/animals/bat": "Morcego", "characters/animals/bluebird": "Passarinho azul",
+      "characters/animals/bunny": "Coelho", "characters/animals/chameleon": "Camaleão", "characters/animals/chicken": "Galinha",
+      "characters/animals/duck": "Pato", "characters/animals/fox": "Raposa", "characters/animals/raccoon": "Guaxinim",
+      "characters/animals/bird/blue": "Pássaro azul", "characters/animals/bird/white": "Pássaro branco",
+      "characters/animals/cat/gray": "Gato cinzento", "characters/animals/cat/orange": "Gato laranja",
+      "items/apple": "Maçã", "items/strawberry": "Morango",
+      "items/fruits/apple": "Maçã", "items/fruits/bananas": "Bananas", "items/fruits/cherries": "Cerejas", "items/fruits/kiwi": "Kiwi",
+      "items/fruits/melon": "Melão", "items/fruits/orange": "Laranja", "items/fruits/pineapple": "Ananás",
+      "items/fruits/strawberry": "Morango", "items/fruits/collected": "Efeito de apanhar"
+    };
+    var SPRITE_MOVES = ["img", "left", "up", "down", "idle", "run", "hit"];   // the order of the buttons. img: the single picture
+    // The groups, in the order of the table: a folder is in the one with the longest start that fits it.
+    // The ones with a name have a button in the bar (the others only show with "todos").
+    var SPRITE_GROUPS = [["", "characters/"], ["animais", "characters/animals/"], ["fantasmas", "characters/ghosts/"], ["", "items/"]];
+    var COPY_ICON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M15 23H5v-2h10v2ZM5 21H3V7h2v14Zm12 0h-2v-2H9v-2h10v2h-2v2Zm-8-4H7V7H5V5h2V3h2v14Zm8-14h-2v4h4V5h2v12h-2V9h-6V3H9V1h8v2Zm2 2h-2V3h2v2Z"/></svg>';
+    var SPRITE_SIZE = 40;   // the longest side a sprite can have on the page, whatever the size of its picture
+    var SPRITE_INK = 0.42;  // and how much of that square it can paint: a full one (Pac-Man) is drawn smaller, to look as big as the others
+    var spriteTimer = 0;
+    function setupSprites() {
+      clearInterval(spriteTimer);
+      var boxes = Array.prototype.slice.call(page.querySelectorAll(".sprites"));
+      if (!boxes.length) return;
+      // Each folder: [how many numbered pictures, the names of the other ones].
+      fetch(siteRoot + "students/sprites.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (folders) {
+        function groupOf(folder) {
+          var best = 0;
+          SPRITE_GROUPS.forEach(function (g, i) { if ((folder + "/").indexOf(g[1]) === 0 && (SPRITE_GROUPS[best][1].length < g[1].length || folder.indexOf(SPRITE_GROUPS[best][1]) !== 0)) best = i; });
+          return best;
+        }
+        // group by group and, in each one, in order of name, but Pac-Man first and the effect of catching a fruit last
+        function place(folder) { return folder.indexOf("characters/pacman") === 0 ? -1 : folder === "items/fruits/collected" ? 1 : 0; }
+        var rows = [], all = Object.keys(folders).sort(function (a, b) { return groupOf(a) - groupOf(b) || place(a) - place(b); });
+        function nameOf(folder) { return folder.split("/").pop(); }
+        function isThing(folder) { return folders[folder].indexOf(nameOf(folder)) > 0; }   // it has the picture with its own name: robot/blue/blue.png
+        function pictures(folder) {
+          var files = [];
+          for (var i = 1; i <= folders[folder][0]; i++) files.push(folder + "/" + i + ".png");
+          return { path: folder, files: files };
+        }
+        function picture(file) { return { path: file, files: [file] }; }
+        all.forEach(function (folder) {
+          var has = folders[folder], group = groupOf(folder);
+          var box = boxes.filter(function (b) { return (folder + "/").indexOf(b.dataset.folder + "/") === 0; })[0];
+          if (!box || all.some(function (f) { return isThing(f) && folder.indexOf(f + "/") === 0; })) return;   // a movement: it is in the row of its character
+          if (!isThing(folder) && !has[0]) {   // loose pictures (items/apple.png): each one is a thing of its own
+            has.slice(1).forEach(function (n) { rows.push(spriteRow(box, group, folder + "/" + n, { img: picture(folder + "/" + n + ".png") })); });
+            return;
+          }
+          var views = {};
+          if (isThing(folder)) views.img = picture(folder + "/" + nameOf(folder) + ".png");
+          if (has[0]) views["animação"] = pictures(folder);   // with no direction (a fruit)
+          all.forEach(function (f) { if (f.indexOf(folder + "/") === 0 && folders[f][0]) views[f.slice(folder.length + 1)] = pictures(f); });
+          rows.push(spriteRow(box, group, folder, views));
+        });
+        var box = boxes.filter(function (b) { return b.dataset.folder === "characters"; })[0], bar = document.createElement("div");
+        bar.className = "spriteBar";
+        bar.setAttribute("role", "group");
+        bar.setAttribute("aria-label", "Que sprites");
+        [["todos"]].concat(SPRITE_GROUPS).forEach(function (g, i) {
+          if (!g[0]) return;
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = g[0];
+          b.setAttribute("aria-pressed", i === 0);
+          b.onclick = function () {
+            bar.querySelectorAll("button").forEach(function (other) { other.setAttribute("aria-pressed", other === b); });
+            rows.forEach(function (row) { if (row.box === box) row.filter(i - 1); });   // -1: all of them
+            // far down the table: back to its first row, or a short list would leave the page somewhere else
+            var past = bar.parentNode.getBoundingClientRect().top - parseFloat(getComputedStyle(bar).top);
+            if (past < 0) window.scrollBy(0, past);
+          };
+          bar.appendChild(b);
+        });
+        if (box) {   // together in a box of their own: the bar stays in sight only while its table does
+          var both = document.createElement("div");
+          box.parentNode.insertBefore(both, box);
+          both.appendChild(bar);
+          both.appendChild(box);
+        }
+        if (location.hash) goToHash();   // the rows pushed the page down
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          spriteTimer = setInterval(function () { rows.forEach(function (row) { row.next(); }); }, 120);
+      }).catch(function () { boxes[0].textContent = "Não foi possível mostrar os sprites."; });
+    }
+    // A message at the bottom of the panel, in the middle of the page's column, for 2.5 seconds.
+    function toast(text) {
+      var box = document.getElementById("toast"), column = page.getBoundingClientRect(), bar = document.getElementById("docBar");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "toast";
+        box.setAttribute("role", "status");
+        document.body.appendChild(box);
+      }
+      box.style.left = column.left + column.width / 2 + "px";
+      box.style.bottom = (bar ? bar.offsetHeight : 0) + 20 + "px";   // above the editor's bar with the ← → buttons
+      box.textContent = text;
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(function () { box.textContent = ""; }, 2500);
+    }
+    function copyText(text, done) {
+      function fallback() {   // without the clipboard API (an http page, or an old browser)
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.appendChild(area); area.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        area.remove();
+        done();
+      }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    }
+    // The part of the pictures that is drawn, without the empty space around it, and how many pixels it paints (ink): the same for all the pictures of a movement.
+    function drawnPart(images) {
+      var w = images[0].naturalWidth, h = images[0].naturalHeight, left = w, top = h, right = 0, bottom = 0, ink = 0;
+      try {
+        images.forEach(function (img) {
+          var c = document.createElement("canvas"), p = c.getContext("2d");
+          c.width = w; c.height = h;
+          p.drawImage(img, 0, 0);
+          var data = p.getImageData(0, 0, w, h).data;
+          for (var i = 3; i < data.length; i += 4) if (data[i]) {
+            ink++;
+            var n = (i - 3) / 4, x = n % w, y = (n - x) / w;
+            left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
+          }
+        });
+      } catch (e) { right = 0; }   // the browser does not let us read the pixels
+      return right ? { x: left, y: top, w: right - left, h: bottom - top, ink: ink / images.length } : { x: 0, y: 0, w: w, h: h, ink: w * h };
+    }
+    // One row: the sprite moving, a button for each movement it has, and one that copies the path of the chosen one. views: the path and the files for each movement it has.
+    function spriteRow(box, group, folder, views) {
+      var row = document.createElement("div"), canvas = document.createElement("canvas"), list = document.createElement("div"), copy = document.createElement("button");
+      var pen = canvas.getContext("2d"), images = [], part = null, step = 0, asked = 0, path = "", buttons = {};
+      var names = SPRITE_MOVES.concat(Object.keys(views)).filter(function (n, i, all) { return views[n] && all.indexOf(n) === i; });   // in the order of the bar
+      row.className = "sprite";
+      canvas.width = canvas.height = SPRITE_SIZE * 3;   // three times as many pixels as on the page: it stays sharp
+      canvas.setAttribute("role", "img");   // its name is not on the page: only for who can't see the picture
+      canvas.setAttribute("aria-label", SPRITE_NAMES[folder] || folder.split("/").slice(-2).join(" "));
+      list.className = "moves";
+      names.forEach(function (n) {
+        var b = buttons[n] = document.createElement("button");
+        b.type = "button";
+        b.textContent = n;
+        b.onclick = function () { choose(n); };
+        list.appendChild(b);
+      });
+      copy.type = "button";
+      copy.className = "copy";
+      copy.innerHTML = COPY_ICON;
+      copy.title = "Copiar o caminho";
+      copy.setAttribute("aria-label", copy.title);
+      copy.onclick = function () {
+        var text = path;
+        copyText(text, function () { toast(text + " — copiado!"); });
+      };
+      function choose(name) {
+        var view = views[name], mine = ++asked;
+        path = "sprites/" + view.path;
+        names.forEach(function (n) { buttons[n].setAttribute("aria-pressed", n === name); });
+        Promise.all(view.files.map(function (file) {
+          return new Promise(function (ok, fail) {
+            var img = new Image();
+            img.onload = function () { ok(img); };
+            img.onerror = fail;
+            img.src = siteRoot + "img/sprites/" + file;
+          });
+        })).then(function (loaded) {
+          if (mine !== asked) return;   // another movement was chosen meanwhile
+          images = loaded; step = 0; part = drawnPart(loaded);
+          draw();
+        }).catch(function () {});
+      }
+      function draw() {
+        if (!part) return;
+        var scale = canvas.width * Math.min(1 / Math.max(part.w, part.h), Math.sqrt(SPRITE_INK / part.ink)), w = part.w * scale, h = part.h * scale;
+        pen.imageSmoothingEnabled = false;
+        pen.clearRect(0, 0, canvas.width, canvas.height);
+        pen.drawImage(images[step % images.length], part.x, part.y, part.w, part.h, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      }
+      [canvas, list, copy].forEach(function (el) { row.appendChild(el); });
+      box.appendChild(row);
+      // It opens walking to the left or, without that, with the animation it has (a fruit, the scared ghost), or the picture.
+      choose(views.left ? "left" : names.filter(function (n) { return n !== "img"; })[0] || "img");
+      return {
+        box: box,
+        filter: function (wanted) { row.hidden = wanted >= 0 && wanted !== group; },
+        next: function () { if (!row.hidden && images.length > 1) { step++; draw(); } }
+      };
     }
     // <div class="carousel"> + <img>s: shows one image at a time. Swipe, ‹ ›, the dots or the arrow keys move it.
     function setupCarousels() {
@@ -1948,6 +2317,7 @@
       setupLive();
       setupMini();
       setupCarousels();
+      setupSprites();
       renderMermaid();
       document.title = "JS:documentação";
       goToHash();

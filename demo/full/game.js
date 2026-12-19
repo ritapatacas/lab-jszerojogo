@@ -191,7 +191,7 @@ let touchEnemy = function () {
       Game.lives.set(Game.lives.get() - 1);
       player.blink(1000);
 
-      if (Game.lives.get() === 0) {
+      if (Game.lives.get() < 1) {
         finishGame();
       }
     }

@@ -80,7 +80,7 @@ Com `return`, a função dá uma resposta.
 
 ```js
 let isWinning = function () {
-  return player.score >= 10;
+  return player.score > 9;
 };
 
 if (isWinning()) {

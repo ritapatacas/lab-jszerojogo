@@ -76,14 +76,17 @@
     for (let i = 0; i < times; i++) func(i);
   }
 
-  // Every list made with newList(): Game.clear() and Game.restart() empty them,
+  // Every list made with newList(): Game.clear() and Game.restart() take the objects out of them,
   // so a list made at the top of the code (let coins = newList();) starts empty again with start().
+  // The pictures of an animation stay: they are added at the top, which doesn't run again.
   const lists = new Set();
 
   /**
    * A list of drawn objects, to treat many coins as one: let coins = newList();
    *   loop(5, function () { coins.add(Draw.circle()); });
    *   if (player.isTouching(coins)) { player.getTouching(coins).getNewPosition(); }
+   * Or a list of pictures, for an animation: let walk = newList();
+   *   walk.add("img/walk-1.png"); walk.add("img/walk-2.png");   player.animate(walk, 100);
    * A normal array, with three more functions: add, remove and count.
    * @returns {DrawObject[]}
    */
@@ -91,9 +94,11 @@
     const list = [];
     Object.defineProperties(list, {
       // Puts an object in the list and gives it back: coins.add(Draw.circle())
+      // A picture can be there twice: one step, standing, the other step, standing.
       add: { value: function (obj) {
+        if (looksLikePicture(obj)) { list.push(obj); return obj; }
         if (!(obj instanceof DrawObject)) {
-          fail("add() recebe um objeto criado com Draw: coins.add(Draw.circle());");
+          fail("add() recebe um objeto criado com Draw, ou o caminho de uma imagem: coins.add(Draw.circle());");
         }
         if (list.indexOf(obj) < 0) list.push(obj);
         return obj;
@@ -154,7 +159,7 @@
   let gameCount = 0;            // how many times a game was made (newGame / createGame)
 
   function requireGame(fnName) {
-    if (!game) fail("chama newGame() antes de " + fnName + "().");
+    if (!game) fail("chama Game.createGame() antes de " + fnName + "().");
   }
 
   // Run a student callback safely. On error: log once and stop the game,
@@ -178,6 +183,141 @@
    * 2. Renderer
    * ====================================================================== */
 
+  // The ready-made pictures are in img/sprites/, next to this file. "sprites/characters/..." finds them from any page.
+  const IMG_FOLDER = document.currentScript && document.currentScript.src ? new URL("img/", document.currentScript.src).href : "img/";
+  function pictureAddress(path) {
+    return /^sprites\//.test(path) ? IMG_FOLDER + path : path;
+  }
+
+  // The folders of img/sprites/: [how many pictures (1.png, 2.png...), the other ones]. A page can't list a folder,
+  // so the library brings the list. Written by tools/sync.py: don't change it by hand.
+  const SPRITES = {
+    "characters/animals/angrypig": [0, "angrypig"],
+    "characters/animals/angrypig/hit": [4],
+    "characters/animals/angrypig/idle": [6],
+    "characters/animals/angrypig/left": [10, "stand"],
+    "characters/animals/angrypig/run": [8],
+    "characters/animals/bat": [0, "bat"],
+    "characters/animals/bat/hit": [4],
+    "characters/animals/bat/idle": [8],
+    "characters/animals/bat/left": [7, "stand"],
+    "characters/animals/bird/blue": [0, "blue"],
+    "characters/animals/bird/blue/down": [8, "stand"],
+    "characters/animals/bird/blue/left": [8, "stand"],
+    "characters/animals/bird/blue/up": [8, "stand"],
+    "characters/animals/bird/white": [0, "white"],
+    "characters/animals/bird/white/down": [8, "stand"],
+    "characters/animals/bird/white/left": [8, "stand"],
+    "characters/animals/bird/white/up": [8, "stand"],
+    "characters/animals/bluebird": [0, "bluebird"],
+    "characters/animals/bluebird/hit": [4],
+    "characters/animals/bluebird/left": [8],
+    "characters/animals/bunny": [0, "bunny"],
+    "characters/animals/bunny/hit": [4],
+    "characters/animals/bunny/idle": [8],
+    "characters/animals/bunny/left": [12, "stand"],
+    "characters/animals/cat/gray": [0, "gray"],
+    "characters/animals/cat/gray/down": [8, "stand"],
+    "characters/animals/cat/gray/left": [8, "stand"],
+    "characters/animals/cat/gray/up": [8, "stand"],
+    "characters/animals/cat/orange": [0, "orange"],
+    "characters/animals/cat/orange/down": [8, "stand"],
+    "characters/animals/cat/orange/left": [8, "stand"],
+    "characters/animals/cat/orange/up": [8, "stand"],
+    "characters/animals/chameleon": [0, "chameleon"],
+    "characters/animals/chameleon/hit": [4],
+    "characters/animals/chameleon/idle": [8],
+    "characters/animals/chameleon/left": [7, "stand"],
+    "characters/animals/chicken": [0, "chicken"],
+    "characters/animals/chicken/hit": [4],
+    "characters/animals/chicken/idle": [10],
+    "characters/animals/chicken/left": [10, "stand"],
+    "characters/animals/duck": [0, "duck"],
+    "characters/animals/duck/hit": [4],
+    "characters/animals/duck/left": [8],
+    "characters/animals/fox": [0, "fox"],
+    "characters/animals/fox/down": [8, "stand"],
+    "characters/animals/fox/left": [8, "stand"],
+    "characters/animals/fox/up": [8, "stand"],
+    "characters/animals/raccoon": [0, "raccoon"],
+    "characters/animals/raccoon/down": [8, "stand"],
+    "characters/animals/raccoon/left": [8, "stand"],
+    "characters/animals/raccoon/up": [8, "stand"],
+    "characters/ghosts/blinky": [0, "blinky"],
+    "characters/ghosts/blinky/down": [2],
+    "characters/ghosts/blinky/left": [2],
+    "characters/ghosts/blinky/up": [2],
+    "characters/ghosts/clyde": [0, "clyde"],
+    "characters/ghosts/clyde/down": [2],
+    "characters/ghosts/clyde/left": [2],
+    "characters/ghosts/clyde/up": [2],
+    "characters/ghosts/inky": [0, "inky"],
+    "characters/ghosts/inky/down": [2],
+    "characters/ghosts/inky/left": [2],
+    "characters/ghosts/inky/up": [2],
+    "characters/ghosts/pinky": [0, "pinky"],
+    "characters/ghosts/pinky/down": [2],
+    "characters/ghosts/pinky/left": [2],
+    "characters/ghosts/pinky/up": [2],
+    "characters/ghosts/scared": [0, "scared"],
+    "characters/ghosts/scared/blue": [2],
+    "characters/ghosts/scared/white": [2],
+    "characters/guy": [0, "guy"],
+    "characters/guy/down": [2],
+    "characters/guy/left": [8, "stand"],
+    "characters/guy/up": [2],
+    "characters/pacman": [0, "pacman"],
+    "characters/pacman/left": [3],
+    "characters/pacman/up": [3],
+    "characters/radish": [0, "radish"],
+    "characters/radish/hit": [4],
+    "characters/radish/idle": [5],
+    "characters/radish/left": [8, "stand"],
+    "characters/robot/blue": [0, "blue"],
+    "characters/robot/blue/down": [4, "stand"],
+    "characters/robot/blue/left": [4, "stand"],
+    "characters/robot/blue/up": [4, "stand"],
+    "characters/robot/red": [0, "red"],
+    "characters/robot/red/down": [4, "stand"],
+    "characters/robot/red/left": [4, "stand"],
+    "characters/robot/red/up": [4, "stand"],
+    "characters/skull": [0, "skull"],
+    "characters/skull/hit": [4],
+    "characters/skull/left": [6],
+    "items": [0, "apple", "strawberry"],
+    "items/fruits/apple": [7, "apple"],
+    "items/fruits/bananas": [7, "bananas"],
+    "items/fruits/cherries": [7, "cherries"],
+    "items/fruits/collected": [6],
+    "items/fruits/kiwi": [7, "kiwi"],
+    "items/fruits/melon": [7, "melon"],
+    "items/fruits/orange": [7, "orange"],
+    "items/fruits/pineapple": [7, "pineapple"],
+    "items/fruits/strawberry": [7, "strawberry"]
+  };
+
+  // A folder of sprites, "sprites/characters/robot/blue/up" (also with img/ before): null if it isn't one.
+  // frames: its numbered pictures, in order; or the picture with the folder's name (sprites/characters/robot/blue).
+  // stand: the picture for when it stops, if the folder has one.
+  const folders = new Map();
+  function spriteFolder(path) {
+    if (typeof path !== "string") return null;
+    if (!folders.has(path)) {
+      const m = /^(?:.*\/)?sprites\/(.+?)\/?$/.exec(path);
+      const found = m && Object.prototype.hasOwnProperty.call(SPRITES, m[1]) ? SPRITES[m[1]] : null;
+      const base = path.replace(/\/$/, "") + "/";
+      const frames = [];
+      if (found) {
+        for (let i = 1; i <= found[0]; i++) frames.push(base + i + ".png");
+        const own = m[1].split("/").pop();
+        if (!frames.length && found.indexOf(own) > 0) frames.push(base + own + ".png");
+      }
+      folders.set(path, frames.length ? { frames: frames, stand: found.indexOf("stand") > 0 ? base + "stand.png" : null } : null);
+    }
+    return folders.get(path);
+  }
+  const FOLDER_MS = 100;   // the time of each picture of a folder, when none is given
+
   const Renderer = {
     images: new Map(),      // url -> HTMLImageElement
 
@@ -189,7 +329,7 @@
         img.addEventListener("error", function () {
           warnOnce("não consegui carregar a imagem \"" + source + "\". Confirma o caminho.");
         });
-        img.src = source;
+        img.src = pictureAddress(source);
         this.images.set(source, img);
       }
       return img;
@@ -220,16 +360,13 @@
         return;
       }
       if (obj.image) {
-        const img = this.getImage(obj.image);
+        if (spriteFolder(obj.image)) obj.setImage(obj.image);   // player.image = "sprites/.../up": a folder
+        let img = this.getImage(obj.image);
+        if (!img.complete && obj.shownImage) img = obj.shownImage;   // a new picture still loading: keep the last one, no flicker
         if (img.complete && img.naturalWidth > 0) {
-          // Only width or only height given: the other side follows the picture's proportion.
-          if (obj.keepRatio === "height") {
-            obj.height = obj.width * img.naturalHeight / img.naturalWidth;
-          } else if (obj.keepRatio === "width") {
-            obj.width = obj.height * img.naturalWidth / img.naturalHeight;
-          }
-          obj.keepRatio = null;
+          fitPicture(obj, img);
           ctx.drawImage(img, obj.x, obj.y, obj.width, obj.height);
+          obj.shownImage = img;
           return;
         }
         // Still loading: draw nothing. Failed to load: fall back to the colour shape.
@@ -314,11 +451,48 @@
 
   const SHAPES = ["rect", "circle", "triangle", "text"];
 
+  // The size of a picture in the game when no width or height is given: its own size, so that 46 x 28 pixels
+  // are 46 x 28 in the game, also for touching. The tiny ones (up to 24 pixels) show at twice their size,
+  // and the big ones (a photo: more than 64) are made smaller, to 64.
+  const TINY_PICTURE = 24, BIG_PICTURE = 64;
+  function pictureSize(img) {
+    const side = Math.max(img.naturalWidth, img.naturalHeight);
+    const scale = side <= TINY_PICTURE ? 2 : side > BIG_PICTURE ? BIG_PICTURE / side : 1;
+    return { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) };
+  }
+
+  // Gives the object the size of its picture, once the picture is loaded:
+  // only width or only height given, the other side follows the proportion; none given, the picture's size.
+  function fitPicture(obj, img) {
+    let width = obj.width, height = obj.height;
+    if (obj.keepRatio === "height") height = width * img.naturalHeight / img.naturalWidth;
+    else if (obj.keepRatio === "width") width = height * img.naturalWidth / img.naturalHeight;
+    else if (obj.autoSize) {
+      // Changed by the game (player.width = 60): from now on that size stays.
+      if (obj.autoSize.width !== width || obj.autoSize.height !== height) { obj.autoSize = null; return; }
+      const size = pictureSize(img);
+      width = size.width;
+      height = size.height;
+      obj.autoSize = size;
+    }
+    obj.keepRatio = null;
+    if (width === obj.width && height === obj.height) return;
+    // Grows or shrinks around its middle (position: "center" stays in the centre), without leaving the screen:
+    // an enemy half outside would get stuck on the wall.
+    const wasInX = obj.staysOnScreenX(obj.x), wasInY = obj.staysOnScreenY(obj.y);
+    if (!obj.cornerX) obj.x += (obj.width - width) / 2;
+    if (!obj.cornerY) obj.y += (obj.height - height) / 2;
+    obj.width = width;
+    obj.height = height;
+    if (wasInX) obj.x = Math.max(0, Math.min(obj.x, game.width - width));
+    if (wasInY) obj.y = Math.max(0, Math.min(obj.y, game.height - height));
+  }
+
   class DrawObject {
     constructor(options) {
       const o = options || {};
-      // Hidden fields behind size, score and lives (not listed by console.log(player)).
-      for (const field of ["fontSize", "points", "lifeCount", "inHud"]) {
+      // Hidden fields behind size, score, lives and the picture (not listed by console.log(player)).
+      for (const field of ["fontSize", "points", "lifeCount", "inHud", "shownImage", "standImage", "folderFrames", "autoSize", "cornerX", "cornerY"]) {
         Object.defineProperty(this, field, { value: field === "inHud" ? false : 0, writable: true, enumerable: false });
       }
       // size, score and lives are getters / setters of the class: copied onto the object, so that
@@ -347,6 +521,8 @@
       // Without x / y the object starts in the middle of the game area.
       this.x = isNumber(o.x) ? o.x : (game.width - this.width) / 2;
       this.y = isNumber(o.y) ? o.y : (game.height - this.height) / 2;
+      this.cornerX = isNumber(o.x);               // x was given: a picture that changes size keeps its left side there
+      this.cornerY = isNumber(o.y);
       this.color = o.color || "white";
       this.visible = o.visible === undefined ? true : Boolean(o.visible);
       this.speedX = isNumber(o.speedX) ? o.speedX : 0;
@@ -360,11 +536,15 @@
       this.name = o.name ? String(o.name) : "";
       this.removed = false;
       this.image = null;
+      this.shownImage = null;                    // the last picture really drawn
       this.keepRatio = null;
+      this.autoSize = null;                      // Draw.image without a size: { width, height } taken from the picture (see fitPicture)
       this.frames = [];                          // the pictures of an animation (Draw.image with a list)
       this.frameIndex = 0;
       this.frameDelay = 0;                       // seconds between pictures; 0 = not animating
       this.frameTime = 0;                        // seconds since the last picture change
+      this.folderFrames = null;                  // its frames, when they came from a folder
+      this.standImage = null;                    // the picture for when the animation stops (stand.png of a folder)
       if (Array.isArray(o.image)) {
         this.frames = o.image.filter(isPictureSource);
         if (this.frames.length === 0) {
@@ -381,6 +561,12 @@
         // Only one side given: the other one follows the picture's proportion.
         if (isNumber(o.width) && !isNumber(o.height)) this.keepRatio = "height";
         if (isNumber(o.height) && !isNumber(o.width)) this.keepRatio = "width";
+        // No size given: the picture's own size. Until it loads, 32 x 32.
+        if (!isNumber(o.width) && !isNumber(o.height)) this.autoSize = { width: this.width, height: this.height };
+        const first = Renderer.getImage(this.image);
+        if (first.complete && first.naturalWidth > 0) {   // already loaded (after a restart): the right size from the start
+          fitPicture(this, first);
+        }
       }
     }
 
@@ -470,31 +656,83 @@
     }
 
     /**
-     * Changes the picture every ms milliseconds, cycling through the list given to Draw.image().
+     * Changes the picture every ms milliseconds, cycling through a list of pictures:
+     *   enemy.animate(250);             // the list given to Draw.image()
+     *   player.animate(walkLeft, 100);  // another list, for example one for each arrow key
+     *   player.animate("sprites/characters/robot/blue/up");   // all the pictures of a folder, here every 100 ms
      * Calling it again while it runs keeps the timing (so it is fine to call it every update).
-     * @param {number} ms @returns {DrawObject}
+     * A new list goes on from the same step, so holding two arrow keys doesn't freeze it.
+     * @param {string|string[]|number} list @param {number} [ms] @returns {DrawObject}
      */
-    animate(ms) {
-      if (!checkNumber(ms, "ms", "animate")) return this;
-      if (this.frames.length < 2) {
-        warnOnce("animate() precisa de um Draw.image() com uma lista de pelo menos 2 imagens.");
+    animate(list, ms) {
+      let stand = null;
+      const fromFolder = typeof list === "string";
+      if (fromFolder) {
+        const folder = spriteFolder(list);
+        if (!folder) {
+          if (looksLikePicture(list)) warnOnce("animate() recebe uma pasta de imagens, e não uma só: player.animate(\"sprites/characters/robot/blue/up\").");
+          else warnOnce("não consegui carregar a imagem \"" + list + "\". Confirma o caminho.");
+          return this;
+        }
+        list = folder.frames;
+        stand = folder.stand;
+        if (ms === undefined) ms = this.frameDelay > 0 ? this.frameDelay * 1000 : FOLDER_MS;
+      }
+      const ownList = Array.isArray(list);
+      if (!ownList) ms = list;
+      if (ownList && ms === undefined) {
+        warnOnce("animate() com uma lista precisa também do tempo: player.animate(lista, 100).");
         return this;
       }
+      if (!checkNumber(ms, "ms", "animate")) return this;
       if (ms <= 0) {
         warnOnce("animate(): \"ms\" tem de ser maior que 0.");
         return this;
       }
-      if (this.frameDelay === 0) this.frameTime = 0;  // a new start begins with a full interval
+      if (ownList && !this.useFrames(list)) return this;
+      if (ownList) {
+        this.standImage = stand;
+        this.folderFrames = fromFolder ? this.frames : null;
+        if (stand) Renderer.getImage(stand);
+      }
+      if (this.frames.length < 2 && !ownList) {
+        warnOnce("animate() precisa de uma pasta de imagens: player.animate(\"sprites/characters/robot/blue/up\"). Também aceita uma lista com 2 imagens ou mais: player.animate(lista, 100).");
+        return this;
+      }
+      if (this.frameDelay === 0) {
+        this.frameTime = 0;  // a new start begins with a full interval
+        if (ownList) this.showPicture(this.frames[this.frameIndex]);
+      }
       this.frameDelay = ms / 1000;
       return this;
     }
 
-    /** Stops the animation and keeps the picture that is showing. @returns {DrawObject} */
+    // The list given to animate(): true if it can be used. The same pictures again change nothing.
+    useFrames(list) {
+      const old = this.frames;
+      if (list.length === old.length && list.length > 0 && list.every(function (f, i) { return f === old[i]; })) return true;
+      const frames = list.filter(isPictureSource);
+      if (frames.length === 0) {
+        warnOnce("animate() com uma lista precisa de URLs (texto) de imagens.");
+        return false;
+      }
+      for (const f of frames) Renderer.getImage(f);   // load them all now
+      this.frames = frames;
+      this.frameIndex = this.frameIndex % frames.length;
+      this.showPicture(frames[this.frameIndex]);
+      return true;
+    }
+
+    /** Stops the animation: shows the folder's stand.png or, without one, keeps the picture that is showing. @returns {DrawObject} */
     stopAnimation() {
+      if (this.standImage && this.frames.indexOf(this.image) >= 0) this.showPicture(this.standImage);
       this.frameDelay = 0;
       this.frameTime = 0;
       return this;
     }
+
+    // Is it showing the animation of a folder?
+    fromFolder() { return this.folderFrames === this.frames && this.frames.length > 1; }
 
     // Called once per update while the animation runs.
     advanceFrame() {
@@ -502,16 +740,28 @@
       if (this.frameTime < this.frameDelay - 1e-9) return;
       this.frameTime = 0;
       this.frameIndex = (this.frameIndex + 1) % this.frames.length;
-      this.setImage(this.frames[this.frameIndex]);
+      this.showPicture(this.frames[this.frameIndex]);
     }
 
-    /** @param {string|HTMLImageElement|null} image URL or image element (null goes back to the colour) @returns {DrawObject} */
+    showPicture(image) {
+      this.image = image;
+      Renderer.getImage(image); // start loading as early as possible
+    }
+
+    /**
+     * A picture, or a folder of pictures: a folder starts its animation, as in animate(). null goes back to the colour.
+     * @param {string|HTMLImageElement|null} image @returns {DrawObject}
+     */
     setImage(image) {
+      const folder = spriteFolder(image);
+      if (folder && folder.frames.length > 1) return this.animate(image);
+      if (this.fromFolder()) this.frameDelay = 0;   // the folder's animation would put its own picture back
       if (image === null) {
         this.image = null;
+      } else if (folder) {
+        this.showPicture(folder.frames[0]);
       } else if (isPictureSource(image)) {
-        this.image = image;
-        Renderer.getImage(image); // start loading as early as possible
+        this.showPicture(image);
       } else {
         warnOnce("setImage() precisa de um URL (texto) ou de uma imagem.");
       }
@@ -731,7 +981,13 @@
     return typeof value === "string" || value instanceof HTMLImageElement;
   }
 
-  /** 32 x 32 by default. A list of pictures makes an animation (see animate()). @param {string|HTMLImageElement|string[]} image @param {object} [options] x, y, width, height, ... @returns {DrawObject} */
+  // The same for newList().add(), where any other text is a mistake: a text has to look like a picture's address.
+  function looksLikePicture(value) {
+    if (typeof value !== "string") return value instanceof HTMLImageElement;
+    return /^(data|blob|https?):/i.test(value) || /\.(png|jpe?g|gif|svg|webp)$/i.test(value);
+  }
+
+  /** A picture, or a folder of sprites, which moves by itself. Without width and height, the picture's own size (see fitPicture). A list of pictures makes an animation (see animate()). @param {string|HTMLImageElement|string[]} image @param {object} [options] x, y, width, height, ... @returns {DrawObject} */
   function drawImage(image, options) {
     if (!isPictureSource(image) && !Array.isArray(image)) {
       warnOnce("Draw.image() precisa de um URL (texto) ou de uma imagem como primeiro argumento.");
@@ -1308,7 +1564,11 @@
     // Reset the world (keeps callbacks and running state).
     clearWorld() {
       ObjectManager.removeAll();
-      for (const list of lists) list.length = 0;
+      for (const list of lists) {
+        const pictures = list.filter(looksLikePicture);
+        list.length = 0;
+        list.push(...pictures);
+      }
       Timers.clearAll();
       GameUI.reset();
       InputManager.releaseAll();

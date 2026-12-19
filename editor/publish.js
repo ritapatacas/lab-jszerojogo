@@ -65,10 +65,18 @@ window.TumoPublish = (function () {
   function slug(name) {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
   }
-  // The pictures the code uses that live in the site ("img/sprites/..."); the ones with a full address stay as they are.
-  function picturesOf(code) {
+  // The pictures the code uses that live in the site ("sprites/...", "img/sprites/..."); the ones with a full address stay as they are.
+  // sprites: the folders of img/sprites/ (students/sprites.json). A folder in the code takes all its pictures.
+  function picturesOf(code, sprites) {
     var found = {}, m, re = /(["'`])((?!\/|\.\.|[a-z]+:)[^"'`\n]+\.(?:png|jpe?g|gif|svg|webp))\1/gi;
-    while ((m = re.exec(code))) if (m[2].indexOf("..") < 0) found[m[2].replace(/^\.\//, "")] = true;
+    while ((m = re.exec(code))) if (m[2].indexOf("..") < 0) found[m[2].replace(/^\.\//, "").replace(/^sprites\//, "img/sprites/")] = true;
+    re = /(["'`])(?:\.\/)?(?:img\/)?sprites\/([\w\/-]+?)\/?\1/g;
+    while (sprites && (m = re.exec(code))) {
+      var has = sprites[m[2]], base = "img/sprites/" + m[2] + "/";
+      if (!has) continue;
+      has.slice(1).forEach(function (name) { found[base + name + ".png"] = true; });
+      for (var n = 1; n <= has[0]; n++) found[base + n + ".png"] = true;
+    }
     return Object.keys(found);
   }
   function pageFor(name) {
@@ -91,7 +99,9 @@ window.TumoPublish = (function () {
       { path: MARK, text: JSON.stringify({ name: name }) + "\n" }
     ];
     var missing = [];
-    await Promise.all(picturesOf(code).map(async function (path) {
+    var list = await fetch(options.root + "students/sprites.json");
+    if (!list.ok) throw fail("Não consegui ir buscar as imagens do jogo. Recarrega a página e tenta outra vez.");
+    await Promise.all(picturesOf(code, await list.json()).map(async function (path) {
       var picture = await fetch(options.root + path).catch(function () { return null; });
       if (picture && picture.ok) files.push({ path: path, base64: base64(new Uint8Array(await picture.arrayBuffer())) });
       else missing.push(path);

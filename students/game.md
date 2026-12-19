@@ -57,7 +57,7 @@ Como trabalhar no editor:
 
 1. Abre o [editor](../index.html). O código do ponto de partida já lá está.
 2. Depois de cada alteração, carrega em **▶ Correr** (ou `Ctrl` + `R`). O jogo recomeça com o teu código.
-3. Se algo correr mal, aparece uma barra **vermelha** por baixo do jogo com a mensagem e a linha onde está o problema. Para ver o que o teu código escreve com `console.log`, abre a **Consola**, a tab por baixo do código.
+3. Se algo correr mal, aparece uma caixa **vermelha** por baixo do jogo, com a mensagem, e a linha do problema fica marcada no teu código. Para ver o que o teu código escreve com `console.log`, abre a **Consola**, a tab por baixo do código.
 4. Podes mudar as tabs **Jogo**, **Documentação** e **Ecrã** de sítio: arrasta uma para o painel do editor, para baixo do código, ou para a barra de cima, que a abre numa janela à parte (para a trazeres de volta, fecha essa janela). Se tirares todas do painel direito, ficas com um só painel. Também podes escolher o sítio com o botão direito do rato em cima da tab.
 5. O código fica guardado neste browser. No menu **Ficheiro** (o botão azul), carrega em **Guardar** para o guardares também no teu computador: no Chrome e no Edge, escolhes uma pasta uma vez e, a partir daí, o editor também guarda sozinho lá de 10 em 10 minutos. Na próxima sessão podes estar noutro computador: no fim de cada sessão, põe o teu `game.js` no **Google Drive** ou no **Classroom**, e na sessão seguinte descarrega-o e abre-o no editor com **Ficheiro → Abrir**.
 

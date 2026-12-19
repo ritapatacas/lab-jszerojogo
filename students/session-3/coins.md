@@ -131,7 +131,7 @@ Muda o `5` e vê quantas aparecem.
 
 </div>
 
-E que tal **moedas raras**, que dão mais pontos? Vê a ideia no extra [Uma moeda especial](../session-1/extras.md#uma-moeda-especial).
+E que tal **moedas raras**, que dão mais pontos? Está no extra [Uma moeda especial](extras/special-coin.md).
 
 <details class="stuck">
 <summary>Não funciona?</summary>
