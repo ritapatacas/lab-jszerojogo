@@ -1,6 +1,23 @@
 # Draw
 
-Cria tudo o que vês no jogo. O que crias fica no jogo até lhe fazeres `remove()`. O que crias **primeiro** fica desenhado **por trás**.
+<div class="pair" data-default data-title="Draw">
+
+Cria tudo o que vês no jogo: quadrados, círculos, triângulos, imagens e texto.
+
+<div class="note">
+
+Dás os detalhes entre `{ }`, as **opções**. Depois podes mudá-los, com um ponto:
+
+```js
+coin = Draw.circle({ radius: 10, color: "yellow" });
+coin.color = "orange";
+```
+
+O que crias fica no jogo até lhe fazeres `remove()`. O que crias **primeiro** fica desenhado **por trás**.
+
+</div>
+
+</div>
 
 **Nesta página:**
 
@@ -84,7 +101,7 @@ let floor = Draw.rectangle({ x: 0, y: 460, width: 800, height: 40, color: "#4444
 
 <div class="step">
 
-Cria um círculo. Tamanho: `radius` (por omissão 16).
+Cria um círculo. Tamanho: `radius`, o raio (por omissão 16).
 
 ```js
 coin = Draw.circle({ radius: 10, color: "yellow" });
@@ -95,6 +112,8 @@ coin = Draw.circle({ radius: 10, color: "yellow" });
 Opções próprias:
 
 - `radius`: o raio, do centro à borda. O círculo tem o dobro de largura
+
+No círculo, o `size` só funciona depois de o criares: `coin.size = 20;`. Ao criar, usa `radius`
 
 `x` e `y` são o canto da caixa à volta do círculo, não o centro.
 
@@ -202,6 +221,8 @@ Para mudar as palavras depois, usa `label.text = "..."`.
 <div class="step">
 
 Todas são opcionais, e servem para todas as funções de `Draw`. Vão entre `{ }`, separadas por vírgulas.
+
+Quase todas são também propriedades do objeto: `{ color: "red" }` é o mesmo que `enemy.color = "red";` depois de o criares. As exceções são o `position` (depois de criar, usa `getNewPosition()` ou `setPosition(x, y)`) e o `radius` (usa `size`, a largura).
 
 - `x`, `y`: Posição: pixels desde a borda esquerda (`x`) e desde a borda de cima (`y`) do ecrã até ao canto de cima à esquerda do objeto (por omissão, o meio do ecrã)
 - `position`: Em vez de `x` e `y`: `"random"` (num sítio qualquer) ou `"center"` (no meio). Com aspas

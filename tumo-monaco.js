@@ -1,33 +1,55 @@
-/*  Monaco (the editor used by VS Code), set up for tumo-jslab.
-    Used by the editor (editor/index.html) and by the editable code blocks in the students' pages.
+/*  Monaco (the editor used by VS Code), set up for jszerojogo.
+    Used by the editor (index.html) and by the editable code blocks in the students' pages.
 
       TumoMonaco.load(function (monaco) { ... })           loads Monaco from the CDN, then calls the function
-      TumoMonaco.setup(monaco, { root: ..., allCode: ... }) colours, theme "tumo", autocomplete from tumo-jslab.d.ts
+      TumoMonaco.setup(monaco, { root: ..., allCode: ... }) colours, theme "tumo", autocomplete from jszerojogo.d.ts
 
-    root:    the site's address (where tumo-jslab.d.ts is)
+    root:    the site's address (where jszerojogo.d.ts is)
     allCode: optional, a function (model) -> the code to look in for "player = Draw..." (default: that model's code).
              The students' pages pass the code of every block, so "player." works in a block that didn't create it.
 */
 (function () {
-  var MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+  // Where Monaco comes from: jsDelivr; if it fails, unpkg; if that fails too, our copy in site/vendor/monaco/.
+  var here = document.currentScript ? document.currentScript.src : location.href;
+  var SOURCES = [
+    "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min",
+    "https://unpkg.com/monaco-editor@0.52.2/min",
+    new URL("vendor/monaco/min", here).href
+  ];
 
+  // Several callers (the students' pages have many code blocks) share one load.
+  var waiting = null;
   function load(done, fail) {
     if (window.monaco) { done(window.monaco); return; }
-    window.MonacoEnvironment = {
-      // The editor's helper scripts come from another domain, so they are loaded through a small proxy.
-      getWorkerUrl: function () {
-        var code = "self.MonacoEnvironment={baseUrl:'" + MONACO + "/'};importScripts('" + MONACO + "/vs/base/worker/workerMain.js');";
-        return "data:text/javascript;charset=utf-8," + encodeURIComponent(code);
-      }
-    };
-    var loader = document.createElement("script");
-    loader.src = MONACO + "/vs/loader.js";
-    loader.onload = function () {
-      require.config({ paths: { vs: MONACO + "/vs" } });
-      require(["vs/editor/editor.main"], function () { done(window.monaco); });
-    };
-    loader.onerror = function () { if (fail) fail(); };
-    document.head.appendChild(loader);
+    if (waiting) { waiting.push([done, fail]); return; }
+    waiting = [[done, fail]];
+    function finish(ok) {
+      var list = waiting;
+      waiting = null;
+      list.forEach(function (w) { if (ok) w[0](window.monaco); else if (w[1]) w[1](); });
+    }
+    done = function () { finish(true); };
+    fail = function () { finish(false); };
+    function tryFrom(i) {
+      if (i >= SOURCES.length) { if (fail) fail(); return; }
+      var MONACO = SOURCES[i];
+      window.MonacoEnvironment = {
+        // The editor's helper scripts may come from another domain, so they are loaded through a small proxy.
+        getWorkerUrl: function () {
+          var code = "self.MonacoEnvironment={baseUrl:'" + MONACO + "/'};importScripts('" + MONACO + "/vs/base/worker/workerMain.js');";
+          return "data:text/javascript;charset=utf-8," + encodeURIComponent(code);
+        }
+      };
+      var loader = document.createElement("script");
+      loader.src = MONACO + "/vs/loader.js";
+      loader.onload = function () {
+        require.config({ paths: { vs: MONACO + "/vs" } });
+        require(["vs/editor/editor.main"], function () { done(window.monaco); }, function () { if (fail) fail(); });
+      };
+      loader.onerror = function () { loader.remove(); tryFrom(i + 1); };
+      document.head.appendChild(loader);
+    }
+    tryFrom(0);
   }
 
   // ---- Colours: turns "red" / "#3b82f6" inside quotes into a swatch with a colour picker ----
@@ -114,14 +136,14 @@
       }
     });
 
-    // Autocomplete and hints for Game, Draw, Keyboard and the loose functions, from tumo-jslab.d.ts.
+    // Autocomplete and hints for Game, Draw, Keyboard and the loose functions, from jszerojogo.d.ts.
     var js = monaco.languages.typescript.javascriptDefaults;
     js.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true });
     js.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
-    fetch(options.root + "tumo-jslab.d.ts")
+    fetch(options.root + "jszerojogo.d.ts")
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (text) { js.addExtraLib(text, "file:///tumo-jslab.d.ts"); addObjectCompletions(text); })
-      .catch(function () { console.warn("Sem autocompletar: não foi possível ler o tumo-jslab.d.ts."); });
+      .then(function (text) { js.addExtraLib(text, "file:///jszerojogo.d.ts"); addObjectCompletions(text); })
+      .catch(function () { console.warn("Sem autocompletar: não foi possível ler o jszerojogo.d.ts."); });
 
     // "player." shows the properties and functions of a drawn object.
     // The game's variables start as "let player;" and get their object later (in start()),

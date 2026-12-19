@@ -1,4 +1,9 @@
 {
-  "openSessions": 2,
-  "stream": "https://vdo.ninja/?view=USsHLKA"
+  "openSessions": 3,
+  "stream": "https://vdo.ninja/?view=USsHLKA",
+  "publish": {
+    "clientId": "",
+    "app": "",
+    "api": ""
+  }
 }

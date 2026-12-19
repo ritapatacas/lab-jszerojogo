@@ -1,6 +1,6 @@
-# Mover o player com as setas
+# Mover o player
 
-<div class="pair" data-default data-title="Mover o player com as setas">
+<div class="pair" data-default data-title="Mover o player">
 
 Queremos mexer o player com as setas do teclado. O jogo não sabe o que é "mexer": temos de lhe ensinar, com uma função que muda o `x` e o `y` do player, e depois ligar cada seta a essa função.
 
@@ -125,6 +125,37 @@ Todas as teclas: [Keyboard](../reference/keyboard.md#nomes-das-teclas).
 
 </div>
 
+##### Experimenta
+
+<div class="tryRow">
+
+<div class="pixelHand" aria-hidden="true"></div>
+
+<div class="live side" data-engine data-before="let speed = 4; let player; let start = function () { player = Draw.square({ position: &quot;center&quot;, color: &quot;blue&quot; }); player.move = function (xSpeed, ySpeed) { player.x = player.x + xSpeed; player.y = player.y + ySpeed; }; };">
+
+```js
+Keyboard.onHold({
+  left: function () {
+    player.move(-speed, 0);
+  },
+  right: function () {
+    player.move(speed, 0);
+  }
+});
+```
+
+</div>
+
+</div>
+
+<div class="tryText">
+
+Carrega em ▶, clica no jogo e usa as setas da esquerda e da direita.\
+Junta as teclas `up` e `down`. Não te esqueças da **vírgula** entre uma tecla e a outra.\
+Quando funcionar, faz o mesmo no teu `game.js`.
+
+</div>
+
 <details class="stuck">
 <summary>Não funciona?</summary>
 
@@ -138,8 +169,8 @@ Todas as teclas: [Keyboard](../reference/keyboard.md#nomes-das-teclas).
 
 <div class="next">
 
-[← Sessão 1](session.md)
+[← Criar uma moeda](create-coin.md)
 
-[Moedas →](coins.md)
+[Apanhar moedas →](coins.md)
 
 </div>

@@ -14,17 +14,32 @@ O que o jogo sabe fazer (`Game`, `Draw`, `Keyboard`...) está na [Documentação
 
 </div>
 
-## Instruções
+##### Palavras
 
-##### Hello World!
+<div class="step">
 
-A primeira coisa que se faz numa linguagem nova: pôr o computador a dizer olá. Carrega em **▶** e vê a mensagem na **consola**, à direita. Depois muda o texto entre aspas e corre outra vez.
-
-<div class="mini">
+No código há palavras e símbolos com um significado especial.
 
 ```js
-console.log("Hello World!");
+let greeting = "Hello World!";
+let alive = true; // this is a comment
 ```
+
+*Usamos `let` para guardar um valor e dar-lhe um nome; os comentários, para escrever notas para nós: o texto que estiver depois das barras vai ser ignorado.*
+
+<div class="note">
+
+- `let`: cria uma variável
+- `function`: cria uma função
+- `if`, `else`: se, senão
+- `true`, `false`: verdadeiro, falso
+- `//`: um comentário, uma nota que não corre
+
+Não as podes usar como nomes. Escreve-as sempre em minúsculas.
+
+Mais no [Glossário](glossary.md).
+
+</div>
 
 </div>
 
@@ -35,8 +50,10 @@ console.log("Hello World!");
 Uma ordem para o computador. Acaba com `;`.
 
 ```js
-console.log("Olá!");
+console.log(greeting);
 ```
+
+*Esta instrução serve para imprimir o `greeting`.*
 
 <div class="note">
 
@@ -53,77 +70,48 @@ console.log("pontos:", player.score);
 
 </div>
 
-##### Blocos `{ }`
+##### Blocos de código
 
 <div class="step" id="blocos">
 
 Várias instruções juntas, entre `{` e `}`.
 
 ```js
-let catchCoin = function () {
-  if (player.isTouching(coin)) {
-    coin.getNewPosition();
-  }
-};
+if (alive) {
+  console.log(greeting);
+}
 ```
 
 <div class="note">
 
-Cada `{` tem a sua `}`. A `}` fecha o último bloco que ficou aberto: primeiro o do `if`, depois o da função.
+Cada `{` tem a sua `}`. A `}` fecha o último bloco que ficou aberto.
 
 O código lá dentro anda 2 espaços para a direita: vês logo onde cada bloco começa e acaba.
 
 **Faltou uma `}`?** O editor pinta de amarelo a `{` que ficou aberta.
 
-| Teclado | `{` | `}` |
-| --- | --- | --- |
-| Windows (português) | `AltGr` + `7` | `AltGr` + `0` |
-| Mac (português) | `⌥ Option` + `⇧ Shift` + `8` | `⌥ Option` + `⇧ Shift` + `9` |
-| Inglês (EUA) | `⇧ Shift` + `[` | `⇧ Shift` + `]` |
+| `{` | `}` |
+| --- | --- |
+| `AltGr + 7` ou `⌥ + ⇧ + 8` | `AltGr + 0` ou `⌥ + ⇧ + 9` |
 
 </div>
 
 </div>
 
-##### Palavras da linguagem
+##### Experimenta:
 
-<div class="step">
+Carrega em ▶ para correres o código. O que o `console.log` escreve aparece na consola, por baixo.
 
-Palavras com um significado especial.
+<div class="mini below">
 
 ```js
-let speed = 4;
+let greeting = "Hello World!";
 let alive = true;
+
+if (alive) {
+  console.log(greeting);
+}
 ```
-
-<div class="note">
-
-- `let`: cria uma variável
-- `function`: cria uma função
-- `if`, `else`: se, senão
-- `true`, `false`: verdadeiro, falso
-
-Não as podes usar como nomes. Escreve-as sempre em minúsculas.
-
-</div>
-
-</div>
-
-##### Comentários
-
-<div class="step">
-
-Notas para quem lê. Não correm.
-
-```js
-let speed = 4;   // pixels per step
-```
-
-<div class="note">
-
-Tudo o que está depois de `//`, até ao fim da linha, é ignorado.
-
-</div>
 
 </div>
 

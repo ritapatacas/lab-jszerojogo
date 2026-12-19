@@ -1,11 +1,14 @@
 # Sessão 1 — Comandar
 
-![Sessão 1: o que o jogo vai ter e o que vais aprender](../../img/guides/sessions-1.png)
+<div class="embed view" style="--cx: 551.5; --cy: 186.5; --w: 522;">
+<iframe title="Sessão 1 — Comandar: o que o jogo vai ter e o que vais aprender" loading="lazy" src="https://miro.com/app/live-embed/uXjVEDZyo7E=/?focusWidget=3458764693557651445&embedMode=view_only_without_ui&embedId=452467324053" scrolling="no" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+</div>
 
 <div class="goals" data-title="Objetivos da sessão">
 
 No fim desta sessão vais ter um jogo em que:
 
+- [ ] **crias uma moeda**
 - [ ] **moves o player** com as setas
 - [ ] **apanhas moedas**
 - [ ] **ganhas pontos**
@@ -140,14 +143,14 @@ Game.onUpdate(run);      // runs run() 60 times per second
 - [`startGame(start)`](../reference/game.md#startgamestart): corre o `start()` e liga o jogo
 - [`onUpdate(run)`](../reference/game.md#onupdatefunção): corre o `run()` 60 vezes por segundo
 
-**A tua primeira missão:** as funções das setas estão vazias. Põe o quadrado a mexer! Clica no jogo para ele ouvir as setas.
+**As tuas primeiras missões:** [cria uma moeda](create-coin.md) e depois [põe o quadrado a mexer](arrows.md), porque as funções das setas estão vazias. Clica no jogo para ele ouvir as setas.
 
 </details>
 
 <details>
 <summary>Estás perdido?</summary>
 
-Abre o [editor](../../editor/index.html), muda o código e carrega em **▶ Correr** (ou `Ctrl` + `R`).
+Abre o [editor](../../index.html), muda o código e carrega em **▶ Correr** (ou `Ctrl` + `R`).
 
 Se algo correr mal, aparece uma barra **vermelha** com a mensagem e a linha.
 
@@ -155,88 +158,10 @@ Em cada página, passa o rato por cima de um passo: a explicação aparece ao la
 
 </details>
 
-<details id="o-codigo-do-fim-da-sessao">
-<summary>O código do fim da sessão</summary>
-
-Não acabaste a sessão 1, ou o teu jogo não funciona? Podes começar a sessão 2 com este código: copia-o todo para o teu `game.js`.
-
-```js
-/*  =========================================================================
-    ------------------------- JS: DO ZERO AO JOGO! --------------------------
-    =========================================================================  */
-
-Game.createGame();
-
-
-
-
-/*  ------------------------  DECLARE VARIABLES  ------------------------  */
-
-let speed = 4;
-let player;
-let coin;
-
-
-
-
-/*  ------------------------  START FUNCTION  ------------------------  */
-let start = function () {
-  player = Draw.square({ position: "center", color: "blue" });
-  player.move = function (xSpeed, ySpeed) {
-    player.x = player.x + xSpeed;
-    player.y = player.y + ySpeed;
-  };
-
-  coin = Draw.circle({ radius: 10, color: "yellow" });
-};
-/*  -------------------------------------------------------------------  */
-
-
-
-
-/*  ------------------------  YOUR FUNCTIONS  ------------------------  */
-let catchCoin = function () {
-  if (player.isTouching(coin)) {
-    player.addScore(1);
-    coin.getNewPosition();
-  }
-};
-/*  -------------------------------------------------------------------  */
-
-
-
-
-/*  ------------------------  RUN FUNCTION  ------------------------  */
-let run = function () {
-  catchCoin();
-};
-/*  -------------------------------------------------------------------  */
-
-
-
-
-/*  -------------------------  CALL FUNCTIONS  --------------------------  */
-Keyboard.onHold({                                 
-  up: function () { player.move(0, -speed); },
-  down: function () { player.move(0, speed); },
-  left: function () { player.move(-speed, 0); },
-  right: function () { player.move(speed, 0); }
-});
-
-
-
-
-/*  ------------------------- DONT CHANGE THIS ------------------------  */
-Game.startGame(start);
-Game.onUpdate(run);
-```
-
-</details>
-
 <div class="next">
 
 [← if](../javascript/if.md)
 
-[Mover o player com as setas →](arrows.md)
+[Criar uma moeda →](create-coin.md)
 
 </div>

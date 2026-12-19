@@ -1,6 +1,26 @@
 # Game
 
-O jogo em si. Cria-o primeiro, cria as tuas coisas, diz o que acontece e começa.
+<div class="pair" data-default data-title="Game">
+
+O jogo em si: cria o ecrã, começa, acaba e recomeça o jogo, e corre as regras 60 vezes por segundo.
+
+<div class="note">
+
+Três linhas fazem o jogo funcionar, e já vêm no teu `game.js`:
+
+```js
+Game.createGame();
+Game.startGame(start);
+Game.onUpdate(run);
+```
+
+- `createGame()` cria o ecrã
+- `start`: a tua função que **cria** as coisas do jogo. Corre uma vez
+- `run`: a tua função que **chama** as regras do jogo. Corre 60 vezes por segundo
+
+</div>
+
+</div>
 
 **Nesta página:**
 
@@ -45,14 +65,14 @@ Escreve `Game.` e o nome da variável: `Game.width`.
 <div class="note">
 
 ```js
-if (ship.x > Game.width - ship.width) {
-  ship.x = Game.width - ship.width;
+if (player.x > Game.width - player.width) {
+  player.x = Game.width - player.width;
 }
 ```
 
 A largura do ecrã, em pixels. A borda da **direita** do ecrã é `Game.width`; a da esquerda é `0`.
 
-O exemplo impede o barco de sair pela direita: o lado esquerdo dele nunca passa de `Game.width - ship.width`.
+O exemplo impede o player de sair pela direita: o lado esquerdo dele nunca passa de `Game.width - player.width`.
 
 Para escolher o tamanho do ecrã, usa as opções do [`createGame`](#creategameopções).
 
@@ -67,14 +87,34 @@ Para escolher o tamanho do ecrã, usa as opções do [`createGame`](#creategameo
 <div class="note">
 
 ```js
-if (ship.y > Game.height - ship.height) {
-  ship.y = Game.height - ship.height;
+if (player.y > Game.height - player.height) {
+  player.y = Game.height - player.height;
 }
 ```
 
 A altura do ecrã, em pixels. A borda de **baixo** do ecrã é `Game.height`; a de cima é `0`.
 
-O exemplo impede o barco de sair por baixo.
+O exemplo impede o player de sair por baixo.
+
+</div>
+
+</div>
+
+<div class="step topic" data-title="isGameOver">
+
+- `isGameOver`: `true` depois do [`gameOver()`](#gameovermensagem), até o jogo recomeçar
+
+<div class="note">
+
+```js
+enter: function () {
+  if (Game.isGameOver) {
+    Game.restart();
+  }
+}
+```
+
+Assim o Enter só recomeça depois do game over: a meio do jogo, não faz nada. É um valor: escreve-se sem `( )`.
 
 </div>
 
@@ -120,7 +160,7 @@ Game.createGame({
 
 <div class="step">
 
-Corre a tua função `start` e começa o jogo (atualizações, teclas, velocidades e esperas). Também serve para recomeçar, depois de `clear()`.
+Corre a tua função `start` e começa o jogo (atualizações, teclas, velocidades e esperas). Sem esta linha, nada acontece.
 
 ```js
 Game.startGame(start);
@@ -133,11 +173,10 @@ Game.startGame(start);
 Vai no fim do ficheiro, depois de declarares o `start`. Para recomeçar:
 
 ```js
-let restart = function () {
-  Game.clear();
-  Game.startGame(start);
-};
+Game.restart();
 ```
+
+O [`restart()`](#restart) apaga tudo e corre outra vez o teu `start`.
 
 </div>
 
@@ -155,16 +194,9 @@ Game.stopGame();
 
 <div class="note">
 
-Tudo pára: o `run()`, as teclas, as velocidades e as esperas. Usa-a num final, com uma mensagem:
+Tudo pára: o `run()`, as velocidades e as esperas.
 
-```js
-if (ship.isTouching(iceberg)) {
-  Game.stopGame();
-  showMessage("GAME OVER\nCarrega em Enter");
-}
-```
-
-Para jogar outra vez, usa [`restart()`](#restart).
+Para acabar o jogo com uma mensagem, usa o [`gameOver()`](#gameovermensagem). Para jogar outra vez, o [`restart()`](#restart).
 
 </div>
 
@@ -266,12 +298,10 @@ Por exemplo, com dois finais possíveis na mesma atualização: um só `if (Game
 ```js
 if (Game.isRunning()) {
   if (player1.score >= 10) {
-    Game.stopGame();
-    showMessage("AZUL GANHA!\nCarrega em Enter");
+    Game.gameOver("AZUL GANHA!");
   }
   if (player2.score >= 10) {
-    Game.stopGame();
-    showMessage("BRANCO GANHA!\nCarrega em Enter");
+    Game.gameOver("BRANCO GANHA!");
   }
 }
 ```
@@ -314,8 +344,8 @@ let run = function () {
 `true` se `a` e `b` estão a menos de `distância` pixels um do outro, de centro a centro (por omissão 80).
 
 ```js
-if (Game.isObjectNear(iceberg, ship, 100)) {
-  iceberg.setColor("red");
+if (Game.isObjectNear(enemy, player, 100)) {
+  enemy.setColor("red");
 }
 ```
 
@@ -326,11 +356,11 @@ Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
 - `a`, `b`: os dois objetos
 - `distância`: em pixels, de centro a centro. Se não deres nenhuma, é 80
 
-Mudar uma estrela de sítio enquanto estiver perto do barco:
+Mudar uma moeda de sítio enquanto estiver perto do player:
 
 ```js
-while (Game.isObjectNear(star, ship, 80)) {
-  star.getNewPosition();
+while (Game.isObjectNear(coin, player, 80)) {
+  coin.getNewPosition();
 }
 ```
 
@@ -342,21 +372,21 @@ while (Game.isObjectNear(star, ship, 80)) {
 
 <div class="step">
 
-Uma lista com todos os objetos do jogo. Com um nome, só os que têm esse `name`: `Game.getObjects("star")`.
+Uma lista com todos os objetos do jogo. Com um nome, só os que têm esse `name`: `Game.getObjects("coin")`.
 
 ```js
-let stars = Game.getObjects("star");
+let coins = Game.getObjects("coin");
 ```
 
 <div class="note">
 
 - `nome`: o `name` que deste ao criar as coisas, com aspas. Sem nome, dá todos os objetos
 
-A lista tem um tamanho, `stars.length`. Quando já não há estrelas:
+A lista tem um tamanho, `coins.length`. Quando já não há moedas:
 
 ```js
-if (Game.getObjects("star").length === 0) {
-  showMessage("YOU WIN!");
+if (Game.getObjects("coin").length === 0) {
+  Game.gameOver("GANHASTE!");
 }
 ```
 
@@ -465,8 +495,7 @@ Ganhar ao chegar a 10 pontos:
 
 ```js
 if (Game.score.get() >= 10) {
-  Game.stopGame();
-  showMessage("YOU WIN!\nCarrega em Enter");
+  Game.gameOver("GANHASTE!");
 }
 ```
 
@@ -520,8 +549,7 @@ Perder quando as vidas acabam:
 
 ```js
 if (Game.lives.get() === 0) {
-  Game.stopGame();
-  showMessage("GAME OVER\nCarrega em Enter");
+  Game.gameOver("GAME OVER");
 }
 ```
 

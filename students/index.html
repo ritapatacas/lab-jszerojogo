@@ -4,16 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JS:documentação</title>
+  <!-- Inside the editor: the "embedded" look from the very start, so the documents list doesn't show and then slide away -->
+  <script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
   <link rel="icon" type="image/svg+xml" href="../img/icons/favicon.svg">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/silkscreen/400.css">
+  <!-- Each library from a CDN; if it fails, from another CDN (unpkg); if that fails too, from our copy in site/vendor/. -->
+  <script>function cssFallback(l) { var next = (l.getAttribute("data-fallback") || "").split(" ").filter(Boolean); if (!next.length) return; l.setAttribute("data-fallback", next.slice(1).join(" ")); l.href = next[0]; }</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/silkscreen@5.3.1/400.css" data-fallback="https://unpkg.com/@fontsource/silkscreen@5.3.1/400.css ../vendor/silkscreen/400.css" onerror="cssFallback(this)">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&display=swap">
   <style>
     /* Same colours as the color object in the game files. */
-    :root { --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000; --panel: #141414; --page: #1f1f1f; }
+    :root { --railWidth: 60px; --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000; --panel: #141414; --page: #1f1f1f; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--page); color: #e6e6e6; font: 14px/1.6 "IBM Plex Mono", system-ui, sans-serif; font-weight: 300; }
     nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid #333; }
@@ -62,10 +66,72 @@
     html.embedded #layout { display: block; }
     html.embedded #side { display: none; position: fixed; top: var(--navHeight, 41px); left: 0; right: auto; z-index: 50; width: min(320px, 90vw); height: calc(100vh - var(--navHeight, 41px)); border-right: 1px solid #333; border-left: 0; box-shadow: 8px 0 24px #000a; }
     html.embedded #side.open { display: block; }
+    /* With room (the docs tab is wide): a narrow bar of icons on the left (search, start, JS, the sessions, the docs);
+       on hover, the whole documents list slides in over the page. There is no ☰. */
+    #rail { display: none; }
+    #docBar { display: none; }
+    html.embedded { --navBar: #141414; }   /* the navigation of the docs tab (the bar of icons and the list it opens): the grey of the editor's top bar */
+    @media (min-width: 680px) {
+      html.embedded #layout { display: flex; }
+      html.embedded main { order: 1; }
+      html.embedded #hint { order: 2; }   /* the notes panel on the right of the page */
+      html.embedded #menuButton { display: none; }
+      /* No top bar: the bar of icons goes to the top, and the pages of the section are a line of text at the top of the page */
+      html.embedded nav { display: none; }
+      /* A bar fixed at the bottom: the name of the open document, and ← → to the one before and after (the page's own buttons) */
+      html.embedded #docBar { display: grid; grid-template-columns: 1fr auto 1fr; position: fixed; left: var(--railWidth); right: 0; bottom: 0; z-index: 55; align-items: center; column-gap: 20px; height: 56px; padding: 0 64px; background: var(--panel); border-top: 1px solid #333; }   /* back | name | forward: the name always in the middle */
+      html.embedded #docBar .name { grid-column: 2; min-width: 0; max-width: 40vw; margin-bottom: 6px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--white); font: 400 1.35rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+      html.embedded #docBar a { max-width: 100%; justify-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 12px; margin-bottom: 6px; border: 6px solid transparent; border-radius: 0; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd60a' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1z'/%3E%3C/svg%3E") 3 / 6px stretch; color: var(--white); font: 14px ui-monospace, Menlo, Consolas, monospace; text-decoration: none; }
+      /* A pixel-art border (7x7 pixels, each 2px, yellow like the docs tab): stepped corners. Forward: the same, filled. */
+      html.embedded #docBar a.forward { border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd60a' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1z'/%3E%3C/svg%3E") 3 fill / 6px stretch; color: var(--dark); }
+      html.embedded #docBar a:hover { filter: brightness(1.1); }
+      html.embedded #docBar .spacer { width: 1px; }
+      html.embedded #docBar > :last-child { grid-column: 3; justify-self: end; }
+      html.embedded main .next { display: none; }   /* the bar has them */
+      html.embedded main { padding: 80px 80px 120px 96px; }
+      html.embedded #layout.has-hint main { padding-left: 24px; padding-right: 24px; }   /* the notes panel is open: less room at the sides */
+      html.embedded #hint { padding-bottom: 80px; }
+      html.embedded #rail { order: 0; position: sticky; z-index: 61; top: var(--navHeight, 41px); flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--railWidth); height: calc(100vh - var(--navHeight, 41px)); padding: 18px 0 10px 8px; background: var(--navBar); border-right: 1px solid #333; }
+      html.embedded #rail a, html.embedded #rail button { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: none; color: #bbb; text-decoration: none; cursor: pointer; font: 400 1.45rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+      html.embedded #rail a, html.embedded #rail button { opacity: 1; }   /* not the faded look of the links of the top bar */
+      html.embedded #rail a:hover, html.embedded #rail button:hover { color: var(--white); }   /* no background: only the icon changes colour */
+      html.embedded #rail a.current { color: var(--yellow); }
+      /* Open list: the bar and the list are one panel, no line between them (it comes back as the list closes). */
+      html.embedded.navReady #rail { transition: border-color 0s 0.4s; }
+      html.embedded #rail:has(a:hover, button:hover), html.embedded #rail:has(+ #side:hover), html.embedded #rail:has(+ #side:focus-within) { border-right-color: var(--navBar); transition-delay: 0s; }
+      html.embedded #rail .maskIcon { display: block; width: 20px; height: 20px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+      html.embedded #rail button .maskIcon { width: 16px; height: 16px; }   /* the magnifying glass, a little smaller */
+      html.embedded #rail a.dot { height: 14px; }   /* a page of the open section */
+      html.embedded #rail a.dot::before { content: "•"; }   /* in VT323, like the rest of the bar */
+      html.embedded #rail a.dot.current { font-size: 1.9rem; }
+      html.embedded #side { display: block; position: fixed; top: var(--navHeight, 41px); left: var(--railWidth); right: auto; z-index: 60; width: 270px; height: calc(100vh - var(--navHeight, 41px)); padding: 8px 6px 40px 12px; background: var(--navBar); border-left: 0; border-right: 1px solid #333; box-shadow: 8px 0 24px #000a; transform: translateX(calc(-100% - var(--railWidth))); visibility: hidden; }
+      /* Slides only on hover, not while the page loads. It waits a moment before closing: time to go from the button to the list. */
+      html.embedded.navReady #side { transition: transform 0.18s ease 0.25s, visibility 0.18s 0.25s; }
+      /* Opens only over one of the buttons, not over the empty part of the bar. */
+      html.embedded #rail:has(a:hover, button:hover) + #side, html.embedded #side:hover, html.embedded #side:focus-within { transform: none; visibility: visible; transition-delay: 0s; }
+      html.embedded #side a { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 1.35rem; line-height: 1.1; }
+      html.embedded #side a.sub { font-size: 1.2rem; }
+      /* Like the icons of the bar: no background, only the colour of the text (yellow: the open page; lighter on hover). */
+      html.embedded #side a { color: #bbb; opacity: 1; background: none; }
+      html.embedded #side a.sub2 { opacity: 0.75; }
+      html.embedded #side a:hover { color: var(--white); background: none; }
+      html.embedded #side a.current { color: var(--yellow); background: none; }
+      /* Each title of the list on the same line as its icon in the bar (alignRail does the rest). */
+      html.embedded #side { padding-top: 18px; }
+      html.embedded #side > a:not(.sub):not(.sub2) { display: flex; align-items: center; min-height: 38px; margin-top: 4px; padding-top: 0; padding-bottom: 0; }
+      html.embedded #side .search { height: 38px; margin-top: 4px; margin-bottom: 0; border: 2px solid #444; border-radius: 0; font: 400 1.3rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }   /* square and pixelated, like the bar */
+      html.embedded #side a.sub2 { font-size: 1.05rem; }
+    }
+    /* The docs tab on a laptop screen: less room at the sides, so the lines of code fit */
+    @media (min-width: 680px) and (max-width: 1000px) {
+      html.embedded main { padding-left: 40px; padding-right: 32px; }
+      html.embedded #docBar { padding: 0 24px; }
+    }
     h1, h2, h3, h4 { line-height: 1.25; color: var(--white); scroll-margin-top: 72px; }   /* a link to a title stops below the top bar */
     h1 { color: var(--yellow); font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 2.8rem; margin-top: 0; }
     h2, h3, h4 { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; }
     h1, h2, h3, h4 { text-transform: uppercase; }
+    h3.tool { text-transform: none; }   /* the tools' names as they are written: Game, Draw, Keyboard, objetos */
     h2 { font-size: 2.4rem; margin-top: 2.2em; padding-bottom: 6px; border-bottom: 1px solid #333; }
     h3 { font-size: 1.5rem; margin-top: 1.6em; }
     h4 { font-size: 1.25rem; margin-top: 1.4em; }
@@ -88,6 +154,10 @@
     /* More room between sections: after each step (not the short topic lists) and above the titles */
     #page .step:not(.topic), #page > .pair { margin-bottom: 2.4em; }
     #page h3 { margin-top: 2.4em; }
+    /* The pages of extras: smaller titles, and what each extra says further in, under its title */
+    #page.extras h2 { font-size: 1.8rem; }
+    #page.extras h3 { font-size: 1.25rem; }
+    #page.extras > :not(h1):not(h2):not(h3):not(h4):not(.pair):not(.next) { margin-left: 2.5em; }
     #page h5 { margin-top: 2.4em; }
     .pair > .note { margin-top: 12px; }   /* narrow screens: the note goes under the code */
     .note { padding: 10px 14px; border-left: 4px solid var(--yellow); background: #262626; }
@@ -131,14 +201,25 @@
       #layout.has-hint .pair .note, #layout.has-hint .step .note { display: none; }
       #layout.has-hint .pair pre { cursor: help; }
     }
+    html.embedded main { font-size: 13px; }   /* inside the editor: the documents' text a little smaller */
     html.embedded #hint { top: var(--navHeight, 41px); height: calc(100vh - var(--navHeight, 41px)); }   /* below the editor's tabs bar */
+    /* Inside the editor: a narrower panel, with smaller letters. */
+    html.embedded #hint { width: var(--hintWidth, 280px); padding: 20px 16px; font-size: 0.78rem; line-height: 1.55; }
+    html.embedded #hint h4 { font-size: 1.25rem; }
+    html.embedded #hint h4.words { font-size: 1.05rem; }
+    html.embedded #hint .note, html.embedded #hint .term, html.embedded #hint .panel { font-size: 0.78rem; }
+    html.embedded #hint p, html.embedded #hint .note p { margin: 0 0 1em; }   /* more room between paragraphs */
+    html.embedded #hint ul { padding-left: 14px; list-style: "- "; }        /* bullets: a dash, close to the left */
+    html.embedded #hint ul li { margin: 3px 0; }
+    html.embedded #hint ol { padding-left: 20px; }
+    html.embedded #hint pre code { font-size: 0.78rem; }
     /* Inside the editor (embedded): the menu is hidden, so the notes panel fits beside the page from 860px, a little narrower. */
     @media (min-width: 1100px) {
       html.embedded #layout.has-hint { display: flex; }
     }
     @media (min-width: 860px) and (max-width: 1099px) {
       html.embedded #layout.has-hint { display: flex; }
-      html.embedded #layout.has-hint #hint { display: block; width: 300px; }
+      html.embedded #layout.has-hint #hint { display: block; width: var(--hintWidth, 240px); }
       html.embedded #layout.has-hint .pair { display: block; }
       html.embedded #layout.has-hint .glossary, html.embedded #layout.has-hint main .panel { display: none; }
       html.embedded #layout.has-hint .pair .note, html.embedded #layout.has-hint .step .note { display: none; }
@@ -155,7 +236,19 @@
     .live .run-row { display: flex; margin-top: 6px; border: 1px solid #333; border-left: 4px solid var(--sec); border-radius: 8px; overflow: hidden; background: var(--panel); }
     .live .run-row .console { flex: 1; min-width: 0; }
     .live .run-row iframe { flex: none; width: 280px; height: 180px; border: 0; border-left: 1px solid #333; background: #000; }
+    /* <div class="live side">: the game beside the code, no console. */
+    .live .side-row { display: flex; gap: 6px; align-items: stretch; }
+    .live .side-row .side-code { flex: 1; min-width: 0; position: relative; }
+    .live .side-row iframe { flex: none; width: 29%; max-width: 280px; height: auto; min-height: 140px; align-self: stretch; border: 1px solid #333; border-radius: 8px; background: #000; }
+    /* <div class="live side gameOnly">: only the game, its code hidden; ▶ in the game's bottom corner (the hearts are in the top one). */
+    .live.gameOnly .side-row { position: relative; width: 360px; max-width: 100%; }
+    .live.gameOnly .side-code { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .live.gameOnly .side-code > :not(.play) { display: none; }
+    .live.gameOnly .play { pointer-events: auto; top: auto; bottom: 6px; }
+    .live.gameOnly .side-row iframe { width: 100%; max-width: none; height: 220px; }
     @media (max-width: 600px) {
+      .live .side-row { flex-direction: column; }
+      .live .side-row iframe { width: 100%; max-width: none; height: 180px; }
       .live .run-row { flex-direction: column; }
       .live .run-row iframe { width: 100%; border-left: 0; border-top: 1px solid #333; }
     }
@@ -171,7 +264,11 @@
     }
     /* ▶ in the top-right corner of a code block (.live or .mini) */
     .live, .mini .mini-code { position: relative; }
-    .play { position: absolute; top: 8px; right: 8px; z-index: 3; width: 34px; height: 30px; border: 0; border-radius: 6px; background: var(--red); color: var(--white); font-size: 0.9rem; cursor: pointer; box-shadow: 0 1px 4px #0008; }
+    /* <div class="mini below">: the console under the code, not beside it */
+    .mini.below { flex-direction: column; }
+    .mini.below .console { border-left: 0; border-top: 1px solid #333; }
+    .play { position: absolute; top: 8px; right: 8px; z-index: 3; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; background: var(--red); color: var(--white); cursor: pointer;
+      clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }   /* pixel corners, like the editor's run button */
     .play:hover { filter: brightness(1.15); }
     /* A console: a bar ("Consola" + ▶) and the messages. */
     .console { display: flex; flex-direction: column; }
@@ -190,8 +287,10 @@
     .log.error .text { color: #ff8a8a; }
     /* A friendly hint under an error (from tumo-errors.js) */
     .log .hint { display: block; margin-top: 4px; color: #ffd60a; font-family: system-ui, sans-serif; }
-    .log .hint .todo { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 4px; background: #f87171; color: #fff; font-weight: 700; }
-    .log .hint .todo code { background: #0002; color: #fff; }
+    .log .hint .do { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; }
+    .log .hint .do svg { flex: none; margin: 2px 0 0 !important; }
+    .log .hint .todo { padding: 1px 6px; border-radius: 4px; background: #991b1b; color: #fff; font-weight: 700; }
+    .log .hint .todo code { background: #0006; color: #fff; }
     .log .hint code { padding: 0 4px; border-radius: 4px; background: #000; color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; }
     /* Buttons at the end: <div class="next"> [← back](link) [next →](link) </div> (back on the left; class "right" for a single button on the right) */
     .next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 2em 0; }
@@ -205,6 +304,7 @@
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
     code { background: #2c2c2c; padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, Consolas, monospace; color: #ffcb6b; }
+    a code { color: var(--blue); }   /* code inside a link: in the link's colour, so it reads as clickable */
     pre { background: var(--panel); border: 1px solid #333; border-radius: 8px; padding: 14px 16px; overflow: auto; line-height: 1.5; }
     pre code { background: none; padding: 0; color: #e8e8ff; font-size: 0.8rem; }
     /* ```js {3}: line 3 is new; the other lines (the code they already have) are a little darker */
@@ -239,7 +339,11 @@
     .f { color: #82aaff; }
     .p { color: #ffcb6b; }
     .v { color: #f07178; }
-    .loading { display: flex; align-items: center; justify-content: center; min-height: 60vh; font-size: 2rem; }
+    /* Brackets: each pair the same colour, by how deep it is. */
+    .b0 { color: #ffd60a; }
+    .b1 { color: #da70d6; }
+    .b2 { color: #179fff; }
+    .loading { display: flex; align-items: center; justify-content: center; min-height: 60vh; font-size: 2rem; font-family: ui-monospace, Menlo, Consolas, monospace; }
     .index ul { line-height: 2; }
     /* Side panel: line between the students' pages and the WL's pages. */
     #side .sep { border-top: 1px solid #444; margin: 16px 6px 8px 0; }
@@ -255,40 +359,138 @@
     #side .results mark { background: var(--yellow); color: #000; border-radius: 2px; }
     #side .results .none { padding: 4px 10px; opacity: 0.7; font-size: 0.9rem; }
     #side .group { display: block; padding: 2px 10px 6px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; }
-    /* <div class="goals">: the session's objectives, behind a button next to the title (it bounces until opened), in a modal */
-    .goals { display: none; }
+    /* <div class="goals">: the session's objectives, in a box on the page, with a trophy before the title */
+    .goals { margin: 1.4em 0; padding: 18px 22px; border: 2px solid #333; background: var(--panel); }
+    #page .goals h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--yellow); }
+    .goals h4::before { content: ""; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: url(../img/icons/trophy.svg) center / contain no-repeat; mask: url(../img/icons/trophy.svg) center / contain no-repeat; }
+    .goals > :last-child { margin-bottom: 0; }
+    .goals li:has(> input) { position: relative; padding-left: 31px; }   /* a long line goes on under its text, not under the box */
+    .goals li > input { position: absolute; left: 0; top: 0.25em; }
+    /* .goalsBtn: a button next to a title (it bounces until opened) that shows a note in a box (titleModal) */
     h1:has(.goalsBtn), h2:has(.goalsBtn), h3:has(.goalsBtn), h4:has(.goalsBtn), h5:has(.goalsBtn) { display: flex; align-items: center; gap: 8px; }
     .goalsBtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; vertical-align: -3px; }
     .goalsBtn:hover .icon { filter: brightness(1.25); transform: scale(1.15); }
-    .goalsBtn .icon { display: block; width: 16px; height: 16px; background: var(--yellow); -webkit-mask: url(../img/icons/target.png) center / contain no-repeat; mask: url(../img/icons/target.png) center / contain no-repeat; }
+    .goalsBtn .icon { display: block; width: 16px; height: 16px; background: var(--yellow); -webkit-mask: url(../img/icons/trophy.svg) center / contain no-repeat; mask: url(../img/icons/trophy.svg) center / contain no-repeat; }
     h1 .goalsBtn { width: 26px; height: 26px; }
     h1 .goalsBtn .icon { width: 22px; height: 22px; }
     p > .goalsBtn:first-child { margin-right: 6px; }
-    .goalsBtn .icon.bulb { -webkit-mask-image: url(../img/icons/bulb.png); mask-image: url(../img/icons/bulb.png); }
+    .goalsBtn .icon.bulb { -webkit-mask-image: url(../img/icons/bulb.svg); mask-image: url(../img/icons/bulb.svg); }
     /* a small, slow hop until it is opened */
     .goalsBtn.new .icon { animation: goalsBounce 2.4s ease-in-out infinite; }
     @keyframes goalsBounce { 0%, 30%, 100% { transform: translateY(0); } 15% { transform: translateY(-2px); } }
     @media (prefers-reduced-motion: reduce) { .goalsBtn.new .icon { animation: none; } }
     /* the box that opens under an icon (on hover, or a click) */
+    /* The editor's run buttons, inside the text: ▶ (red, .runOnce) and the lightning (yellow, .runLive), as in the editor's top bar. */
+    .runIcon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; vertical-align: -6px; color: var(--white); background: var(--red);
+      clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+    .runIcon.runLive { background: var(--yellow); color: #000; }
+    .runIcon.bare { width: auto; height: auto; margin: 0 2px; vertical-align: -2px; background: none; color: var(--white); clip-path: none; }   /* only the icon, white */
+    /* <div class="tryRow"> + <div class="pixelHand"></div> + a block: the hand on the left, the block on its right. */
+    h5:has(+ .tryRow) { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 1.7rem; font-weight: 700; color: var(--yellow); text-transform: uppercase; margin-bottom: 0.3em; }   /* the title of a "try it" block: EXPERIMENTA, yellow, in the page title's pixel font (it looks small: a bigger size) */
+    .tryRow { display: flex; gap: 20px; align-items: flex-start; margin: 0 0 1em; }   /* the block starts 24px in: -24 + 28 (the hand) + 20 */
+    .tryRow > .live { flex: 1; min-width: 0; margin: 0; --sec: var(--red); }   /* a red edge, like its ▶ */
+    .tryText { margin-left: 24px; }   /* <div class="tryText">: the text under it, lined up with its block */
+    /* A pixel hand, pointing up: open, it waves; then it closes, a finger at a time, into a pointing hand,
+       and clicks once; then it opens again. The picture has 4 frames side by side (open, two between, pointing):
+       handFrames jumps from one to the next, handMove waves (around the wrist) and clicks.
+       <div class="pixelHand"></div> */
+    .pixelHand { flex: none; display: block; width: 28px; height: 40px; margin: 0 0 0 -24px;   /* into the left margin, as far as the page lets it be seen */
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 20' width='112' height='40' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M34 0h1v1h-1zM35 0h1v1h-1zM36 0h1v1h-1zM48 0h1v1h-1zM49 0h1v1h-1zM50 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM20 1h1v1h-1zM21 1h1v1h-1zM22 1h1v1h-1zM34 1h1v1h-1zM36 1h1v1h-1zM48 1h1v1h-1zM50 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM34 2h1v1h-1zM36 2h1v1h-1zM48 2h1v1h-1zM50 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM34 3h1v1h-1zM36 3h1v1h-1zM48 3h1v1h-1zM50 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM34 4h1v1h-1zM36 4h1v1h-1zM48 4h1v1h-1zM50 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM29 5h1v1h-1zM30 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM33 5h1v1h-1zM34 5h1v1h-1zM36 5h1v1h-1zM48 5h1v1h-1zM50 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM42 6h1v1h-1zM43 6h1v1h-1zM44 6h1v1h-1zM45 6h1v1h-1zM46 6h1v1h-1zM47 6h1v1h-1zM48 6h1v1h-1zM50 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM42 7h1v1h-1zM44 7h1v1h-1zM46 7h1v1h-1zM48 7h1v1h-1zM50 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM39 8h1v1h-1zM40 8h1v1h-1zM42 8h1v1h-1zM44 8h1v1h-1zM46 8h1v1h-1zM48 8h1v1h-1zM50 8h1v1h-1zM53 8h1v1h-1zM54 8h1v1h-1zM0 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM36 9h1v1h-1zM38 9h1v1h-1zM41 9h1v1h-1zM42 9h1v1h-1zM50 9h1v1h-1zM52 9h1v1h-1zM55 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM37 10h1v1h-1zM40 10h1v1h-1zM42 10h1v1h-1zM51 10h1v1h-1zM54 10h1v1h-1zM0 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM39 11h1v1h-1zM42 11h1v1h-1zM53 11h1v1h-1zM0 12h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM24 12h1v1h-1zM28 12h1v1h-1zM38 12h1v1h-1zM42 12h1v1h-1zM52 12h1v1h-1zM0 13h1v1h-1zM9 13h1v1h-1zM14 13h1v1h-1zM23 13h1v1h-1zM28 13h1v1h-1zM37 13h1v1h-1zM42 13h1v1h-1zM51 13h1v1h-1zM1 14h1v1h-1zM8 14h1v1h-1zM15 14h1v1h-1zM22 14h1v1h-1zM29 14h1v1h-1zM36 14h1v1h-1zM43 14h1v1h-1zM50 14h1v1h-1zM1 15h1v1h-1zM8 15h1v1h-1zM15 15h1v1h-1zM22 15h1v1h-1zM29 15h1v1h-1zM36 15h1v1h-1zM43 15h1v1h-1zM50 15h1v1h-1zM2 16h1v1h-1zM7 16h1v1h-1zM16 16h1v1h-1zM21 16h1v1h-1zM30 16h1v1h-1zM35 16h1v1h-1zM44 16h1v1h-1zM49 16h1v1h-1zM2 17h1v1h-1zM7 17h1v1h-1zM16 17h1v1h-1zM21 17h1v1h-1zM30 17h1v1h-1zM35 17h1v1h-1zM44 17h1v1h-1zM49 17h1v1h-1zM2 18h1v1h-1zM7 18h1v1h-1zM16 18h1v1h-1zM21 18h1v1h-1zM30 18h1v1h-1zM35 18h1v1h-1zM44 18h1v1h-1zM49 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM32 19h1v1h-1zM33 19h1v1h-1zM34 19h1v1h-1zM35 19h1v1h-1zM44 19h1v1h-1zM45 19h1v1h-1zM46 19h1v1h-1zM47 19h1v1h-1zM48 19h1v1h-1zM49 19h1v1h-1z'/%3E%3Cpath fill='%23fff' d='M35 1h1v1h-1zM49 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM21 2h1v1h-1zM35 2h1v1h-1zM49 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM21 3h1v1h-1zM35 3h1v1h-1zM49 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM21 4h1v1h-1zM35 4h1v1h-1zM49 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM35 5h1v1h-1zM49 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM19 6h1v1h-1zM21 6h1v1h-1zM29 6h1v1h-1zM31 6h1v1h-1zM33 6h1v1h-1zM35 6h1v1h-1zM49 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM29 7h1v1h-1zM31 7h1v1h-1zM33 7h1v1h-1zM35 7h1v1h-1zM43 7h1v1h-1zM45 7h1v1h-1zM47 7h1v1h-1zM49 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM33 8h1v1h-1zM35 8h1v1h-1zM43 8h1v1h-1zM45 8h1v1h-1zM47 8h1v1h-1zM49 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM31 9h1v1h-1zM32 9h1v1h-1zM33 9h1v1h-1zM34 9h1v1h-1zM35 9h1v1h-1zM39 9h1v1h-1zM40 9h1v1h-1zM43 9h1v1h-1zM44 9h1v1h-1zM45 9h1v1h-1zM46 9h1v1h-1zM47 9h1v1h-1zM48 9h1v1h-1zM49 9h1v1h-1zM53 9h1v1h-1zM54 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM38 10h1v1h-1zM39 10h1v1h-1zM43 10h1v1h-1zM44 10h1v1h-1zM45 10h1v1h-1zM46 10h1v1h-1zM47 10h1v1h-1zM48 10h1v1h-1zM49 10h1v1h-1zM50 10h1v1h-1zM52 10h1v1h-1zM53 10h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM29 11h1v1h-1zM30 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM33 11h1v1h-1zM34 11h1v1h-1zM35 11h1v1h-1zM36 11h1v1h-1zM37 11h1v1h-1zM38 11h1v1h-1zM43 11h1v1h-1zM44 11h1v1h-1zM45 11h1v1h-1zM46 11h1v1h-1zM47 11h1v1h-1zM48 11h1v1h-1zM49 11h1v1h-1zM50 11h1v1h-1zM51 11h1v1h-1zM52 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM29 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM35 12h1v1h-1zM36 12h1v1h-1zM37 12h1v1h-1zM43 12h1v1h-1zM44 12h1v1h-1zM45 12h1v1h-1zM46 12h1v1h-1zM47 12h1v1h-1zM48 12h1v1h-1zM49 12h1v1h-1zM50 12h1v1h-1zM51 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM29 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM36 13h1v1h-1zM43 13h1v1h-1zM44 13h1v1h-1zM45 13h1v1h-1zM46 13h1v1h-1zM47 13h1v1h-1zM48 13h1v1h-1zM49 13h1v1h-1zM50 13h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM32 14h1v1h-1zM33 14h1v1h-1zM34 14h1v1h-1zM35 14h1v1h-1zM44 14h1v1h-1zM45 14h1v1h-1zM46 14h1v1h-1zM47 14h1v1h-1zM48 14h1v1h-1zM49 14h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM30 15h1v1h-1zM31 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM44 15h1v1h-1zM45 15h1v1h-1zM46 15h1v1h-1zM47 15h1v1h-1zM48 15h1v1h-1zM49 15h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM31 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM34 16h1v1h-1zM45 16h1v1h-1zM46 16h1v1h-1zM47 16h1v1h-1zM48 16h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM33 17h1v1h-1zM34 17h1v1h-1zM45 17h1v1h-1zM46 17h1v1h-1zM47 17h1v1h-1zM48 17h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM33 18h1v1h-1zM34 18h1v1h-1zM45 18h1v1h-1zM46 18h1v1h-1zM47 18h1v1h-1zM48 18h1v1h-1z'/%3E%3C/svg%3E") 0 0 / 112px 40px no-repeat;
+      filter: drop-shadow(2px 2px 0 #000); transform: rotate(20deg); transform-origin: 50% 100%; animation: handFrames 5s step-end infinite, handMove 5s ease-in-out infinite; }
+    @keyframes handFrames {   /* 5 s: waves 1.2 s, closes, points for about 3 s (one click), opens */
+      0% { background-position: 0 0; }
+      24.8% { background-position: -28px 0; }
+      27.2% { background-position: -56px 0; }
+      29.6% { background-position: -84px 0; }
+      88% { background-position: -56px 0; }
+      90.4% { background-position: -28px 0; }
+      92.8%, 100% { background-position: 0 0; }
+    }
+    @keyframes handMove {   /* always a little turned to the right (20deg) */
+      0%, 24%, 40%, 52.8%, 100% { transform: rotate(20deg); }
+      4.8%, 14.4% { transform: rotate(34deg); }
+      9.6%, 19.2% { transform: rotate(10deg); }
+      46.4% { transform: rotate(20deg) translateY(-4px) scale(0.9); }   /* one slow click, where it points */
+    }
+    @media (prefers-reduced-motion: reduce) { .pixelHand { animation: none; } }
+    .pixelHeart { margin-right: 6px; vertical-align: -1px; color: var(--red); }   /* the pixel heart before a note's title */
+    .pixelHeart + strong { font-weight: 800; -webkit-text-stroke: 0.5px currentColor; }   /* its title: bolder than bold (a thin outline, as monospace fonts often stop at bold) */
+    .runIcon.help { width: auto; height: auto; margin-right: 4px; vertical-align: -2px; background: none; color: inherit; clip-path: none; }   /* the "?" of the editor's top bar, only the symbol */
+    /* ‹ › on the edge of the notes panel (inside the editor): closes it or opens it again. */
+    #hintToggle, #hintResize { display: none; }
+    @media (min-width: 860px) {
+      html.embedded #hintToggle:not([hidden]) { display: inline-flex; position: fixed; top: calc(var(--navHeight, 41px) + 6px); z-index: 45; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 14px; border: 0; border-radius: 0; background: var(--panel); color: #bbb; cursor: pointer;
+        clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, 100% 0, 100% 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
+      html.embedded #hintResize:not([hidden]) { display: block; position: fixed; top: var(--navHeight, 41px); bottom: 0; z-index: 44; width: 6px; cursor: col-resize; touch-action: none; }
+      html.embedded #hintResize:hover, html.embedded #hintResize.dragging { background: var(--yellow); }
+      html.embedded #hintToggle:hover { color: var(--yellow); filter: none; }   /* always the panel's colour (#hint); the icons go yellow */
+      html.embedded #hintToggle { transition: background 0.3s, color 0.3s; }
+      /* A section with a note under the mouse, the panel closed (nudgeHintToggle): the bulb goes yellow; slowly, the button grows a little to the left, the icons with it
+         (it stays on the edge: it grows, it doesn't move) and the bulb glows, like a lamp */
+      html.embedded #hintToggle.wants { animation: wantsOpen 5s ease-in-out infinite; }
+      html.embedded #hintToggle.wants .icon.bulb { background: var(--yellow); animation: wantsGlow 5s ease-in-out infinite; }   /* only the bulb goes yellow: the arrow keeps its colour */
+      /* One breath for both, in step: the button opens out as the bulb lights up, then both rest; soft (sine) in and out */
+      @keyframes wantsOpen { 0%, 70%, 100% { padding-right: 12px; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); } 35% { padding-right: 18px; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); } }
+      @keyframes wantsGlow { 0%, 70%, 100% { filter: brightness(0.55) drop-shadow(0 0 0 transparent); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); } 35% { filter: brightness(1) drop-shadow(0 0 3px var(--yellow)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); } }   /* from a darker yellow up to the course's yellow, never lighter */
+      html.embedded #hintToggle .icon { display: block; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(../img/icons/bulb.svg) center / contain no-repeat; mask: url(../img/icons/bulb.svg) center / contain no-repeat; }
+    }
     .popBox { display: none; position: fixed; z-index: 70; width: min(420px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; padding: 12px 16px; border: 1px solid #444; border-radius: 10px; background: var(--panel); color: var(--white); box-shadow: 0 10px 30px #000c; font-size: 0.9rem; }
     .popBox.open { display: block; }
+    /* Inside the editor: the box sits at the bottom of the panel, all its width (above the bottom bar, right of the icons). */
+    .popBox.dock { left: 0; right: 0; bottom: 0; width: auto; max-height: 40vh; padding: 14px 24px; border: 0; border-top: 4px solid var(--yellow); border-radius: 0; box-shadow: 0 -10px 30px #000c; font-size: 0.82rem; background: rgba(20, 20, 20, 0.72); backdrop-filter: blur(3px); }
+    .popBox.dock h3 { font-size: 1.05rem; }
+    @media (min-width: 680px) { html.embedded .popBox.dock { left: var(--railWidth); bottom: 57px; } }
     .popBox h3 { margin: 0 0 0.5em; font-size: 1.2rem; color: var(--yellow); }
     .popBox .note { border-left: 0; padding: 0; background: none; }
     .popBox p:first-child, .popBox .note > p:first-child { margin-top: 0; }
-    /* <div class="carousel"> with <img>s inside: one image at a time, with ‹ › and dots (setupCarousels) */
+    /* <div class="embed"><iframe ...></iframe></div>: an embedded page (a Miro board...), the width of the text */
+    /* The iframe is from another site (Miro), so its bottom bar (.underFooter) can't be removed: the iframe is made taller than the box and that bar is cut off. */
+    .embed { --cropBottom: 48px; margin: 1.4em 0; aspect-ratio: 768 / 496; overflow: hidden; border: 2px solid #333; background: #141414; }
+    .embed iframe { display: block; width: 100%; height: calc(100% + var(--cropBottom)); border: 0; }
+    .embed.session { --cropBottom: 72px; aspect-ratio: 915 / 296; }   /* the boards of the sessions: the shape of their frame in Miro */
+    /* <div class="embed view" style="--cx; --cy; --w">: a big Miro frame shown zoomed on one part of it. --cx, --cy: the part's centre and --w: its width, in px of the frame's embed at 1200 x 800 (a 1200 x 735 board above Miro's 65px bar). The iframe keeps those proportions at any size, so the part lands in the same place. */
+    .embed.view { container-type: inline-size; aspect-ratio: 16 / 9; }
+    .carousel.stack .track > .embed.view { transition-duration: 0.5s; }   /* the fade before the move to the new view (FADE) */
+    .embed.view { position: relative; }
+    .embed.view .pan { position: absolute; inset: 0; cursor: grab; touch-action: none; }   /* over the iframe: dragging and pinching walk around the frame (walk) */
+    .embed.view .pan:active { cursor: grabbing; }   /* the fade lasts as long as the glide between the views (GLIDE) */
+    .embed.view iframe { position: relative; width: calc(100cqw * 1200 / var(--w)); height: calc(100cqw * 735 / var(--w) + 65px); left: calc(50cqw - 100cqw * var(--cx) / var(--w)); top: calc(28.125cqw - 100cqw * var(--cy) / var(--w)); transform-origin: calc(100cqw * var(--cx) / var(--w)) calc(100cqw * var(--cy) / var(--w)); }
+    .embed.zoom iframe { position: relative; left: -11%; top: -10%; width: 122%; height: calc(122% + var(--cropBottom)); }   /* a little closer: a bigger board, its edges cut (Miro draws it sharp; a CSS scale would blur it) */
+    /* <div class="carousel"> with <img>s (or <div class="embed">s) inside: one at a time, with ‹ › and dots (setupCarousels) */
     .carousel { position: relative; margin: 1.4em 0; }
+    /* Pixelated scrollbars: square, no rounded ends, the thumb set in from the track by 2px. */
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-track { background: #141414; }
+    ::-webkit-scrollbar-thumb { background: #4a4a4a; border: 2px solid #141414; border-radius: 0; }
+    ::-webkit-scrollbar-thumb:hover { background: #6a6a6a; }
+    ::-webkit-scrollbar-corner { background: #141414; }
+    @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #4a4a4a #141414; } }
     .carousel .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
     .carousel .track::-webkit-scrollbar { display: none; }
     .carousel .track img { flex: 0 0 100%; width: 100%; height: auto; scroll-snap-align: center; }
-    .carousel .arrow { width: 32px; height: 32px; border: 1px solid #444; border-radius: 50%; background: rgba(20, 20, 20, 0.85); color: var(--yellow); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    .carousel .track > .embed { flex: 0 0 100%; margin: 0; box-sizing: border-box; scroll-snap-align: center; }
+    /* <div class="carousel stack">: the slides one on top of the other, in the same place; ‹ › swap them with a fade, nothing moves */
+    .carousel.stack .track { display: grid; overflow: hidden; }
+    .carousel.stack .track > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.4s, visibility 0.4s; }
+    .carousel.stack .track > .on { visibility: visible; opacity: 1; z-index: 1; }
+    .carousel.stack .track > .leaving { visibility: visible; opacity: 1; transition: none; }   /* the slide just left, under the new one until it is in */
+    .carousel .arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 0; background: var(--yellow); color: #000; cursor: pointer;
+      clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }   /* pixel corners */
+    .carousel .arrow:hover:not(:disabled) { filter: brightness(1.1); }
     .carousel .arrow:disabled { opacity: 0.25; cursor: default; }
     .carousel .controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; }
     .carousel .dots { display: flex; gap: 8px; }
-    .carousel .dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: #555; cursor: pointer; }
+    .carousel .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 0; background: #555; cursor: pointer; }   /* square pixels */
     .carousel .dots button.on { background: var(--yellow); }
     /* Toggles in the WL's pages: <details><summary>...</summary> ... </details> */
-    details { margin: 10px 0; border: 1px solid #333; border-radius: 6px; background: #1a1a1a; }
+    details { margin: 10px 0; border: 1px solid #333; border-radius: 0; background: #1a1a1a; }
     details > summary { cursor: pointer; padding: 6px 12px; color: var(--yellow); }
+    /* the open/close arrow: a small pixel triangle (pointing right when closed, down when open) */
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::before { content: ""; display: inline-block; width: 6px; height: 10px; margin-right: 10px; vertical-align: 0; background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 5' width='6' height='10' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v5h-1zM1 1h1v3h-1zM2 2h1v1h-1z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 5' width='6' height='10' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v5h-1zM1 1h1v3h-1zM2 2h1v1h-1z'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform 0.15s; }
+    details[open] > summary::before { transform: rotate(90deg); }
     details[open] > summary { border-bottom: 1px solid #333; }
     details > :not(summary) { margin-left: 14px; margin-right: 14px; }
     /* "Não funciona?" at the end of a topic: closed until clicked */
@@ -300,6 +502,7 @@
     details.extra > .step { margin: 1.4em 14px 1.4em 1em; }
     /* <div class="substeps">: the steps inside the one above (the parts of a function) */
     .substeps { margin-left: 2em; }
+    .substeps h5 { font-size: 0.95rem; }   /* their titles a little smaller than a step's */
     details.stuck > summary { padding: 10px 14px; font-weight: 600; }
     details.stuck table { margin: 12px 14px 14px; width: calc(100% - 28px); box-sizing: border-box; }
     /* Diagrams written as ```mermaid blocks */
@@ -315,8 +518,13 @@
     <aside id="hint"></aside>
   </div>
 
+  <!-- marked and mermaid: jsDelivr, else unpkg, else our copy (site/vendor/) -->
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>window.marked || document.write('<script src="https://unpkg.com/marked@15.0.12/lib/marked.umd.js"><\/script>');</script>
+  <script>window.marked || document.write('<script src="../vendor/marked/marked.umd.js"><\/script>');</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
+  <script>window.mermaid || document.write('<script src="https://unpkg.com/mermaid@11.17.2/dist/mermaid.min.js"><\/script>');</script>
+  <script>window.mermaid || document.write('<script src="../vendor/mermaid/mermaid.min.js"><\/script>');</script>
   <script src="../tumo-monaco.js"></script>
   <script src="../tumo-errors.js"></script>
   <script>
@@ -339,17 +547,26 @@
     // The topics are the ones in the session's "Hoje" panel, in the same order.
     var SESSION_PAGES = [["session.md", "Sessão"], ["extras.md", "Extras"]];
     var TOPICS = {
-      1: [["arrows.md", "Mover o player com as setas"], ["coins.md", "Moedas"], ["points.md", "Pontos"]],
+      1: [["create-coin.md", "Criar uma moeda"], ["arrows.md", "Mover o player"], ["coins.md", "Apanhar moedas"], ["points.md", "Pontos"]],
       2: [["walls.md", "Limites do ecrã"], ["bounce.md", "Inimigo"], ["game-over.md", "Game over"]],
-      3: [["coins.md", "Várias moedas"], ["lives.md", "Vidas"], ["picture.md", "Uma imagem para o player"]]
+      3: [["coins.md", "Várias moedas"], ["lives.md", "Vidas"], ["picture.md", "Uma imagem para o player"], ["tidy.md", "Arruma o teu jogo"], ["publish.md", "Publicar o jogo"]]
     };
     // The language itself (blocks, variables, functions, if...): apart from the library's documentation.
-    // Its page (javascript.md, with the Instruções) and one page per topic, all in students/javascript/.
+    // Its page (javascript.md: words, instructions, blocks, comments) and one page per topic, all in students/javascript/.
     // The start page's sections (its ## titles), listed under it in the menu.
     var HOME_TOPICS = [];
+    // Inside the editor: its shortcuts (Ctrl+S save, Ctrl+O open, Ctrl+R run, Ctrl+J console, Ctrl+Y versions, Ctrl+T tutorial)
+    // also work while the documentation has the keyboard: the editor gets them in a message, as from the game.
+    if (window.self !== window.top) document.addEventListener("keydown", function (e) {
+      var k = (e.key || "").toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && "sorjyt".indexOf(k) !== -1 && k.length === 1) {
+        e.preventDefault();
+        parent.postMessage({ tumoKey: k }, "*");
+      }
+    }, true);
     var JAVASCRIPT = ["students/javascript/javascript.md", "JavaScript"];
-    var JS_TOPICS = [["javascript.md#instruções", "Instruções"], ["variables.md", "Variáveis"], ["objects.md", "Objetos"],
-                     ["functions.md", "Funções"], ["if.md", "if"], ["extras.md", "Extras"]];
+    var JS_TOPICS = [["javascript.md", "JavaScript"], ["variables.md", "Variáveis"], ["objects.md", "Objetos"],
+                     ["functions.md", "Funções"], ["if.md", "if"], ["extras.md", "Extras"], ["glossary.md", "Glossário"]];
     function isJavaScript(path) { return /^students\/javascript\//.test(path || ""); }
     var REFERENCE = [
       ["students/reference/documentation.md", "Documentação"],
@@ -365,7 +582,7 @@
     // - On the public site: docs.showmelove() in the DevTools console (this browser only; docs.hide() turns it off).
     // - In the WL's own copy (the private repository, with docs/ next to students/): always on,
     //   and the WL's pages in docs/ are listed too. The public site has no docs/, so they never show there.
-    var WL_KEY = "tumo-jslab-docs-wl";
+    var WL_KEY = "jszerojogo-docs-wl";
     var PLAN = [
       ["docs/plan.md", "Índice do WL"],
       ["docs/session-1.md", "Plano da sessão 1"],
@@ -422,6 +639,7 @@
     menuButton.onclick = function (e) { e.stopPropagation(); side.classList.toggle("open"); };
     if (window.self !== window.top) {
       document.documentElement.classList.add("embedded");
+      setTimeout(function () { document.documentElement.classList.add("navReady"); }, 400);
       // The menu closes after choosing a link, or with a click outside it.
       document.addEventListener("click", function (e) {
         if (!side.classList.contains("open")) return;
@@ -429,7 +647,7 @@
       });
     }
     nav.appendChild(menuButton);
-    var editorLink = link("../editor/index.html", "", "editor");
+    var editorLink = link("../index.html", "", "editor");
     editorLink.setAttribute("aria-label", "Editor");
     editorLink.title = "Editor";
     editorLink.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 5" width="22" height="10" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z"/></svg><span class="label">Editor</span>';
@@ -470,7 +688,7 @@
       }
       if (wl || openSessions > 0) {
         pages.push(JAVASCRIPT[0]);
-        JS_TOPICS.forEach(function (t) { if (t[0].indexOf("#") < 0) pages.push("students/javascript/" + t[0]); });
+        JS_TOPICS.forEach(function (t) { if (t[0] !== "javascript.md") pages.push("students/javascript/" + t[0]); });
         REFERENCE.forEach(function (r) { pages.push(r[0]); });
       }
       if (hasPlans) PLAN.forEach(function (pl) { pages.push(pl[0]); });
@@ -496,7 +714,7 @@
               if (h) {
                 if (h[1].length === 1) { pageTitle = plainText(h[2]); return; }
                 sections.push(current);
-                current = { title: plainText(h[2]), anchor: slug(h[2]), lines: [] };
+                current = { title: plainText(h[2]), anchor: slug(h[2].replace(/<[^>]+>/g, "")), lines: [] };
               } else if (!/<!--\s*include:/.test(line)) {
                 current.lines.push(line);
               }
@@ -581,7 +799,9 @@
     function buildSide() {
       side.textContent = "";
       side.classList.remove("searching");
-      side.appendChild(searchBox());
+      // Inside the editor the search goes last (as in the bar of icons); on the site, first.
+      var searchLast = window.self !== window.top;
+      if (!searchLast) side.appendChild(searchBox());
       // A link to a document; for the open one, its sections follow (the guide adds its own, below).
       function add(a) {
         side.appendChild(a);
@@ -600,6 +820,7 @@
       if (showRef) {
         add(link("?doc=" + JAVASCRIPT[0], JAVASCRIPT[1], doc === JAVASCRIPT[0] ? "current" : ""));
         if (isJavaScript(doc)) JS_TOPICS.forEach(function (t) {
+          if (t[0] === "javascript.md") return;   // the page above is already this one
           var path = "students/javascript/" + t[0];
           side.appendChild(link("?doc=" + path, t[1], "sub" + (doc === path ? " current" : "")));
         });
@@ -607,7 +828,7 @@
       for (var n = 1; n <= openSessions; n++) {
         var first = "students/session-" + n + "/session.md";
         // The open session shows its topics (each one a page).
-        side.appendChild(link("?doc=" + first, "Sessão " + n, doc === first ? "current" : ""));
+        side.appendChild(link("?doc=" + first, sessionName(n), doc === first ? "current" : ""));
         if (sessionOf(doc) === n) (TOPICS[n] || []).forEach(function (t) {
           var path = "students/session-" + n + "/" + t[0];
           side.appendChild(link("?doc=" + path, t[1], "sub" + (doc === path ? " current" : "")));
@@ -620,7 +841,10 @@
           add(link("?doc=" + r[0], r[1], (i ? "sub" : "") + (doc === r[0] ? " current" : "")));
         });
       }
+      if (searchLast) side.appendChild(searchBox());
+      buildRail(showRef);
       buildTabs();
+      alignRail();
       if (hasPlans) {
         var sep = document.createElement("div");
         sep.className = "sep";
@@ -637,8 +861,93 @@
       }
     }
 
+    // Inside the editor, with room: a bar of icons on the left, next to the documents list (it opens on hover).
+    var RAIL_ICONS = {
+      search: '<span class="maskIcon" style="-webkit-mask-image: url(../img/icons/find.png); mask-image: url(../img/icons/find.png)"></span>',
+      home: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="22" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg>',   // the joystick of the logo
+      book: '<span class="maskIcon" style="-webkit-mask-image: url(../img/icons/book.png); mask-image: url(../img/icons/book.png)"></span>'
+    };
+    function buildRail(showRef) {
+      if (window.self === window.top) return;
+      var rail = document.getElementById("rail");
+      if (!rail) {
+        rail = document.createElement("nav");
+        rail.id = "rail";
+        rail.setAttribute("aria-label", "Documentos");
+        side.parentNode.insertBefore(rail, side);   // just before the list: hovering one of its buttons opens it (#rail:has(a:hover) + #side)
+      }
+      rail.textContent = "";
+      var bare = (doc || "").split("#")[0];
+      function item(href, html, title, current) {
+        var a = document.createElement("a");
+        a.href = href;
+        a.innerHTML = html;
+        a.title = title;
+        a.setAttribute("aria-label", title);
+        if (current) a.className = "current";
+        rail.appendChild(a);
+      }
+      item("?doc=students/game.md", RAIL_ICONS.home, "JS: do Zero ao Jogo", bare === "students/game.md");
+      if (showRef) item("?doc=" + JAVASCRIPT[0], "JS", JAVASCRIPT[1], isJavaScript(bare));
+      for (var n = 1; n <= openSessions; n++)
+        item("?doc=students/session-" + n + "/session.md", "S" + n, sessionName(n), sessionOf(bare) === n);
+      if (showRef) item("?doc=" + REFERENCE[0][0], RAIL_ICONS.book, REFERENCE[0][1], /^students\/reference\//.test(bare));
+      // the search last (its box is also last in the list, on the same line), the same space as the others
+      var find = document.createElement("button");
+      find.innerHTML = RAIL_ICONS.search;
+      find.title = "Procurar";
+      find.setAttribute("aria-label", "Procurar");
+      find.onclick = function () { var input = side.querySelector("input.search"); if (input) input.focus(); };
+      rail.appendChild(find);
+    }
+
+    // The list next to the bar: each title on the same line as its icon. Under the icon of the open section,
+    // a dot for each of its pages, on the same line as the page (a small button: it opens that page).
+    function alignRail() {
+      var rail = document.getElementById("rail");
+      if (!rail) return;
+      rail.querySelectorAll("a.dot").forEach(function (d) { d.remove(); });
+      rail.querySelectorAll("a, button").forEach(function (icon) { icon.style.marginTop = ""; });
+      side.querySelectorAll(":scope > a, :scope > .search").forEach(function (a) { a.style.marginTop = ""; });
+      if (!rail.offsetHeight) return;   // no bar (narrow panel)
+      var pairs = [];
+      rail.querySelectorAll("a, button").forEach(function (icon) {
+        var row = icon.tagName === "BUTTON" ? side.querySelector(".search")
+          : side.querySelector(':scope > a[href="' + icon.getAttribute("href") + '"]');
+        if (!row) return;
+        pairs.push([icon, row]);
+        // its pages: the a.sub that follow it, up to the next title
+        var after = icon;
+        for (var el = row.nextElementSibling; el && !(el.tagName === "A" && !el.classList.contains("sub")) && !el.classList.contains("sep"); el = el.nextElementSibling) {
+          if (el.tagName !== "A") continue;
+          var dot = document.createElement("a");
+          dot.className = "dot" + (el.classList.contains("current") ? " current" : "");
+          dot.href = el.getAttribute("href");
+          dot.title = el.textContent;
+          dot.setAttribute("aria-label", el.textContent);
+          after.after(dot);
+          after = dot;
+          pairs.push([dot, el]);
+        }
+      });
+      var top = function (el, box) { return el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop; };
+      pairs.forEach(function (pair) {
+        var icon = pair[0], row = pair[1];
+        var diff = (top(row, side) + row.offsetHeight / 2) - (top(icon, rail) + icon.offsetHeight / 2);
+        var el = diff > 0 ? icon : row;   // the higher one moves down
+        if (Math.abs(diff) > 0.5) el.style.marginTop = (parseFloat(getComputedStyle(el).marginTop) + Math.abs(diff)) + "px";
+      });
+    }
+    window.addEventListener("resize", alignRail);
+    // The VT323 font changes the height of the lines: align again once it has loaded.
+    if (document.fonts) {
+      document.fonts.ready.then(alignRail);
+      document.fonts.addEventListener("loadingdone", alignRail);
+    }
+
     // Inside the editor: one bar with the ☰ menu (all the sections) and the pages of the open section.
     var SESSION_NAMES = { 1: "Comandar", 2: "Complicar", 3: "Completar" };
+    function sessionName(n) { return "S" + n + (SESSION_NAMES[n] ? " — " + SESSION_NAMES[n] : ""); }   // S1 — Comandar
     function buildTabs() {
       if (window.self === window.top) return;
       nav.querySelectorAll(".subtabs").forEach(function (t) { t.remove(); });
@@ -649,7 +958,7 @@
       var list = [["students/game.md", "JS:0"]];
       var n = sessionOf(bare);
       if (isJavaScript(bare)) list = pages("javascript", JS_TOPICS);
-      else if (n) list = [["students/session-" + n + "/session.md", "Sessão " + n + (SESSION_NAMES[n] ? " — " + SESSION_NAMES[n] : ""), "section"]].concat(pages("session-" + n, TOPICS[n] || []));
+      else if (n) list = [["students/session-" + n + "/session.md", sessionName(n), "section"]].concat(pages("session-" + n, TOPICS[n] || []));
       else if (/^students\/reference\//.test(bare)) list = REFERENCE;
       var subtabs = document.createElement("div");
       subtabs.className = "subtabs";
@@ -658,6 +967,7 @@
         subtabs.appendChild(link("?doc=" + pg[0], pg[1], "subtab" + (pg[2] ? " " + pg[2] : "") + (here ? " current" : "")));
       });
       nav.appendChild(subtabs);
+      addBottomBar();
       if (!buildTabs.watching && window.ResizeObserver) {
         buildTabs.watching = true;
         new ResizeObserver(function () {
@@ -666,7 +976,41 @@
       }
     }
 
-    // <!-- include: ../reference/game.md#score -->                  the whole section (without its title)
+    // Inside the editor, with room: a bar at the bottom with the name of the open document and the page's own
+    // ← back and forward → buttons (its <div class="next">, which then hides).
+    function addBottomBar() {
+      if (window.self === window.top) return;
+      var bar = document.getElementById("docBar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "docBar";
+        document.body.appendChild(bar);
+      }
+      bar.textContent = "";
+      var current = nav.querySelector(".subtabs .current");
+      var title = page.querySelector("h1");
+      var name = document.createElement("span");
+      name.className = "name";
+      name.textContent = current ? current.textContent : (title ? title.textContent : "");
+      // The page's buttons: one on the left (back) and one on the right (forward); a lone one is back, unless the box is "right".
+      var box = page.querySelector(".next");
+      var links = box ? Array.prototype.slice.call(box.querySelectorAll("a"), 0, 2) : [];
+      var back = null, forward = null;
+      if (links.length === 2) { back = links[0]; forward = links[1]; }
+      else if (links.length === 1) { if (box.classList.contains("right")) forward = links[0]; else back = links[0]; }
+      function button(a, cls) {
+        if (!a) { var s = document.createElement("span"); s.className = "spacer"; return s; }
+        var b = a.cloneNode(true);
+        b.className = cls;
+        b.title = a.textContent.replace(/[←→]/g, "").trim();
+        return b;
+      }
+      bar.appendChild(button(back, "back"));
+      bar.appendChild(name);
+      bar.appendChild(button(forward, "forward"));
+    }
+
+    // <!-- include: ../reference/game.md#funções -->                the whole section (without its title)
     // <!-- include: ../reference/objects.md#objetos | rows: move, x -->   only those rows
     var INCLUDE = /<!--\s*include:\s*([\w.\/-]+)#([^\s|]+)\s*(?:\|\s*rows:\s*([^>]*?))?\s*-->/g;
 
@@ -677,7 +1021,7 @@
       var lines = md.split("\n"), start = -1, level = 0, out = [];
       lines.forEach(function (line, i) {
         var h = /^(#{1,6})\s+(.*)$/.exec(line);
-        if (!h || slug(h[2]) !== anchor) return;
+        if (!h || slug(h[2].replace(/<[^>]+>/g, "")) !== anchor) return;
         var l = h[1].length;
         if (start === -1 || (level === 1 && l > 1) || (l > 1 && l < level)) { start = i; level = l; }
       });
@@ -779,8 +1123,19 @@
     function escapeHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
     // Colours JavaScript code: variables, objects, properties and functions each get their own colour.
-    function highlight(code) {
+    // Brackets { } ( ) [ ] get a colour by how deep they are, so each pair has the same colour.
+    var bracketDepth = 0;
+    function plain(text) {
+      return escapeHtml(text).replace(/[{}()[\]]/g, function (b) {
+        if ("{([".indexOf(b) >= 0) return '<span class="b' + (bracketDepth++ % 3) + '">' + b + "</span>";
+        bracketDepth = Math.max(0, bracketDepth - 1);
+        return '<span class="b' + (bracketDepth % 3) + '">' + b + "</span>";
+      });
+    }
+
+    function highlight(code, keepDepth) {
       var out = "", last = 0, m;
+      if (!keepDepth) bracketDepth = 0;
       TOKEN.lastIndex = 0;
       while ((m = TOKEN.exec(code))) {
         var cls, text = m[0], prefix = "";
@@ -792,10 +1147,10 @@
         else if (KEYWORDS.indexOf(text) >= 0) cls = "k";
         else if (OBJECTS.indexOf(text) >= 0) cls = "o";
         else cls = after ? "f" : "v";
-        out += escapeHtml(code.slice(last, m.index)) + escapeHtml(prefix) + '<span class="' + cls + '">' + escapeHtml(text) + "</span>";
+        out += plain(code.slice(last, m.index)) + escapeHtml(prefix) + '<span class="' + cls + '">' + escapeHtml(text) + "</span>";
         last = m.index + m[0].length;
       }
-      return out + escapeHtml(code.slice(last));
+      return out + plain(code.slice(last));
     }
 
     // What is new in a code block, shown in the normal colour; the rest (the code they already have) is darker.
@@ -808,11 +1163,12 @@
         var r = part.split("-").map(Number);
         for (var n = r[0]; n <= (r[1] || r[0]); n++) isNew[n] = true;
       });
+      bracketDepth = 0;
       code.innerHTML = text.replace(/\n$/, "").split("\n").map(function (line, i) {
-        if (isNew[i + 1]) return highlight(line.replace(/[«»]/g, ""));
+        if (isNew[i + 1]) return highlight(line.replace(/[«»]/g, ""), true);
         return line.split(/«(.*?)»/).map(function (part, j) {
           if (!part) return "";
-          return j % 2 ? highlight(part) : '<span class="old">' + highlight(part) + "</span>";
+          return j % 2 ? highlight(part, true) : '<span class="old">' + highlight(part, true) + "</span>";
         }).join("");
       }).join("\n");
     }
@@ -903,7 +1259,94 @@
     // words it uses: <div class="pair" data-terms="variavel funcao"> ... </div>, defined in the page as
     // <div class="term" data-term="variavel"> ... </div> (inside <div class="glossary">).
     var openPair = function () {};   // set by setupHint: shows a topic's note in the side panel
+    // Inside the editor, the docs tab is wide enough for the side panel of notes (the CSS shows it from 860px).
+    // The student can close the panel (the ‹ › button on its edge): then the notes open at the bottom, on hover, as when
+    // there is no room. Remembered in this browser.
+    var HINT_CLOSED_KEY = "tumo-docs-hint-closed";
+    function hintClosed() { try { return localStorage.getItem(HINT_CLOSED_KEY) === "1"; } catch (e) { return false; } }
+    function wideEnoughForHint() { return window.self !== window.top && window.innerWidth >= 860; }
+    function roomForHint() { return wideEnoughForHint() && !hintClosed(); }
+
+    // The ‹ › button on the right: closes the notes panel, or opens it again. Only where the page has notes.
+    function setupHintToggle(hasNotes) {
+      var button = document.getElementById("hintToggle");
+      if (!button) {
+        button = document.createElement("button");
+        button.id = "hintToggle";
+        button.type = "button";
+        document.body.appendChild(button);
+        button.addEventListener("click", function () {
+          try { localStorage.setItem(HINT_CLOSED_KEY, hintClosed() ? "0" : "1"); } catch (e) {}
+          var y = window.scrollY;
+          show(lastText);   // the page again, with the notes in the panel or at the bottom
+          window.scrollTo(0, y);
+        });
+        window.addEventListener("resize", function () { placeHintToggle(); });
+      }
+      button.hidden = !(hasNotes && wideEnoughForHint());
+      setupHintResize();
+      var open = !hintClosed();
+      button.classList.toggle("open", open);
+      clearTimeout(nudgeTimer);
+      button.classList.remove("wants");   // opened (or the page changed): no more asking
+      button.innerHTML = (open ? PIXEL_RIGHT : PIXEL_LEFT) + '<span class="icon bulb"></span>';
+      button.title = open ? "Fechar o painel das dicas" : "Abrir o painel das dicas";
+      button.setAttribute("aria-label", button.title);
+      placeHintToggle();
+    }
+    // The mouse over a section that has a note, with the panel closed: after a moment the button goes yellow and bounces, "open me".
+    var nudgeTimer = 0;
+    function nudgeHintToggle(on) {
+      var button = document.getElementById("hintToggle");
+      clearTimeout(nudgeTimer);
+      if (!button || button.hidden || button.classList.contains("open")) return;
+      if (on) nudgeTimer = setTimeout(function () { button.classList.add("wants"); }, 600);
+      else nudgeTimer = setTimeout(function () { button.classList.remove("wants"); }, 300);
+    }
+    function placeHintToggle() {
+      var button = document.getElementById("hintToggle");
+      var hint = document.getElementById("hint");
+      if (!button) return;
+      var open = !button.hidden && button.classList.contains("open") && hint.offsetWidth > 0;
+      button.style.right = (open ? hint.offsetWidth - 1 : 0) + "px";   // over the panel's 1px border: one piece with it
+      var handle = document.getElementById("hintResize");
+      if (handle) { handle.hidden = !open; handle.style.right = (hint.offsetWidth - 3) + "px"; }
+    }
+
+    // A line on the left edge of the notes panel: drag it to make the panel wider or narrower (remembered in this browser).
+    var HINT_WIDTH_KEY = "tumo-docs-hint-width";
+    function setHintWidth(px) {
+      px = Math.round(Math.max(200, Math.min(px, 560, window.innerWidth * 0.55)));
+      document.documentElement.style.setProperty("--hintWidth", px + "px");
+      return px;
+    }
+    try { if (Number(localStorage.getItem(HINT_WIDTH_KEY)) > 0) setHintWidth(Number(localStorage.getItem(HINT_WIDTH_KEY))); } catch (e) {}
+    function setupHintResize() {
+      if (document.getElementById("hintResize")) return;
+      var handle = document.createElement("div");
+      handle.id = "hintResize";
+      handle.title = "Arrasta para mudar o tamanho";
+      document.body.appendChild(handle);
+      handle.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add("dragging");
+        var width = 0;
+        function move(ev) { width = setHintWidth(window.innerWidth - ev.clientX); placeHintToggle(); }
+        function up() {
+          handle.classList.remove("dragging");
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", up);
+          if (width) try { localStorage.setItem(HINT_WIDTH_KEY, String(width)); } catch (e) {}
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", up);
+      });
+    }
+
     function setupHint() {
+      // <div class="notInEditor">: only on the site, not in the editor's docs tab (e.g. the links to the editor itself).
+      if (window.self !== window.top) page.querySelectorAll(".notInEditor").forEach(function (el) { el.remove(); });
       var layout = document.getElementById("layout");
       var hint = document.getElementById("hint");
       var pairs = Array.prototype.filter.call(page.querySelectorAll(".pair, .step"), function (p) { return p.querySelector(".note"); });
@@ -911,8 +1354,11 @@
       var panel = page.querySelector(".panel");   // links and tips, always at the top of the side panel
       var panelHtml = panel ? '<div class="panel">' + panel.innerHTML + "</div>" : "";
       page.querySelectorAll(".term").forEach(function (t) { terms[t.getAttribute("data-term")] = t; });
-      var embedded = window.self !== window.top;   // inside the editor: no side panel, the notes show in the page
+      // Inside a narrow docs tab of the editor there is no side panel: the notes show in the page (bulbs).
+      var embedded = window.self !== window.top && !roomForHint();
       layout.classList.toggle("has-hint", !embedded && (pairs.length > 0 || !!panel));
+      // (with the panel closed, the notes have already gone into the bulbs' boxes: those count too)
+      if (window.self !== window.top) setupHintToggle(pairs.length > 0 || !!panel || !!page.querySelector(".goalsBtn .bulb"));
       function termsHtml(names, title) {
         var html = "";
         names.forEach(function (n) { if (terms[n]) html += '<div class="term">' + terms[n].innerHTML + "</div>"; });
@@ -995,7 +1441,7 @@
         // A syntax error has no stack: its line is counted from the top of the game page (see pageLine below).
         // (Its file is the game page itself, not parte-N.js: window.__part says which block was being run.)
         var file = /parte-(\d+)\.js/.exec(e.filename || "");
-        if (!at.line && e.lineno && !/tumo-jslab\.js/.test(e.filename || ""))
+        if (!at.line && e.lineno && !/jszerojogo\.js/.test(e.filename || ""))
           at = { part: file ? Number(file[1]) : window.__part, line: 0, pageLine: e.lineno };
         send("error", at, e.message);
       });
@@ -1009,6 +1455,7 @@
         var label = box.getAttribute("data-label") || "Parte " + n;
         var pre = box.querySelector("pre");
         box.classList.add("sec-" + n);
+        if (box.classList.contains("side")) return { n: n, label: label, box: box, pre: pre, text: pre ? pre.textContent.replace(/\n$/, "") : "", editor: null };   // no "1 · game.js" tag
         var tag = document.createElement("span");
         tag.className = "tag";
         tag.textContent = n + " · " + label;
@@ -1027,15 +1474,40 @@
         frame.title = "O jogo: clica nele para usar as setas";
         p.run = function () {
           p.console.clear();
-          p.runner.run(parts.slice(0, i + 1).map(function (q) { return { n: q.n, code: codeOf(q) }; }));
+          var blocks = parts.slice(0, i + 1).map(function (q) { return { n: q.n, code: codeOf(q) }; });
+          // data-engine: the code leaves out the lines that create and start the game, so they run around it, unseen.
+          // data-before / data-after: code that runs, unseen, before and after the block (what the snippet leaves out).
+          if (p.box.dataset.before) blocks.unshift({ n: 0, code: p.box.dataset.before });
+          if (p.box.dataset.after) blocks.push({ n: 0, code: p.box.dataset.after });
+          if (p.box.hasAttribute("data-engine")) {
+            blocks.unshift({ n: 0, code: "Game.createGame();" });
+            blocks.push({ n: 0, code: "if (typeof start === 'function') Game.startGame(start);\nif (typeof run === 'function') Game.onUpdate(run);" });
+          }
+          p.runner.run(blocks);
         };
         p.console = makeConsole(labels);
-        p.box.appendChild(playButton(p.run));
+        var play = playButton(p.run);
+        p.box.appendChild(play);
         row.appendChild(p.console.el);
-        row.appendChild(frame);
-        p.box.appendChild(row);
+        if (p.box.classList.contains("side")) {
+          // <div class="live side">: the game beside the code, no console.
+          var side = document.createElement("div"), code = document.createElement("div");
+          side.className = "side-row";
+          code.className = "side-code";
+          p.pre.replaceWith(side);
+          code.appendChild(p.pre);
+          code.appendChild(play);
+          side.appendChild(code);
+          side.appendChild(frame);
+        } else {
+          row.appendChild(frame);
+          p.box.appendChild(row);
+        }
         p.runner = makeRunner(frame, p.console.add);
-        p.run();
+        // A side block waits for ▶; the others run as soon as the page opens.
+        if (p.box.classList.contains("side"))
+          frame.srcdoc = "<body style=\"margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 12px;box-sizing:border-box;background:#000;color:#888;font:13px ui-monospace,monospace\">Carrega em ▶ para correr</body>";
+        else p.run();
       });
 
       // The blocks become editors once Monaco has loaded (until then, and without internet, they stay as text).
@@ -1054,7 +1526,8 @@
       b.className = "play";
       b.title = "Correr (Ctrl + Enter)";
       b.setAttribute("aria-label", "Correr");
-      b.textContent = "▶";
+      // The editor's pixel play.
+      b.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/></svg>';
       b.onclick = onRun;
       return b;
     }
@@ -1083,7 +1556,7 @@
         if (m.hint) {
           var hint = document.createElement("span");
           hint.className = "hint";
-          hint.innerHTML = "⚠️ " + TumoErrors.toHtml(m.hint);
+          hint.innerHTML = TumoErrors.BUG + TumoErrors.toHtml(m.hint);
           text.appendChild(hint);
         }
         row.appendChild(from);
@@ -1118,11 +1591,11 @@
     function runInFrame(frame, blocks, firstLine) {
       var html =
         "<!DOCTYPE html><html><head><base href=\"" + siteRoot + "\">" +
-        "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#tumo-jslab canvas{display:block}</style></head><body>" +
-        "<div id=\"tumo-jslab\"></div>" +
+        "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#jszerojogo canvas{display:block}</style></head><body>" +
+        "<div id=\"jszerojogo\"></div>" +
         // Written as "<scr" + "ipt" so that no "<script" appears inside this script (the HTML parser would get confused).
         "<scr" + "ipt>(" + liveHook.toString() + ")();<\/script>" +
-        "<scr" + "ipt src=\"tumo-jslab.js\"><\/script>";
+        "<scr" + "ipt src=\"jszerojogo.js\"><\/script>";
       blocks.forEach(function (b) {
         var code = b.code.replace(/<\/script/gi, "<\\/script");
         html += "<scr" + "ipt>window.__part=" + b.n + ";<\/script><scr" + "ipt>";
@@ -1147,7 +1620,9 @@
         tabSize: 2,
         minimap: { enabled: false },
         lineNumbers: "on",
-        lineNumbersMinChars: 3,
+        lineNumbersMinChars: 2,              // a narrow bar of line numbers
+        lineDecorationsWidth: 8,
+        folding: false,                      // no buttons to fold the blocks of code
         automaticLayout: true,
         scrollBeyondLastLine: false,
         colorDecorators: true,
@@ -1199,9 +1674,13 @@
     }
 
     // A button next to the page title (it bounces until opened) that shows some content in a modal.
-    function titleModal(nodes, titleText, icon, place) {
+    // areas: inside the editor, the box docks at the bottom of the panel and opens while the mouse is over
+    // these parts of the page (its section), like the notes panel on the right does when there is room.
+    var openDock = null;
+    function titleModal(nodes, titleText, icon, place, areas) {
+      var docked = window.self !== window.top;
       var box = document.createElement("div");
-      box.className = "popBox";
+      box.className = "popBox" + (docked ? " dock" : "");
       var title = document.createElement("h3");
       title.textContent = titleText;
       if (titleText) box.appendChild(title);
@@ -1215,6 +1694,13 @@
       function open() {
         clearTimeout(hideTimer);
         button.classList.remove("new");
+        if (docked) {
+          if (openDock && openDock !== close) openDock(true);
+          openDock = close;
+          box.classList.add("open");
+          if (areas && areas[0]) areas[0].classList.add("active");   // its section, marked (.step.active: a yellow line)
+          return;
+        }
         box.classList.add("open");
         var r = button.getBoundingClientRect();
         var width = box.offsetWidth;
@@ -1223,7 +1709,7 @@
         if (top + box.offsetHeight > window.innerHeight - 8 && r.top - box.offsetHeight - 6 > 8) top = r.top - box.offsetHeight - 6;   // no room below: above it
         box.style.top = top + "px";
       }
-      function close() { pinned = false; box.classList.remove("open"); }
+      function close() { clearTimeout(hideTimer); pinned = false; box.classList.remove("open"); if (docked && areas && areas[0]) areas[0].classList.remove("active"); if (openDock === close) openDock = null; }
       function later() { if (!pinned) hideTimer = setTimeout(close, 200); }
       button.addEventListener("mouseenter", open);
       button.addEventListener("mouseleave", later);
@@ -1232,25 +1718,39 @@
       // a click keeps it open (on a touch screen there is no hover); a click outside or scrolling closes it
       button.addEventListener("click", function (e) { e.stopPropagation(); if (pinned) close(); else { open(); pinned = true; } });
       document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
-      window.addEventListener("scroll", close, { passive: true });
+      if (!docked) window.addEventListener("scroll", function () { close(); }, { passive: true });
+      // The notes panel closed by the student (there is room for it): its sections don't open the box at the bottom,
+      // the button that opens the panel asks for it instead (nudgeHintToggle). The bulb itself still opens the box.
+      var nudgeOnly = docked && icon === "bulb" && wideEnoughForHint() && hintClosed();
+      if (docked) (areas || []).forEach(function (a) {
+        if (!a) return;
+        if (nudgeOnly) {
+          a.addEventListener("mouseenter", function () { nudgeHintToggle(true); });
+          a.addEventListener("mouseleave", function () { nudgeHintToggle(false); });
+          return;
+        }
+        a.addEventListener("mouseenter", function () { if (!pinned) open(); });
+        a.addEventListener("mouseleave", later);
+      });
       if (place) { place(button); return; }
       var h1 = page.querySelector("h1");
       if (h1) h1.insertBefore(button, h1.firstChild); else page.insertBefore(button, page.firstChild);
     }
 
-    // <div class="goals" data-title="...">: the session's objectives, behind a target button.
+    // <div class="goals" data-title="...">: the session's objectives, on the page, under that title.
     // Inside the editor, <div class="pair" data-default> (the topic at the top of a page): its note, behind a bulb button.
     function setupGoals() {
       Array.prototype.forEach.call(page.querySelectorAll(".goals"), function (box) {
-        titleModal(Array.prototype.slice.call(box.childNodes), box.dataset.title || "Objetivos", "target");
-        box.remove();
+        var title = document.createElement("h4");
+        title.textContent = box.dataset.title || "Objetivos";
+        box.insertBefore(title, box.firstChild);
       });
-      if (window.self === window.top) return;   // only inside the editor: elsewhere the notes show in the side panel
+      if (window.self === window.top || roomForHint()) return;   // only inside a narrow docs tab: elsewhere the notes show in the side panel
       var pair = page.querySelector(".pair[data-default]");
       var note = pair && pair.querySelector(".note");
       if (note) {
         note.remove();
-        titleModal([note], pair.getAttribute("data-title") || "", "bulb");
+        titleModal([note], pair.getAttribute("data-title") || "", "bulb", null, [pair]);
       }
       // Every other note (of a step or a pair): a bulb next to the title just above, or in the box's corner.
       Array.prototype.forEach.call(page.querySelectorAll(".step > .note, .pair > .note"), function (n) {
@@ -1263,14 +1763,87 @@
           if (heading) heading.insertBefore(button, heading.firstChild);
           else if (first && first.tagName === "P") first.insertBefore(button, first.firstChild);
           else box.insertBefore(button, box.firstChild);
-        });
+        }, [box, heading]);
       });
     }
 
+    // Pixel arrows (‹ ›) for the carousel's buttons.
+    var PIXEL_RIGHT = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 7" width="10" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M1 0h1v1h-1zM2 1h1v1h-1zM3 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM0 0h1v1h-1zM1 1h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1z"/></svg>';
+    var PIXEL_LEFT = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 7" width="10" height="14" fill="currentColor" shape-rendering="crispEdges"><path transform="matrix(-1 0 0 1 5 0)" d="M1 0h1v1h-1zM2 1h1v1h-1zM3 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM0 0h1v1h-1zM1 1h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1zM0 6h1v1h-1z"/></svg>';
+
+    function view(el) {
+      return { cx: parseFloat(el.style.getPropertyValue("--cx")), cy: parseFloat(el.style.getPropertyValue("--cy")), w: parseFloat(el.style.getPropertyValue("--w")) };
+    }
+    function lookAs(own, look, width) {   // the transform that shows a slide placed on its own view as if it were on another
+      return "translate(" + (own.cx - look.cx) * width / look.w + "px, " + (own.cy - look.cy) * width / look.w + "px) scale(" + own.w / look.w + ")";
+    }
+    // Dragging walks around an .embed.view slide and a pinch (two fingers) zooms; scrolling goes on scrolling the page. The page moves the iframe itself (Miro would not tell where its own view went),
+    // so the next slide can start from there. Miro does not fit the frame again when the iframe changes size: the zoom is a CSS scale, at most 2x closer.
+    function walk(slide) {
+      var frame = slide.querySelector("iframe");
+      if (!frame) return;
+      var pad = document.createElement("div");
+      pad.className = "pan";
+      slide.appendChild(pad);
+      slide.live = view(slide);
+      function show(v) {
+        var own = view(slide);
+        v.w = Math.max(own.w / 2, Math.min(1200, v.w));   // 1200 x 735: the board the frame was fitted in
+        var h = v.w * 9 / 16;
+        v.cx = Math.max(v.w / 2, Math.min(1200 - v.w / 2, v.cx));
+        v.cy = Math.max(h / 2, Math.min(735 - h / 2, v.cy));
+        slide.live = v;
+        frame.style.transition = "none";
+        frame.style.transform = lookAs(own, v, slide.clientWidth);
+      }
+      // Zooms to a width w, the point (x, y) of the window staying where it is.
+      function zoom(w, x, y) {
+        var box = slide.getBoundingClientRect(), v = slide.live;
+        var mx = x - box.left - box.width / 2, my = y - box.top - box.height / 2;
+        var px = v.cx + mx * v.w / box.width, py = v.cy + my * v.w / box.width;
+        w = Math.max(view(slide).w / 2, Math.min(1200, w));
+        show({ cx: px - mx * w / box.width, cy: py - my * w / box.width, w: w });
+      }
+      var fingers = {}, start = null;   // one finger (or the mouse) drags, two on a touch screen zoom
+      function begin() {
+        var ids = Object.keys(fingers), a = fingers[ids[0]], b = fingers[ids[1]];
+        start = !a ? null : b ? { apart: Math.hypot(a.x - b.x, a.y - b.y), v: slide.live } : { x: a.x, y: a.y, v: slide.live };
+      }
+      pad.addEventListener("pointerdown", function (e) {
+        pad.setPointerCapture(e.pointerId);
+        fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        begin();
+      });
+      pad.addEventListener("pointermove", function (e) {
+        if (!start || !fingers[e.pointerId]) return;
+        fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (start.apart) {
+          var ids = Object.keys(fingers), a = fingers[ids[0]], b = fingers[ids[1]];
+          zoom(start.v.w * start.apart / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), (a.x + b.x) / 2, (a.y + b.y) / 2);
+          return;
+        }
+        var k = start.v.w / slide.clientWidth;
+        show({ cx: start.v.cx - (e.clientX - start.x) * k, cy: start.v.cy - (e.clientY - start.y) * k, w: start.v.w });
+      });
+      function lift(e) { delete fingers[e.pointerId]; begin(); }
+      pad.addEventListener("pointerup", lift);
+      pad.addEventListener("pointercancel", lift);
+      // A pinch on a trackpad arrives as a wheel with Ctrl (so Ctrl + the wheel of a mouse zooms too). Without it, it is the page scrolling.
+      pad.addEventListener("wheel", function (e) {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        zoom(slide.live.w * Math.exp(Math.max(-25, Math.min(25, e.deltaY)) * 0.01), e.clientX, e.clientY);
+      }, { passive: false });
+      // Safari has its own events for it.
+      var pinched = 0;
+      pad.addEventListener("gesturestart", function (e) { e.preventDefault(); pinched = slide.live.w; });
+      pad.addEventListener("gesturechange", function (e) { e.preventDefault(); if (pinched && !Object.keys(fingers).length) zoom(pinched / e.scale, e.clientX, e.clientY); });
+      pad.addEventListener("gestureend", function (e) { e.preventDefault(); pinched = 0; });
+    }
     // <div class="carousel"> + <img>s: shows one image at a time. Swipe, ‹ ›, the dots or the arrow keys move it.
     function setupCarousels() {
       Array.prototype.forEach.call(page.querySelectorAll(".carousel"), function (box) {
-        var imgs = Array.prototype.slice.call(box.querySelectorAll("img"));
+        var imgs = Array.prototype.slice.call(box.querySelectorAll(":scope > img, :scope > .embed"));   // pictures or Miro boards
         if (imgs.length < 2) return;
         var track = document.createElement("div");
         track.className = "track";
@@ -1282,7 +1855,8 @@
           b.type = "button"; b.className = cls; b.setAttribute("aria-label", label); b.textContent = text || "";
           return b;
         };
-        var prev = button("arrow back", "Anterior", "‹"), next = button("arrow forward", "Seguinte", "›");
+        var prev = button("arrow back", "Anterior"), next = button("arrow forward", "Seguinte");
+        prev.innerHTML = PIXEL_LEFT; next.innerHTML = PIXEL_RIGHT;
         var dots = document.createElement("div");
         dots.className = "dots";
         var dotButtons = imgs.map(function (img, n) {
@@ -1296,12 +1870,44 @@
         controls.appendChild(prev); controls.appendChild(dots); controls.appendChild(next);
         box.appendChild(controls);
         var current = 0;
+        var stack = box.classList.contains("stack");   // the slides in the same place: no scrolling, the current one shown
         function go(n) {
           n = Math.max(0, Math.min(imgs.length - 1, n));
-          track.scrollTo({ left: n * track.clientWidth });
+          if (stack) {
+            var from = current; current = n;
+            if (from !== n) {
+              var old = imgs[from];   // stays whole under the new one while it fades in: what is on both never fades
+              old.classList.add("leaving");
+              clearTimeout(old.leaveDone);
+              old.leaveDone = setTimeout(function () { old.classList.remove("leaving"); }, FADE);
+              glide(old, imgs[n]);
+            }
+            mark();
+          }
+          else track.scrollTo({ left: n * track.clientWidth });
         }
+        // Two .embed.view slides (parts of the same big frame): first the new one fades in on the old one's view, nothing moving; then it moves to its own view.
+        var FADE = 500, GLIDE = 800;
+        function glide(a, b) {
+          if (!a.classList.contains("view") || !b.classList.contains("view")) return;
+          var fa = a.querySelector("iframe"), fb = b.querySelector("iframe");
+          if (!fa || !fb) return;
+          var from = a.live || view(a), vb = view(b);
+          a.live = view(a); b.live = vb;   // each slide starts again on its own view
+          clearTimeout(a.glideStep); clearTimeout(b.glideStep);
+          a.glideStep = setTimeout(function () { fa.style.transition = "none"; fa.style.transform = ""; }, FADE);   // gone: back on its own view
+          fb.style.transition = "none";
+          if (from.cx === vb.cx && from.cy === vb.cy && from.w === vb.w) { fb.style.transform = ""; return; }   // already there: only the fade
+          fb.style.transform = lookAs(vb, from, b.clientWidth);   // the new one appears where the old one was left
+          b.glideStep = setTimeout(function () {
+            fb.style.transition = "transform " + GLIDE + "ms ease-in-out";
+            fb.style.transform = "";   // and then moves to its own view
+          }, FADE);
+        }
+        if (stack) imgs.forEach(function (img) { if (img.classList.contains("view")) walk(img); });
         function mark() {
-          current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+          if (!stack) current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+          imgs.forEach(function (img, n) { img.classList.toggle("on", n === current); });
           prev.disabled = current === 0;
           next.disabled = current === imgs.length - 1;
           dotButtons.forEach(function (d, n) { d.classList.toggle("on", n === current); });
@@ -1316,13 +1922,28 @@
         track.addEventListener("scroll", mark);
         mark();
       });
+      // A slide alone on a page (the sessions), without the carousel.
+      page.querySelectorAll(".embed.view").forEach(function (el) { if (!el.closest(".carousel")) walk(el); });
     }
 
+    var lastText = "";
+    var canPublish = false;
     function show(text) {
+      lastText = text;
+      document.querySelectorAll(".popBox").forEach(function (b) { b.remove(); });   // the boxes of the bulbs of the page before
+      openDock = null;
       page.innerHTML = marked.parse(text, { gfm: true });
+      // <div data-session="2">...</div>: only once that session is open (students/config.json); the WL sees them all.
+      page.querySelectorAll("[data-session]").forEach(function (el) {
+        if (Number(el.getAttribute("data-session")) > openSessions) el.remove();
+      });
+      // <div data-publish>...</div>: the editor's "Publicar" button, only once it is set up ("publish" in students/config.json).
+      if (!canPublish) page.querySelectorAll("[data-publish]").forEach(function (el) { el.remove(); });
       page.classList.toggle("reference", /^students\/reference\//.test(doc));
+      page.classList.toggle("extras", /\/extras\.md$/.test(doc));
       fixLinks(page);
       setupGoals();
+      addBottomBar();
       setupHint();
       setupLive();
       setupMini();
@@ -1383,6 +2004,7 @@
       .then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (cfg) {
         if (Number(cfg.openSessions) >= 0) openSessions = Number(cfg.openSessions);
+        canPublish = !!(cfg.publish && cfg.publish.clientId && cfg.publish.app && cfg.publish.api);
         if (typeof cfg.stream === "string" && /^https:\/\//.test(cfg.stream)) streamUrl = cfg.stream;
       })
       .catch(function () {});

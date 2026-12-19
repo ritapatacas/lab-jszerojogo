@@ -1,99 +1,119 @@
 # Documentação
 
-Aqui tens tudo o que o jogo sabe fazer. Consulta quando precisares: não é para decorar.
+<div class="pair" data-default data-title="Documentação">
 
-Quase tudo está arrumado em três entidades: **Game**, **Draw** e **Keyboard**. O que crias com `Draw` são [objetos](objects.md), com as suas próprias variáveis e funções. Para usar uma coisa, escreve o nome da entidade, um ponto e o nome: `Game.startGame()`, `Draw.circle()`... Há também [outras funções](#mais-funções), que se usam sem nada à frente.
-
-O que é da própria linguagem (blocos `{ }`, variáveis, funções, `if`, `loop`, `luck`...) está em [JavaScript](../javascript/javascript.md).
-
-**Nesta página:**
-
-- [Game](#game)
-- [Draw](#draw)
-- [Objetos](#objetos)
-- [Keyboard](#keyboard)
-- [Mais funções](#mais-funções)
-- [Atalhos do editor](#atalhos-do-editor)
-
-<div class="step topic group" data-title="Game, Draw, Objetos e Keyboard">
-
-## Game
-
-**O jogo em si**: o ecrã, começar e parar, as regras que correm 60 vezes por segundo, os pontos e as vidas.
-
-Em [Game](game.md) encontras:
-
-- o tamanho do ecrã e como criar, começar, parar e recomeçar o jogo; o fim do jogo com [`gameOver`](game.md#gameovermensagem) e o recomeço com [`restart`](game.md#restart)
-- o fundo (estrelas, céu, uma cor ou uma imagem)
-- saber se duas coisas estão perto, e encontrar todas as coisas com o mesmo nome
-- os [pontos](game.md#score), as [vidas](game.md#lives) e correr uma função [mais tarde](game.md#delay)
-
-## Draw
-
-**Tudo o que aparece no ecrã**: quadrados, círculos, triângulos, imagens e texto.
-
-Em [Draw](draw.md) encontras:
-
-- as formas que podes criar, e as [opções](draw.md#opções) que lhes dás (posição, cor, tamanho, velocidade...)
-- como pôr uma imagem a mexer, com uma [animação](draw.md#animação)
-
-## Objetos
-
-**O que crias com `Draw`**: o player, as moedas, o inimigo... Cada um é um objeto, com as suas variáveis e funções.
-
-Em [Objetos](objects.md) encontras:
-
-- as [variáveis](objects.md#variáveis) que podes ler e mudar (posição, tamanho, cor, velocidade...)
-- as [funções](objects.md#funções): mexer-se, saltar para outro sítio, tocar noutras coisas, [ficar dentro do ecrã](objects.md#staysonscreen), mudar de cor, piscar, esconder-se...
-- os [pontos e as vidas](objects.md#score-lives) de cada objeto (`player.addScore()`) e andar sem contas, com [`player.moveLeft()`](objects.md#moveup-movedown-moveleft-moveright)
-
-## Keyboard
-
-**As teclas**: o que acontece quando carregas, seguras ou largas uma tecla.
-
-Em [Keyboard](keyboard.md) encontras:
-
-- as três formas de reagir a uma tecla, e como saber se está carregada agora
-- os [nomes das teclas](keyboard.md#nomes-das-teclas)
+Tudo o que precisas para o teu jogo, para consultares depressa. Clica num nome para veres a explicação completa, com exemplos.
 
 <div class="note">
 
-**`Game`**: o jogo em si. Cria o ecrã, começa e pára o jogo, corre as regras 60 vezes por segundo, e guarda os pontos e as vidas.
-
-```js
-Game.createGame();
-Game.startGame(start);
-Game.onUpdate(run);
-player.addScore(1);
-```
-
-**`Draw`**: tudo o que aparece no ecrã. Cada função cria uma forma e devolve-a como um objeto.
-
-```js
-Draw.square({ color: "blue" });
-Draw.circle({ position: "random" });
-Draw.text("Olá!", { color: "white" });
-```
-
-**Objetos**: o que crias com `Draw`. Lês e mudas as suas variáveis, e chamas as suas funções, com um ponto.
-
-```js
-ship.x = 100;
-ship.color = "red";
-ship.isTouching(iceberg)
-```
-
-**`Keyboard`**: as teclas. Reage quando carregas, seguras ou largas uma tecla.
-
-```js
-Keyboard.onHold({ left: goLeft });
-Keyboard.onDown({ enter: restart });
-Keyboard.isPressed("space")
-```
+Para usar uma ferramenta, escreve o nome dela, um ponto e o nome da função: `Game.restart()`, `Draw.circle()`, `Keyboard.onHold({ ... })`, `player.addScore()`.
 
 </div>
 
 </div>
+
+## Como…
+
+| Como… | Assim |
+|---|---|
+| [criar e usar variáveis](../javascript/variables.md) e [objetos](../javascript/objects.md) | `let score = 0;` · `player.x = 100;` |
+| [criar e chamar funções](../javascript/functions.md) | `let jump = function () { ... };` · `jump();` |
+| [criar condições](../javascript/if.md) | `if (player.isTouching(coin)) { ... }` |
+| [repetir](../javascript/extras.md#loop) | `loop(5, function () { ... });` |
+| [criar listas](../javascript/extras.md#newlist) | `let coins = newList();` |
+| [usar a sorte](../javascript/extras.md#luck) | `if (luck()) { ... }` |
+
+Todas as palavras do código: [Glossário](../javascript/glossary.md). A linguagem: [JavaScript](../javascript/javascript.md).
+
+## Ferramentas: 𝟎 ➜ 🕹️
+
+<h3 class="tool">Game</h3>
+
+O jogo. [Página completa →](game.md)
+
+| Nome | O que faz |
+|---|---|
+| [`Game.createGame()`](game.md#creategameopções) | Cria o ecrã. A primeira linha do jogo |
+| [`Game.startGame(start)`](game.md#startgamestart) | Corre o `start()` uma vez e começa o jogo |
+| [`Game.onUpdate(run)`](game.md#onupdatefunção) | Corre o `run()` 60 vezes por segundo: as regras |
+| [`Game.width`, `Game.height`](game.md#variáveis) | Tamanho do ecrã |
+| [`Game.gameOver("GAME OVER")`](game.md#gameovermensagem) | Acaba o jogo |
+| [`Game.restart()`](game.md#restart) | Recomeça |
+| [`Game.isGameOver`](game.md#variáveis) | `true` depois do game over |
+| [`Game.stopGame()`](game.md#stopgame) | Pára |
+| [`Game.createBackground("stars")`](game.md#createbackgroundfundo) | Fundo |
+| [`Game.delay.add(1000, função)`](game.md#delay) | Corre mais tarde |
+
+<h3 class="tool">Draw</h3>
+
+Cria o que aparece no ecrã. [Página completa →](draw.md)
+
+| Nome | O que faz |
+|---|---|
+| [`Draw.square()`](draw.md#squareopções) | Quadrado |
+| [`Draw.rectangle()`](draw.md#rectangleopções) | Retângulo |
+| [`Draw.circle()`](draw.md#circleopções) | Círculo |
+| [`Draw.triangle()`](draw.md#triangleopções) | Triângulo |
+| [`Draw.image("ficheiro.png")`](draw.md#imageficheiro-opções) | Imagem |
+| [`Draw.text("Olá")`](draw.md#texttexto-opções) | Texto |
+| [Opções](draw.md#opções) | O que vai entre `{ }` |
+
+<h3 class="tool">Keyboard</h3>
+
+As teclas. [Página completa →](keyboard.md)
+
+| Nome | O que faz |
+|---|---|
+| [`Keyboard.onHold({ left: função })`](keyboard.md#onhold-tecla-função-) | Corre **enquanto** a tecla está carregada: andar |
+| [`Keyboard.onDown({ space: função })`](keyboard.md#ondown-tecla-função-) | Corre **uma vez**, quando carregas |
+| [`Keyboard.onUp({ left: função })`](keyboard.md#onup-tecla-função-) | Corre **uma vez**, quando largas |
+| [`Keyboard.isPressed("left")`](keyboard.md#ispressedtecla) | Está carregada? |
+| [`Keyboard.wasPressed("space")`](keyboard.md#waspressedtecla) | Acabou de ser carregada? |
+| [Nomes das teclas](keyboard.md#nomes-das-teclas) | `up`, `left`, `space`, `enter`, as letras... |
+
+<h3 class="tool">objetos</h3>
+
+O que crias com `Draw`: o player, as moedas, o inimigo... [Página completa →](objects.md)
+
+| Nome | O que faz |
+|---|---|
+| [`x`, `y`, `color`, `size`...](objects.md#variáveis) | Posição, cor, tamanho... |
+| [`score`, `lives`](objects.md#score-lives) | Pontos e vidas |
+| [`move(xSpeed, ySpeed)`](objects.md#movexspeed-yspeed) | Anda: quanto para os lados, quanto para baixo |
+| [`moveUp()`, `moveLeft()`...](objects.md#moveup-movedown-moveleft-moveright) | Anda, sem contas |
+| [`getNewPosition()`](objects.md#getnewposition) | Salta para um sítio ao acaso |
+| [`isTouching(enemy)`](objects.md#istouchingenemy) | Está a tocar? |
+| [`getTouching(coins)`](objects.md#gettouchingcoins) | Em qual está a tocar? |
+| [`staysOnScreenX(x)`](objects.md#staysonscreen) | Fica no ecrã? |
+| [`isOnWallX(x)`](objects.md#isonwall) | Bate na parede? |
+| [`addScore(1)`](objects.md#addscoren) | Soma pontos |
+| [`loseLife()`](objects.md#loselife) | Tira uma vida |
+| [`blink(1000)`](objects.md#blinkms) | Pisca |
+| [`remove()`](objects.md#remove) | Apaga-o |
+
+[Todas as funções dos objetos →](objects.md#funções)
+
+## Guias
+
+Os passos das sessões, para voltares a ver como se faz.
+
+<table>
+<thead><tr><th>Guia</th><th>O que usas</th></tr></thead>
+<tbody>
+<tr data-session="1"><td><a href="../session-1/create-coin.md">Criar uma moeda</a></td><td><code>let</code>, <code>Draw.circle</code></td></tr>
+<tr data-session="1"><td><a href="../session-1/arrows.md">Mover o player</a></td><td><code>x</code>, <code>y</code>, <code>Keyboard.onHold</code></td></tr>
+<tr data-session="1"><td><a href="../session-1/coins.md">Apanhar moedas</a></td><td><code>if</code>, <code>isTouching</code></td></tr>
+<tr data-session="1"><td><a href="../session-1/points.md">Pontos</a></td><td><code>addScore</code></td></tr>
+<tr data-session="2"><td><a href="../session-2/walls.md">Limites do ecrã</a></td><td><code>staysOnScreenX</code>, <code>if</code></td></tr>
+<tr data-session="2"><td><a href="../session-2/bounce.md">Inimigo</a></td><td><code>speedX</code>, <code>speedY</code>, <code>isOnWallX</code></td></tr>
+<tr data-session="2"><td><a href="../session-2/game-over.md">Game over</a></td><td><code>Game.gameOver</code>, <code>Game.restart</code></td></tr>
+<tr data-session="3"><td><a href="../session-3/coins.md">Várias moedas</a></td><td><code>newList</code>, <code>loop</code>, <code>getTouching</code></td></tr>
+<tr data-session="3"><td><a href="../session-3/lives.md">Vidas</a></td><td><code>lives</code>, <code>loseLife</code>, <code>blink</code></td></tr>
+<tr data-session="3"><td><a href="../session-3/picture.md">Uma imagem para o player</a></td><td><code>Draw.image</code>, <code>flipX</code></td></tr>
+<tr data-session="3"><td><a href="../session-3/tidy.md">Arruma o teu jogo</a></td><td><code>start</code>, <code>Game.restart</code></td></tr>
+<tr data-session="3"><td><a href="../session-3/publish.md">Publicar o jogo</a></td><td>GitHub</td></tr>
+</tbody>
+</table>
 
 ## Mais funções
 
@@ -125,12 +145,12 @@ Um dado: `randomNum(1, 6)`.
 <div class="note">
 
 ```js
-showMessage("GAME OVER\nCarrega em Enter");
+showMessage("PAUSA");
 ```
 
 - `texto`: as palavras, com aspas. `\n` muda de linha
 
-Costuma ir com `Game.stopGame()`, num final. Fica no ecrã até chamares `hideMessage()` ou `Game.clear()`.
+Fica no ecrã até chamares `hideMessage()` ou `Game.restart()`. Para o fim do jogo, o [`Game.gameOver`](game.md#gameovermensagem) já mostra a mensagem.
 
 </div>
 
@@ -138,7 +158,7 @@ Costuma ir com `Game.stopGame()`, num final. Fica no ecrã até chamares `hideMe
 
 <div class="step topic" data-title="hideMessage()">
 
-- `hideMessage()`: Esconde-a
+- `hideMessage()`: Esconde a mensagem
 
 <div class="note">
 
@@ -146,38 +166,33 @@ Costuma ir com `Game.stopGame()`, num final. Fica no ecrã até chamares `hideMe
 hideMessage();
 ```
 
-Põe-na no `start()`, para a mensagem desaparecer quando o jogo recomeça.
-
 </div>
 
 </div>
 
 ## Atalhos do editor
 
-No editor online podes usar o teclado para fazer o mais comum. Em Mac, usa **Cmd** no lugar de **Ctrl**.
+Em Mac, usa **Cmd** no lugar de **Ctrl**. Funcionam mesmo quando clicaste no jogo.
 
 <div class="keys">
 
 | Atalho | O que faz |
 |---|---|
-| `Ctrl` + `R` | Corre o jogo |
-| `Ctrl` + `Enter` | Corre o jogo |
+| `Ctrl` + `R` ou `Ctrl` + `Enter` | Corre o jogo |
 | `Ctrl` + `S` | Guarda o código (descarrega o `game.js`). Leva-o contigo para a próxima sessão |
+| `Ctrl` + `O` | Abre um `game.js` que guardaste antes |
 | `Ctrl` + `J` | Abre ou fecha a consola |
-| `Ctrl` + `O` | Abre um `game.js` que guardaste antes (neste ou noutro computador) |
-| `Alt` + `Z` | Liga ou desliga a quebra de linha (também está no menu do botão direito) |
+| `Alt` + `Z` | Liga ou desliga a quebra de linha |
 
 </div>
 
-Os atalhos funcionam mesmo quando clicaste no jogo.
-
 ### A consola
 
-Mostra o que escreves com `console.log(...)`, a branco. Os avisos aparecem a amarelo e os erros a vermelho. Arrasta a faixa por cima da barra "Consola" para a fazer maior ou mais pequena.
+Mostra o que escreves com `console.log(...)`, a branco. Os avisos aparecem a amarelo e os erros a vermelho. Arrasta a faixa por cima da consola para a fazer maior ou mais pequena.
 
 ```js
 console.log("olá");
-console.log(Game);
+console.log(player);
 ```
 
 <div class="next">

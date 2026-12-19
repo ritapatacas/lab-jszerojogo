@@ -1,6 +1,24 @@
 # Objetos
 
-Tudo o que crias com [`Draw`](draw.md) é um **objeto**: o player, as moedas, o inimigo... Cada objeto tem **variáveis** que podes ler e mudar, e **funções**. Aqui `player` é só um exemplo: usa o nome da **tua** variável.
+<div class="pair" data-default data-title="Objetos">
+
+Tudo o que crias com [`Draw`](draw.md) é um **objeto**: o player, as moedas, o inimigo... Cada objeto tem **variáveis** que podes ler e mudar, e **funções**.
+
+<div class="note">
+
+Aqui `player` é só um exemplo: usa o nome da **tua** variável.
+
+```js
+player.color = "red";
+player.addScore(1);
+```
+
+- `color` é uma variável: muda-se com `=`
+- `addScore` é uma função: chama-se com `( )`
+
+</div>
+
+</div>
 
 **Nesta página:**
 
@@ -24,7 +42,7 @@ player = {
   bounce,                 // ressalta nas bordas
   name,                   // nome
   text,                   // para objetos de texto
-  size,                   // se o objeto for texto, o tamanho do texto
+  size,                   // tamanho (num texto, o tamanho das letras)
   removed,                // true depois de remove()
   score,                  // os pontos deste objeto (começa em 0)
   lives,                  // as vidas deste objeto
@@ -296,21 +314,35 @@ Também aparece nas mensagens de erro, para saberes de que objeto se trata.
 
 </div>
 
-<div class="step topic" data-title="text, size">
+<div class="step topic" data-title="size">
 
-- `text`, `size`: Só para texto: as palavras e o tamanho das letras
+- `size`: Tamanho. Num quadrado é o lado, num círculo a largura, num texto o tamanho das letras
+
+<div class="note">
+
+```js
+coin.size = 20;
+```
+
+Ao mudar o `size`, o centro do objeto fica no mesmo sítio.
+
+Num retângulo ou numa imagem, a largura e a altura ficam as duas iguais ao `size`. Para não a esticar, muda só o `width`.
+
+</div>
+
+</div>
+
+<div class="step topic" data-title="text">
+
+- `text`: Só para texto: as palavras
 
 <div class="note">
 
 ```js
 label.text = "Nível 2";
-label.size = 30;
 ```
 
-Só existem nos objetos criados com `Draw.text`.
-
-- `text`: as palavras, com aspas
-- `size`: o tamanho das letras
+Só existe nos objetos criados com `Draw.text`. As palavras vão com aspas.
 
 Mostrar os pontos (`"" +` transforma o número em texto):
 
@@ -509,7 +541,7 @@ if (player.isTouching(coin)) {
 
 ```js
 if (player.isTouching(enemy)) {
-  Game.stopGame();
+  Game.gameOver("GAME OVER");
 }
 ```
 
@@ -598,7 +630,19 @@ if (player.staysOnScreenX(player.x + xSpeed)) {
 - `x`, `y`: o sítio novo, o canto de cima à esquerda. `player.x + xSpeed` só **calcula**: ainda não mexe
 - conta com o tamanho do objeto: à direita, a parede é `Game.width - player.width`
 
-Para ressaltar, a contrária, `isOnWallX` (e `isOnWallY`): `true` se o sítio novo **bate na parede**.
+Para os dois de uma vez: `player.staysOnScreen(x, y)`.
+
+Para ressaltar, usa a contrária: [`isOnWallX`](#isonwall).
+
+</div>
+
+</div>
+
+### `isOnWallX(x)`, `isOnWallY(y)`
+
+<div class="step" id="isonwall">
+
+`true` se, no `x` (ou `y`) novo, **bate na parede**. É o contrário do `staysOnScreenX`.
 
 ```js
 if (enemy.isOnWallX(enemy.x + enemy.speedX)) {
@@ -606,7 +650,11 @@ if (enemy.isOnWallX(enemy.x + enemy.speedX)) {
 }
 ```
 
-Para os dois de uma vez: `player.staysOnScreen(x, y)`.
+<div class="note">
+
+- `x`, `y`: o sítio novo. `enemy.x + enemy.speedX` é onde o inimigo vai estar no próximo passo
+
+Bom para ressaltar: se o próximo passo bate na parede, troca o sinal da velocidade. Nas paredes dos lados usa `isOnWallX`, com `x` e `speedX`. Em cima e em baixo, `isOnWallY`, com `y` e `speedY`.
 
 </div>
 

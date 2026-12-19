@@ -1,0 +1,20 @@
+#features-modal[hidden]{display:none!important}
+#features-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:rgba(4,5,14,.78);backdrop-filter:blur(4px);color:#f2f2ff;font:300 15px/1.6 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+#features-modal .features-panel{position:relative;width:min(540px,100%);max-height:85dvh;overflow:auto;padding:26px 28px;background:#111326;border:2px solid #22e4ff;box-shadow:8px 8px 0 rgba(0,0,0,.7)}
+#features-modal .modal-kicker{margin:0 48px 4px 0;color:#ffdf36;font-size:.75rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
+#features-modal h2{margin:0 48px 16px 0;color:#22e4ff;font:600 1.3rem/1.3 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+#features-modal ul{margin:0;padding-left:22px}
+#features-modal li+li{margin-top:7px}
+#features-modal .modal-close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:2px solid #141421;border-radius:0;background:#ffdf36;color:#141421;font:600 24px/1 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;box-shadow:3px 3px 0 #0009;cursor:pointer}
+#features-modal .modal-hint{margin:18px 0 0;color:#b8b8d9;font-size:.8rem}
+#features-modal .modal-tabs{display:flex;gap:4px;margin:0 0 16px;border-bottom:2px solid #22e4ff}
+#features-modal .modal-tab{margin-bottom:-2px;padding:6px 12px;border:2px solid transparent;border-bottom:0;border-radius:0;background:none;color:#b8b8d9;font:400 .9rem "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+#features-modal .modal-tab:hover{color:#f2f2ff}
+#features-modal .modal-tab[aria-selected="true"]{border-color:#22e4ff;background:#22e4ff;color:#141421}
+#features-modal .modal-tab:focus-visible,#features-modal .versions-list a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#features-modal .versions-list{padding:0;list-style:none}
+#features-modal .versions-list li+li{margin-top:6px}
+#features-modal .versions-list a{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid #2c3058;color:#f2f2ff;text-decoration:none}
+#features-modal .versions-list a:hover{border-color:#22e4ff;color:#22e4ff}
+#features-modal .versions-list a[aria-current="page"]{border-color:#ffdf36;color:#ffdf36}
+#features-modal .version-path{color:#b8b8d9}

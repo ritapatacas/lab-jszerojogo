@@ -14,13 +14,13 @@ Tenta primeiro sozinho. Se ficares preso, as dicas ajudam.
 
 </div>
 
-### 1. Quatro direções
+### Quatro direções
 
 <div class="step">
 
 O player anda nas quatro direções? Se só anda para os lados, falta-te `up` e `down`.
 
-Em [`Keyboard`](../reference/keyboard.md#nomes-das-teclas) tens os nomes de todas as teclas. Que outras teclas podiam mexer o player?
+Em [`Keyboard`](../reference/keyboard.md#nomes-das-teclas) tens os nomes de todas as teclas. Que outras teclas podiam mexer o player? `w`, `a`, `s` e `d`?
 
 <div class="note">
 
@@ -36,7 +36,7 @@ player.move(0, -speed)
 
 </div>
 
-### 2. Uma moeda especial
+### Uma moeda especial
 
 <div class="step">
 
@@ -48,7 +48,7 @@ Em [`score`](../reference/objects.md#score-lives) vês tudo o que podes fazer co
 
 Precisa da sua **própria variável** e do seu **próprio `if`**.
 
-- declara a variável no topo
+- declara a variável no topo: `let bigCoin;`
 - cria a moeda em `start()`, com outro `radius` e outra `color`
 - faz uma função como a `catchCoin()` e chama-a no `run()`
 
@@ -60,7 +60,7 @@ player.addScore(5);
 
 </div>
 
-### 3. A tua cara
+### A tua cara
 
 <div class="step">
 
@@ -76,7 +76,7 @@ Muda `size` ou `radius` para os tamanhos, e `speed` para a velocidade.
 
 </div>
 
-### 4. Uma forma diferente
+### Uma forma diferente
 
 <div class="step">
 
@@ -100,7 +100,7 @@ O círculo usa `radius` em vez de `size`.
 
 </div>
 
-### 5. Um ecrã maior
+### Um ecrã maior
 
 <div class="step">
 
@@ -121,7 +121,7 @@ Game.createGame({
 
 </div>
 
-### 6. Um fundo
+### Um fundo
 
 <div class="step">
 
@@ -144,7 +144,7 @@ Cria o fundo **fora** de `start()`, logo a seguir a `createGame()`: o fundo fica
 
 </div>
 
-### 7. Uma imagem para o player
+### Uma imagem para o player
 
 <div class="step">
 

@@ -1,0 +1,49 @@
+{
+  "redirects": [
+    {
+      "source": "/demo",
+      "destination": "/demo/",
+      "permanent": false
+    },
+    {
+      "source": "/students",
+      "destination": "/students/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/1",
+      "destination": "/demo/1/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/2",
+      "destination": "/demo/2/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/3",
+      "destination": "/demo/3/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/2px1",
+      "destination": "/demo/2px1/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/1px1p",
+      "destination": "/demo/1px1p/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/desktop",
+      "destination": "/demo/desktop/",
+      "permanent": false
+    },
+    {
+      "source": "/demo/mobile",
+      "destination": "/demo/mobile/",
+      "permanent": false
+    }
+  ]
+}

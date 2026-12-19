@@ -16,7 +16,7 @@ Game.gameOver("GAME OVER");
 
 </div>
 
-##### Cria uma função para o inimigo apanhar o player (`touchEnemy`)
+### Cria uma função para o inimigo apanhar o player (`touchEnemy`)
 
 <div class="step">
 
@@ -87,7 +87,7 @@ Mais em [gameOver](../reference/game.md#gameovermensagem).
 
 </div>
 
-##### Usa a função no jogo
+### Usa a função no jogo
 
 <div class="step">
 
@@ -109,7 +109,7 @@ O `run()` corre **60 vezes por segundo**: assim, o jogo está sempre a verificar
 
 </div>
 
-##### Recomeça o jogo
+### Recomeça o jogo
 
 <div class="step">
 
@@ -140,6 +140,34 @@ Para o jogador saber, podes juntar a tecla à mensagem: `Game.gameOver("GAME OVE
 Mais em [restart](../reference/game.md#restart).
 
 </div>
+
+</div>
+
+##### Experimenta
+
+<div class="tryRow">
+
+<div class="pixelHand" aria-hidden="true"></div>
+
+<div class="live side gameOnly" data-engine data-before="let player; let enemy; let start = function () { player = Draw.square({ position: &quot;center&quot;, color: &quot;blue&quot; }); enemy = Draw.square({ position: &quot;center&quot;, color: &quot;red&quot; }); enemy.x = 20; enemy.speedX = 3; }; let bounceEnemy = function () { if (enemy.isOnWallX(enemy.x + enemy.speedX)) { enemy.speedX = -enemy.speedX; } };" data-after="let run = function () { bounceEnemy(); touchEnemy(); }; Keyboard.onHold({ enter: function () { if (Game.isGameOver) { Game.restart(); } } });">
+
+```js
+let touchEnemy = function () {
+  if (player.isTouching(enemy)) {
+    Game.gameOver("GAME OVER");
+  }
+};
+```
+
+</div>
+
+</div>
+
+<div class="tryText">
+
+Carrega em ▶ e vê o que acontece quando o inimigo apanha o player.\
+Clica no jogo e carrega no Enter para recomeçar.\
+Aplica a mesma lógica no teu código, com a `touchEnemy` e a tecla `enter`.
 
 </div>
 

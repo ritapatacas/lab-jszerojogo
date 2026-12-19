@@ -14,7 +14,7 @@ Queremos um inimigo que anda sozinho e não sai do ecrã. Quando o próximo pass
 
 </div>
 
-##### Cria um inimigo
+### Cria um inimigo
 
 <div class="step">
 
@@ -43,7 +43,7 @@ Com os dois, anda na diagonal.
 
 </div>
 
-##### Cria uma função para o inimigo ressaltar (`bounceEnemy`)
+### Cria uma função para o inimigo ressaltar (`bounceEnemy`)
 
 <div class="step">
 
@@ -85,7 +85,7 @@ let bounceEnemy = function () {
 <div class="note">
 
 - `enemy.x + enemy.speedX`: onde o inimigo vai estar no próximo passo. É só uma conta, como `player.x + xSpeed`
-- `isOnWallX`: o contrário de `staysOnScreenX`. Dá `true` se esse sítio **bate na parede**
+- [`isOnWallX`](../reference/objects.md#isonwall): o contrário de `staysOnScreenX`. Dá `true` se esse sítio **bate na parede**
 
 Um `if` para os lados (`isOnWallX`, com `x` e `speedX`) e outro para cima e para baixo (`isOnWallY`, com `y` e `speedY`).
 
@@ -122,7 +122,7 @@ Nas paredes dos lados, inverte o `speedX`. Em cima e em baixo, o `speedY`. A out
 
 </div>
 
-##### Usa a função no jogo
+### Usa a função no jogo
 
 <div class="step">
 
@@ -142,6 +142,33 @@ O `run()` corre **60 vezes por segundo**: assim, o jogo está sempre a verificar
 Sem esta linha, a `bounceEnemy` existe mas nunca corre: o inimigo sai do ecrã.
 
 </div>
+
+</div>
+
+##### Experimenta
+
+<div class="tryRow">
+
+<div class="pixelHand" aria-hidden="true"></div>
+
+<div class="live side" data-engine data-before="let enemy; let start = function () { enemy = Draw.square({ position: &quot;center&quot;, color: &quot;red&quot; }); enemy.speedX = 5; enemy.speedY = 3; };" data-after="let run = function () { bounceEnemy(); };">
+
+```js
+let bounceEnemy = function () {
+  if (enemy.isOnWallX(enemy.x + enemy.speedX)) {
+    enemy.speedX = -enemy.speedX;
+  }
+};
+```
+
+</div>
+
+</div>
+
+<div class="tryText">
+
+Corre o código: o inimigo ressalta nas paredes dos lados, mas sai por cima ou por baixo.\
+Escreve a condição para as paredes de cima e de baixo, com `isOnWallY`, `enemy.y` e `enemy.speedY`.
 
 </div>
 

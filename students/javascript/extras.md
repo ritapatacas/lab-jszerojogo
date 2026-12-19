@@ -86,6 +86,6 @@ Metade das vezes dá `true`. Aqui, o inimigo começa para um lado ou para o outr
 
 [← if](if.md)
 
-[Documentação →](../reference/documentation.md)
+[Glossário →](glossary.md)
 
 </div>

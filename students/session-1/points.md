@@ -18,7 +18,7 @@ Já tens uma condição que pergunta se o player toca na moeda: o `if` da `catch
 
 </div>
 
-##### Adiciona pontos
+### Adiciona pontos
 
 <div class="step">
 
@@ -47,30 +47,31 @@ Mais em [score](../reference/objects.md#score-lives).
 
 </div>
 
-##### Alternativa: os pontos do jogo
+##### Experimenta
 
-<div class="step">
+<div class="tryRow">
 
-Em vez dos pontos do player, podes usar os pontos do jogo todo, sem dono:
+<div class="pixelHand" aria-hidden="true"></div>
 
-```js {3}
+<div class="live side" data-engine data-before="let speed = 4; let player; let coin; let start = function () { player = Draw.square({ position: &quot;center&quot;, color: &quot;blue&quot; }); player.move = function (xSpeed, ySpeed) { if (player.staysOnScreenX(player.x + xSpeed)) { player.x = player.x + xSpeed; } if (player.staysOnScreenY(player.y + ySpeed)) { player.y = player.y + ySpeed; } }; player.x = 40; coin = Draw.circle({ radius: 10, color: &quot;yellow&quot;, position: &quot;random&quot; }); };" data-after="let run = function () { catchCoin(); }; Keyboard.onHold({ up: function () { player.move(0, -speed); }, down: function () { player.move(0, speed); }, left: function () { player.move(-speed, 0); }, right: function () { player.move(speed, 0); } });">
+
+```js
 let catchCoin = function () {
   if (player.isTouching(coin)) {
-    Game.score.add(1);
+    player.addScore(1);
     coin.getNewPosition();
   }
 };
 ```
 
-<div class="note">
-
-Estes pontos não voltam a 0 sozinhos: põe `Game.score.set(0);` dentro do `start()`.
-
-Usa um ou outro, não os dois: com `Game.score`, os pontos do player deixam de aparecer.
-
-Mais em [Game.score](../reference/game.md#score).
+</div>
 
 </div>
+
+<div class="tryText">
+
+Carrega em ▶, clica no jogo e apanha moedas: os pontos aparecem no canto.\
+E se cada moeda desse 5 pontos?
 
 </div>
 
@@ -82,14 +83,12 @@ Mais em [Game.score](../reference/game.md#score).
 | Os pontos sobem sem parar | O `player.addScore(1)` está dentro do `if`? |
 | Os pontos não sobem | Chamaste `catchCoin()` dentro do `run()`? |
 | Os pontos não voltam a 0 | O player é criado dentro do `start()`? |
-| Os pontos não voltam a 0 com `Game.score` | Tens `Game.score.set(0);` dentro do `start()`? |
-| Os pontos do player não aparecem | Tens também `Game.score` no código? Usa só um dos dois. |
 
 </details>
 
 <div class="next">
 
-[← Moedas](coins.md)
+[← Apanhar moedas](coins.md)
 
 [Extras →](extras.md)
 

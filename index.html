@@ -1,10 +1,2694 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-PT">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JS: do Zero ao Jogo</title>
-<link rel="icon" type="image/svg+xml" href="img/icons/favicon.svg">
-<meta http-equiv="refresh" content="0; url=editor/">
-<script>location.replace("editor/");</script>
-<style>body { background: #141414; color: #fff; font-family: system-ui, sans-serif; text-align: center; padding-top: 20vh; } a { color: #ffd60a; }</style>
-<p>A abrir o <a href="editor/">editor</a>…</p>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JS:editor</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="icon" type="image/svg+xml" href="img/icons/favicon.svg">
+  <!-- Each library from a CDN; if it fails, from another CDN (unpkg); if that fails too, from our copy in site/vendor/. -->
+  <script>function cssFallback(l) { var next = (l.getAttribute("data-fallback") || "").split(" ").filter(Boolean); if (!next.length) return; l.setAttribute("data-fallback", next.slice(1).join(" ")); l.href = next[0]; }</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/silkscreen@5.3.1/400.css" data-fallback="https://unpkg.com/@fontsource/silkscreen@5.3.1/400.css vendor/silkscreen/400.css" onerror="cssFallback(this)">
+  <style>
+    /* Same colours as the color object in the game files. */
+    :root {
+      --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000;
+      --panel: #141414;    /* top bar and line numbers */
+      --editor: #1f1f1f;   /* code background */
+      --frame: var(--yellow);   /* frame around the selected area */
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--panel); color: var(--white); font-family: system-ui, sans-serif; }
+    header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 52px; padding: 0 16px; background: var(--panel); }
+    header h1 { display: flex; align-items: center; gap: 6px; margin: 0 12px 0 0; color: var(--yellow); }
+    header button .label { display: none; }   /* the text shows as a tooltip (title) instead */
+    header button svg { flex: none; }
+    header button { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 38px; padding: 0 10px; }
+    button, select { font: inherit; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--blue); color: var(--white); cursor: pointer; }
+    button:hover, select:hover { filter: brightness(1.15); }
+    select option { background: var(--dark); color: var(--white); }
+    #help { background: var(--yellow); color: var(--dark); font-weight: 700; }
+    /* The top bar: three buttons, each with a menu that opens on hover or click */
+    #toolbar { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    #toolbar .group { position: relative; }
+    #toolbar .groupBtn { background: #4a4a4a; }
+    #toolbar > .group > .groupBtn, #toolbar > #run, #toolbar > #live, #toolbar > #help { width: 34px; min-width: 0; height: 34px; padding: 0; }   /* all square, the same size */
+    #fileBtn { background: var(--blue) !important; }
+    #run { background: var(--red); }                     /* runs once: a play, red */
+    #live { background: #4a4a4a; color: #9a9a9a; }       /* runs by itself: a lightning bolt, grey when off, yellow when on */
+    #live.on { background: var(--yellow); color: var(--dark); }
+    #toolbar .menu { display: none; position: absolute; top: 100%; right: 0; z-index: 60; flex-direction: column; gap: 1px; width: max-content; margin-top: 6px; padding: 4px; border: 2px solid #444; border-radius: 0; background: #141414; box-shadow: 4px 4px 0 #000; }   /* pixel look: square, hard shadow */
+    #toolbar .menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }   /* a bridge: the pointer can go from the button to the menu */
+    #toolbar .group:hover > .menu, #toolbar .group.open > .menu { display: flex; }
+    #toolbar .group:hover > .groupBtn, #toolbar .group.open > .groupBtn { filter: brightness(1.15); }
+    header .menu button { justify-content: flex-start; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border-radius: 0; background: none; color: var(--white); font: 400 1.3rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; text-align: left; }
+    header .menu button:hover { background: #2a2a2a; filter: none; }
+    header .menu button .label { display: inline; white-space: nowrap; }
+    header .menu button svg { width: 18px; color: #bdbdbd; }
+    header .menu .foldIcon { display: inline-flex; }
+    header .menu kbd { margin-left: auto; padding-left: 10px; color: #8a8a8a; font: 400 1.1rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    header .menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 2px solid #333; }
+    /* on / off and the chosen way to run: a yellow mark */
+    header .menu button[aria-checked="true"] { color: var(--yellow); }
+    header .menu button[aria-checked="true"] svg { color: var(--yellow); }
+    #leaveWarn[aria-checked="false"] svg { opacity: 0.6; }
+    #status { align-self: flex-end; padding-bottom: 14px; text-transform: uppercase; font: 12px/1 "Silkscreen", ui-monospace, Menlo, Consolas, monospace; color: #8a8a8a; }
+    main { flex: 1; display: flex; min-height: 0; }
+    #splitter { position: relative; z-index: 30; flex: none; width: calc(var(--frameWidth) + 4px); cursor: col-resize; background: #262626; touch-action: none; }   /* a little thicker than the frames' sides */
+    #splitter { margin-top: calc(var(--tabsHeight, 0px) - var(--frameWidth)); }   /* from the tabs bars' bottom line down: the height of the panels */
+    #splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; }   /* easier to grab than its 4px */
+    /* A grip in the middle (three pixel dots): it can be dragged. Lighter grey on hover. */
+    #splitter { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='16' shape-rendering='crispEdges' fill='%23666'%3E%3Crect x='1' y='0' width='2' height='2'/%3E%3Crect x='1' y='7' width='2' height='2'/%3E%3Crect x='1' y='14' width='2' height='2'/%3E%3C/svg%3E") center / 4px 16px no-repeat, #262626; }
+    #splitter:hover, #splitter.dragging { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='16' shape-rendering='crispEdges' fill='%23eee'%3E%3Crect x='1' y='0' width='2' height='2'/%3E%3Crect x='1' y='7' width='2' height='2'/%3E%3Crect x='1' y='14' width='2' height='2'/%3E%3C/svg%3E") center / 4px 16px no-repeat, #555; }
+    #left, #right { position: relative; min-width: 0; }
+    #left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #editor { position: relative; z-index: 0; flex: 1; min-height: 0; background: var(--editor); }   /* its own layer: Monaco's pop-ups stay under the tabs */
+    /* The tab above the code: game.js */
+    #tabs { position: relative; z-index: 20; flex: none; display: flex; justify-content: flex-end; gap: 2px; padding: 6px 8px 0; background: var(--panel); }   /* above Monaco's pop-ups */
+    /* The open file is a tab of the frame's colour: yellow, joined to the yellow frame when the code is selected
+       (the tabs sit above the frame, on a line of its colour), a darker yellow when it is not. */
+    #tabs { border-bottom: var(--frameWidth) solid #333; }
+    #left.active #tabs { border-bottom-color: var(--blue); }   /* the code is blue */
+    #left.active:not([data-panel=""]) #tabs { border-bottom-color: var(--red); }   /* a tab that moved there keeps its colour */
+    #left.active[data-panel="docs"] #tabs { border-bottom-color: var(--yellow); }
+    #codeTab { text-transform: none; letter-spacing: 0; }
+    .tabBar #codeTab.active { background: #2f5fa8; }
+    #left.active #codeTab.active { background: var(--blue); }
+    /* Tabs on top of the right panel: Jogo, Documentação, Ecrã. Like the tabs of the code: the open one sits on a line
+       of its colour, the top of the frame around the panel (red for the game and the screen, blue for the docs). */
+    .tabBar { position: relative; z-index: 20; flex: none; display: flex; gap: 2px; padding: 6px 8px 0; background: var(--panel); border-bottom: var(--frameWidth) solid #333; }
+    .tabBar button { padding: 8px 18px; border-radius: 6px 6px 0 0; background: #262626; color: #9a9a9a; font: 14px ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+    .tabBar button:hover:not(.active) { background: #333; color: var(--white); }
+    .tabBar button.active { margin-bottom: calc(-1 * var(--frameWidth)); padding-bottom: calc(8px + var(--frameWidth)); background: #b33a3a; color: var(--white); font-weight: 700; }   /* not selected: a darker red */
+    /* Panel not in use: its tab stays above the grey line (the line runs over, it does not join the tab). */
+    #left:not(.active) #tabs button.active, :is(#right, #low):not(.active) .tabBar button.active { margin-bottom: 0; padding-bottom: 8px; }
+    :is(#left, #right, #low).active > .tabBar button.active { background: var(--red); }
+    :is(#right, #low).active .tabBar { border-bottom-color: var(--red); }
+    .tabBar button.alert:not(.active) { background: #3b1515; color: #ff8a8a; }   /* an error in the game while another tab is open */
+    :is(#left, #right, #low)[data-panel="docs"] > .tabBar button.active { background: #a88a12; color: var(--dark); }      /* the documentation is yellow */
+    :is(#left, #right, #low).active[data-panel="docs"] > .tabBar button.active { background: var(--yellow); }
+    :is(#right, #low).active[data-panel="docs"] .tabBar { border-bottom-color: var(--yellow); }
+    #docs { flex: 1; width: 100%; border: 0; min-height: 0; background: #fff; }
+    /* Jogo, Documentação and Ecrã (.pane) can each be in the right panel, in the editor's panel (next to game.js), under the code (#low)
+       or in a window of its own. Each place shows one at a time (.open; data-panel of the place, empty in #left for the code).
+       The panes never leave #right in the page, because an iframe that moves loads again: in the editor's panel (.code) and under
+       the code (.low), they are only drawn over the place (#editor and #lowSlot, see placePanes). */
+    .pane { display: none; position: relative; flex: 1; flex-direction: column; width: 100%; min-height: 0; background: #000; }
+    .pane.open { display: flex; }
+    #right .pane.low, #right .pane.code { position: fixed; z-index: 1; }   /* (#right: stronger than the position of #stream) */
+    .pane.low { left: var(--lowLeft); top: var(--lowTop); width: var(--lowWidth); height: var(--lowHeight); }
+    .pane.code { left: var(--codeLeft); top: var(--codeTop); width: var(--codeWidth); height: var(--codeHeight); }
+    #left:not([data-panel=""]) #editor { visibility: hidden; }
+    /* No tabs in the right panel: the editor's panel takes all the width (#right stays, with no size: the panes are in it) */
+    body.onePanel #left { flex: 1 1 0 !important; }
+    body.onePanel #right { flex: 0 0 0 !important; }
+    body.onePanel :is(#rightTabs, #splitter), body.onePanel #right::after { display: none; }
+    .tabBar button[hidden] { display: none; }
+    .tabBar button[data-panel] { touch-action: none; }   /* they can be dragged */
+    .tabBar button.away { opacity: 0.55; }   /* in a window of its own: a click goes to it */
+    .tabBar button.away::after { content: ""; display: inline-block; width: 11px; height: 9px; margin-left: 8px; background: currentColor; -webkit-mask: var(--awayIcon); mask: var(--awayIcon); }
+    :root { --awayIcon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h11v9h-11zM1 1v7h9v-7z' fill-rule='evenodd'/%3E%3Cpath d='M5 4h4v3h-4z'/%3E%3C/svg%3E") center / contain no-repeat; }
+    #moveMenu { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: 1px; padding: 4px; border: 2px solid #444; background: #141414; box-shadow: 4px 4px 0 #000; }   /* like the menus of the top bar */
+    #moveMenu[hidden] { display: none; }
+    #moveMenu button { height: 32px; padding: 0 12px 0 8px; border-radius: 0; background: none; color: var(--white); font: 400 1.3rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; text-align: left; white-space: nowrap; }
+    #moveMenu button:hover:not(:disabled), #moveMenu button:focus-visible { background: #2a2a2a; outline: none; filter: none; }
+    #moveMenu button[aria-checked="true"] { color: var(--yellow); }
+    #moveMenu button:disabled:not([aria-checked="true"]) { color: #666; }
+    #moveMenu button:disabled { cursor: default; filter: none; }
+    /* While a tab is dragged: the places where it can be dropped */
+    #dropZones { position: fixed; inset: 0; z-index: 80; cursor: grabbing; }
+    #dropZones[hidden] { display: none; }
+    #dropZones div { position: fixed; display: flex; align-items: center; justify-content: center; padding: 12px; border: 4px dashed #777; background: rgba(0, 0, 0, 0.72); color: #bdbdbd; text-align: center; font: 400 1.6rem/1.1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #dropZones div.over { border-color: var(--yellow); color: var(--yellow); background: rgba(40, 34, 0, 0.82); }
+    #dropZones div[data-to="window"] { background: rgba(0, 0, 0, 0.94); }   /* the top bar: darker */
+    #dropZones div[data-to="window"].over { background: rgba(24, 20, 0, 0.96); }
+    #paneNote { position: fixed; top: 84px; right: 24px; z-index: 90; max-width: 380px; padding: 10px 14px; border: 2px solid var(--yellow); background: #141414; color: #e5e5e5; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }   /* for a few seconds */
+    #paneNote[hidden] { display: none; }
+    /* Under the code */
+    #low { position: relative; flex: none; display: flex; flex-direction: column; height: 45%; min-height: 120px; max-height: calc(100% - 200px); background: var(--dark); }
+    #low[hidden] { display: none; }
+    #lowSlot { flex: 1; min-height: 0; }
+    #lowResize { position: absolute; top: calc(-1 * var(--frameWidth)); left: 0; right: 0; z-index: 21; height: var(--frameWidth); cursor: ns-resize; touch-action: none; }   /* on the line at the end of the code */
+    #lowResize:hover, #lowResize.dragging { background: var(--yellow); }
+    /* The page of a window of its own: only the pane */
+    body.popout { overflow: hidden; background: #000; }
+    body.popout #streamFull { display: none; }
+    #stream { background: #000; }
+    /* Over the stream, top right: picture-in-picture and full screen, as icons (clearer when the pointer is over the stream) */
+    #stream { position: relative; }
+    #streamBar { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; opacity: 0.55; transition: opacity 0.15s; }
+    #stream:hover #streamBar, #streamBar:focus-within { opacity: 1; }
+    #streamBar button { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 0; background: rgba(20, 20, 20, 0.8); color: var(--white); clip-path: var(--pixel); }
+    #streamBar button:hover { color: var(--yellow); filter: none; }
+    #streamBar button.on { color: var(--yellow); }
+    #streamFrame { flex: 1; width: 100%; min-height: 0; border: 0; background: #000; }
+    #right { flex: 1.2; display: flex; flex-direction: column; background: var(--dark); }
+    /* The frame around the selected panel (and the line under the tabs that joins it): --frameWidth thick */
+    :root { --frameWidth: 6px; }
+    /* Pixelated corners: two 2px steps, like the buttons of the documentation's bottom bar. */
+    :root {
+      --pixel: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+        100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+        4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+      --pixelTop: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% 100%, 0 100%);
+    }
+    #toolbar > .group > .groupBtn, #toolbar > #run, #toolbar > #live, #toolbar > #help { border-radius: 0; clip-path: var(--pixel); }
+    #tabs button, .tabBar button, #consoleTitle { border-radius: 0; clip-path: var(--pixelTop); }   /* tabs: only the top corners */
+    /* Frame drawn on top (nothing changes size): grey, and in the panel's colour when it is the one in use. */
+    #left::after, #right::after, #low::after { content: ""; position: absolute; inset: 0; border: var(--frameWidth) solid #333; pointer-events: none; z-index: 5; }
+    #left::after { bottom: var(--lowSpace, 0px); }   /* only the code and the console: what is under them has its own */
+    #left.active::after { border-color: var(--blue); }
+    #left.active:not([data-panel=""])::after { border-color: var(--red); }
+    #left.active[data-panel="docs"]::after { border-color: var(--yellow); }
+    :is(#right, #low).active::after { border-color: var(--red); }
+    :is(#right, #low).active[data-panel="docs"]::after { border-color: var(--yellow); }
+    /* Bottom-right corner of the game: 💡 tips and 🎯 objetivos, each opening a small panel above it */
+    #corner { position: absolute; right: 12px; bottom: calc(var(--errorsHeight, 0px) + 12px); z-index: 6; display: flex; gap: 8px; }
+    /* like the buttons of the top bar, a little bigger */
+    #corner > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 0; clip-path: var(--pixel); background: #4a4a4a; }
+    #corner .icon { display: block; width: 24px; height: 24px; background: var(--white); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+    #corner .icon.trophy { width: 19px; height: 19px; -webkit-mask-image: url(img/icons/trophy.svg); mask-image: url(img/icons/trophy.svg); }
+    #corner .icon.bulb { width: 19px; height: 19px; -webkit-mask-image: url(img/icons/bulb.svg); mask-image: url(img/icons/bulb.svg); }
+    .cornerPanel { position: absolute; right: 12px; bottom: calc(var(--errorsHeight, 0px) + 62px); z-index: 6; width: 320px; max-width: calc(100% - 24px); max-height: calc(100% - 110px); overflow: auto; padding: 10px 14px; border: 1px solid #444; border-radius: 10px; background: #141414; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+    .cornerPanel ul { list-style: none; margin: 0; padding: 0; }
+    #goalsPanel li { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; color: var(--yellow); }
+    #goalsPanel li.done { color: #4ade80; }
+    #goalsPanel .stopped { margin: 0 0 8px; padding: 6px 8px; background: var(--red); color: var(--white); }
+    #goalsPanel li .mark { flex: none; width: 1.1em; }
+    #goalsPanel li .text { flex: 1; }
+    #goalsPanel li .help { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--yellow); background: none; color: var(--yellow); font: 700 12px ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+    #goalsPanel li .help:hover { background: var(--yellow); color: var(--dark); }
+    /* the tips button shows only when there are tips: then the bulb is yellow and bounces gently */
+    #tipsBtn[hidden] { display: none; }
+    #tipsBtn.has .icon { background: var(--yellow); animation: tipBounce 2.4s ease-in-out infinite; }
+    @keyframes tipBounce { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-2px); } }
+    @media (prefers-reduced-motion: reduce) { #tipsBtn.has .icon { animation: none; } }
+    #tipsPanel li { display: block; padding: 4px 0 2px; color: #e5e5e5; cursor: pointer; }
+    /* one tip at a time: ‹ 1 / 3 › */
+    #tipsPanel .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #262626; color: #9a9a9a; font-size: 0.8rem; }
+    #tipsPanel .nav button { width: 30px; height: 26px; padding: 0; border-radius: 6px; background: #4a4a4a; color: var(--white); font: 700 15px ui-monospace, Menlo, Consolas, monospace; }
+    #tipsPanel .nav button:disabled { opacity: 0.3; cursor: default; filter: none; }
+    #tipsPanel li:hover { color: #fff; }
+    #tipsPanel li p { margin: 0; }
+    #tipsPanel li p + p { margin-top: 4px; color: #7dd3fc; }
+    #tipsPanel li code { padding: 0 3px; border-radius: 3px; background: #262626; color: #ffcb6b; }
+    #tipsPanel .empty { margin: 0; color: #8a8a8a; }
+
+    /* Monaco has no side padding for the code, so the last 14px of the dark line-number bar are painted with the code colour. */
+    /* The fold arrow (⌄ ›): in the dark part of the bar, after the numbers, not under the code-coloured strip. */
+    /* On a line that can fold, the fold arrow (⌄ ›) takes the place of the line number (--lnLeft/--lnWidth come from the editor's layout, see foldOnNumbers). */
+    #editor .monaco-editor .margin .cldr { left: var(--lnLeft, 0px) !important; width: var(--lnWidth, 30px) !important; font-size: 14px !important; justify-content: flex-end; padding-right: 2px; box-sizing: border-box; cursor: pointer; }
+    #editor .monaco-editor .margin-view-overlays > div:has(> .cldr) > .line-numbers { visibility: hidden; }
+    #editor .monaco-editor .line-numbers { font-size: 0.85em; }   /* the line numbers a little smaller than the code */
+    #editor .monaco-editor .margin::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 14px; background: var(--editor); pointer-events: none; }
+    /* Scrollbars: darker grey track. */
+    #editor .monaco-editor .scrollbar { background: var(--panel); }
+    /* Pixelated scrollbars: square, no rounded ends, the thumb set in from the track by 2px. */
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-track { background: #141414; }
+    ::-webkit-scrollbar-thumb { background: #4a4a4a; border: 2px solid #141414; border-radius: 0; }
+    ::-webkit-scrollbar-thumb:hover { background: #6a6a6a; }
+    ::-webkit-scrollbar-corner { background: #141414; }
+    @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #4a4a4a #141414; } }
+    /* The "?" button: a window with the kinds of help (pixel look, like the menus of the top bar) */
+    #helpModal { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
+    #helpModal.open { display: flex; }
+    #helpModal .box { position: relative; width: 100%; max-width: 360px; padding: 18px 18px 14px; border: 2px solid var(--yellow); border-radius: 0; background: #141414; box-shadow: 6px 6px 0 #000; }
+    #helpModal h2 { margin: 0 0 12px; color: var(--yellow); font: 400 1.9rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #helpModal .close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; border-radius: 0; background: none; color: #8a8a8a; font: 400 1.6rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #helpModal .close:hover { color: var(--white); filter: none; }
+    #helpModal .option { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 8px; padding: 10px 12px; border: 2px solid #333; border-radius: 0; background: #1f1f1f; color: var(--white); text-align: left; }
+    #helpModal .option:hover, #helpModal .option:focus-visible { border-color: var(--yellow); background: #262626; filter: none; outline: none; }
+    #helpModal .option .ico { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; color: var(--yellow); }
+    #helpModal .option .ico.trophy { height: 22px; background: var(--yellow); -webkit-mask: url(img/icons/trophy.svg) center / 22px no-repeat; mask: url(img/icons/trophy.svg) center / 22px no-repeat; }
+    #helpModal .option strong { display: block; font: 400 1.45rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #helpModal .option kbd { align-self: flex-start; margin-left: auto; color: #8a8a8a; font: 400 1.1rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #helpModal .option small { display: block; margin-top: 2px; color: #9a9a9a; font: 12px ui-monospace, Menlo, Consolas, monospace; }
+    /* Tutorial: the rest of the screen goes dark, each part it explains gets a yellow frame and a balloon with the explanation */
+    #tour { position: fixed; inset: 0; z-index: 95; }
+    #tour[hidden] { display: none; }
+    #tour .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* While the tutorial is open, the tabs are only shown: not clickable, and all in grey (the tutorial opens them itself) */
+    body.touring #tabs button, body.touring #rightTabs button { pointer-events: none; background: #262626 !important; color: #bdbdbd !important; }
+    body.touring #rightTabs button.tourClick { pointer-events: auto; }   /* the one tab a step asks to click */
+    #tour .frames { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #tour .frames path { fill: none; stroke: var(--yellow); stroke-width: 3; shape-rendering: crispEdges; }
+    #tour .balloon { position: absolute; max-width: 340px; padding: 10px 14px; border: 9px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1z'/%3E%3Cpath fill='%23fff' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1z'/%3E%3C/svg%3E") 3 fill / 9px stretch; color: #111; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; }   /* a pixel speech balloon: white, a black outline, corners in steps */
+    #tour .balloon { display: flex; align-items: flex-end; gap: 14px; }
+    #tour .balloon .go { flex: none; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0 0 0 3px; border: 3px solid #111; border-radius: 0; background: var(--yellow); color: #111; cursor: pointer;
+      clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)); }   /* next: a small yellow pixel button */
+    #tour .balloon .go:hover, #tour .balloon .go:focus-visible { filter: brightness(1.1); outline: none; background: #ffe45c; }
+    #tour .balloon strong { padding: 0 2px; background: var(--yellow); color: #111; }   /* the words that matter: highlighted */
+    #tour .balloon .num { margin-right: 8px; color: #111; font: 400 1.7rem/0.8 "VT323", ui-monospace, Menlo, Consolas, monospace; vertical-align: -2px; }   /* the number of the step */
+    /* the balloon's tail: at the bottom left, going down and out, towards the part it talks about */
+    #tour .balloon::before { content: ""; position: absolute; left: -2px; bottom: -37px; width: 40px; height: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8' width='40' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M3 0h1v1h-1zM9 0h1v1h-1zM2 1h1v1h-1zM8 1h1v1h-1zM2 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1z'/%3E%3Cpath fill='%23fff' d='M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1z'/%3E%3C/svg%3E") center / 40px 32px no-repeat; }
+    #tour .balloon.toRight::before { left: auto; right: -2px; transform: scaleX(-1); }   /* on the left of its part: the tail at the bottom right */
+    #tour .balloon.up::before { bottom: auto; top: -37px; transform: scaleY(-1); }   /* under what it talks about: the tail at the top left, going up */
+    #tour .balloon.up.toRight::before { transform: scale(-1, -1); }   /* on the left of it: the tail at the top right, going up and right */
+    #tour .controls { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid #444; background: #141414; box-shadow: 4px 4px 0 #000; }
+    #tour .controls .count { min-width: 44px; color: #8a8a8a; text-align: center; font: 400 1.3rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #tour .controls button { height: 32px; padding: 0 12px; border-radius: 0; background: #2a2a2a; color: var(--white); font: 400 1.3rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #tour .controls button.main { background: var(--yellow); color: var(--dark); }
+    #tour .controls button[hidden] { display: none; }
+    /* the clicks go through the dark to the parts that are shown (the holes), so a step can ask for a click there */
+    #tour { pointer-events: none; }
+    #tour .shade path { pointer-events: visiblePainted; }
+    #tour .balloon, #tour .controls { pointer-events: auto; }
+    /* a pixel hand under the tab to click, bouncing */
+    #tour .hand { position: absolute; width: 48px; height: 54px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18' width='48' height='54' shape-rendering='crispEdges'%3E%3Cpath fill='%23111' d='M6 0h1v1h-1zM7 0h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM5 10h1v1h-1zM15 10h1v1h-1zM2 11h1v1h-1zM15 11h1v1h-1zM2 12h1v1h-1zM15 12h1v1h-1zM3 13h1v1h-1zM14 13h1v1h-1zM3 14h1v1h-1zM14 14h1v1h-1zM4 15h1v1h-1zM13 15h1v1h-1zM4 16h1v1h-1zM13 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1z'/%3E%3Cpath fill='%23fff' d='M6 1h1v1h-1zM7 1h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1z'/%3E%3C/svg%3E") center / 48px 54px no-repeat; filter: drop-shadow(3px 3px 0 #000); animation: tourBounce 0.8s ease-in-out infinite; }
+    @keyframes tourBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+    @media (prefers-reduced-motion: reduce) { #tour .hand { animation: none; } }
+    #tour .controls button:disabled { opacity: 0.4; cursor: default; filter: none; }
+    #publishModal { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
+    #publishModal.open { display: flex; }
+    #publishModal .box { position: relative; width: 100%; max-width: 420px; max-height: 92vh; overflow: auto; box-sizing: border-box; padding: 18px 20px; border: 2px solid var(--yellow); background: #141414; box-shadow: 6px 6px 0 #000; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--white); }
+    #publishModal h2 { margin: 0 0 12px; color: var(--yellow); font: 400 1.9rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #publishModal .close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; background: none; color: #8a8a8a; font: 400 1.6rem/1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #publishModal .close:hover { color: var(--white); filter: none; }
+    #publishModal p { margin: 0 0 12px; overflow-wrap: anywhere; }
+    #publishModal a { color: var(--yellow); }
+    #publishModal .small { color: #a8a8a8; font-size: 12px; }
+    #publishModal .bad { padding: 8px 10px; background: #5c1d1d; font-size: 13px; }
+    #publishModal .big { color: #4ade80; font: 400 1.6rem/1.1 "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    #publishModal label { display: block; margin-bottom: 4px; }
+    #publishModal input[type="text"] { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 8px 10px; border: 2px solid #444; border-radius: 0; background: #1f1f1f; color: var(--white); font: inherit; }
+    #publishModal input[type="text"]:focus { border-color: var(--yellow); outline: none; }
+    #publishModal .check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 12px; cursor: pointer; }
+    #publishModal .check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--yellow); }
+    #publishModal .go, #publishModal .plain { display: inline-block; margin: 0 8px 12px 0; padding: 8px 14px; border-radius: 0; font: 700 13px ui-monospace, Menlo, Consolas, monospace; }
+    #publishModal .go { background: var(--yellow); color: #000; }
+    #publishModal .go:disabled { opacity: 0.35; cursor: default; filter: none; }
+    #publishModal .plain { background: #333; color: var(--white); }
+    #publishModal .steps { margin: 0 0 8px; padding: 0; list-style: none; }
+    #publishModal .steps li { padding: 4px 0; }
+    #publishModal .steps li::before { content: "✓ "; color: #4ade80; }
+    #publishModal .steps li.done { color: #a8a8a8; }
+    #publishModal .steps li.now::before { content: "▸ "; color: var(--yellow); }
+    #publishModal .now { animation: publishWait 1.2s ease-in-out infinite alternate; }
+    @keyframes publishWait { to { opacity: 0.45; } }
+    #versions { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; padding: 16px; }
+    #versions.open { display: flex; }
+    #versions .box { width: 100%; max-width: 420px; background: var(--panel); border: 2px solid var(--yellow); border-radius: 10px; padding: 20px 24px; }
+    #versions h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--yellow); }
+    #versions p { margin: 0 0 14px; opacity: 0.75; font-size: 0.95rem; }
+    #versions .hint { margin: 14px 0 0; font-size: 0.8rem; opacity: 0.5; }
+    #versions button { display: block; width: 100%; margin-bottom: 8px; padding: 10px 14px; text-align: left; background: #262626; }
+    #versions button:hover { background: var(--blue); filter: none; }
+    #versions button strong { display: block; }
+    #versions button span { font-size: 0.85rem; opacity: 0.75; }
+    #versions button[hidden] { display: none; }
+    #versionCategories { display: flex; gap: 8px; margin-bottom: 12px; }
+    #versionCategories button { flex: 1; text-align: center; }
+    #versionList { max-height: 55vh; overflow-y: auto; }
+    #versionList > button { display: none; }
+    #versionList[data-category="start"] > button[data-category="start"],
+    #versionList[data-category="sessions"] > button[data-category="sessions"],
+    #versionList[data-category="extras"] > button[data-category="extras"],
+    #versionList[data-category="students"] > button[data-category="students"] { display: block; }
+    #studentVersions { max-height: 45vh; overflow-y: auto; margin: 0 0 8px; padding: 0; list-style: none; }
+    #studentVersions button { margin: 0; }
+    #loading { font: 14px ui-monospace, Menlo, Consolas, monospace; }   /* messages in the code area: monospace, like the code */
+    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; color: var(--white); opacity: 0.6; }
+    #game { flex: 1; width: 100%; border: 0; min-height: 0; }
+    #console { position: relative; flex: none; display: flex; flex-direction: column; background: var(--panel); }
+    /* The console's tab: only the tab, on the right, over the code (no bar across). Open, it sits on the console's box. */
+    #consoleBar { position: absolute; right: 12px; bottom: 100%; z-index: 6; display: flex; font-size: 0.8rem; color: var(--white); cursor: pointer; user-select: none; }
+    #consoleTitle { order: 2; padding: 9px 16px 9px; border-radius: 0; clip-path: var(--pixelTop); background: var(--blue); text-transform: uppercase; letter-spacing: 0.05em; font: 700 12px ui-monospace, Menlo, Consolas, monospace; transition: background 0.15s; }
+    #consoleTitle.unread { background: var(--red); }
+    #consoleTitle { position: relative; z-index: 6; }   /* in front of the frame of the selected panel (z-index 5) */
+    /* Nothing written in the console: the tab, its line and its box are grey. */
+    #console:has(#logs:empty) #consoleTitle { background: #333; }   /* the grey of the frames */
+    #console.open:has(#logs:empty) #logs { border-color: #333; }
+    #consoleBar:hover #consoleTitle { filter: brightness(1.15); }
+    #consoleResize { display: none; position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: var(--frameWidth); cursor: ns-resize; background: transparent; touch-action: none; }   /* on the box's top line */
+    #consoleResize:hover, #consoleResize.dragging { background: var(--yellow); }
+    #console.open #consoleResize { display: block; }
+    /* ⊗ in the top-right corner of the console, only when there is something to clear */
+    #logsBox { position: relative; }
+    #clearLogs { display: none; position: absolute; top: 6px; right: 18px; }
+    #console.open #logs:not(:empty) ~ #clearLogs { display: flex; }
+    #clearLogs { padding: 2px; background: var(--panel); border: 0; color: #9a9a9a; }
+    #clearLogs:hover { color: var(--white); filter: none; }
+    #logs { display: none; height: 170px; overflow: auto; padding: 0 12px 8px; font: var(--codeSize, 13px)/1.5 ui-monospace, Menlo, Consolas, monospace; }
+    #console.open #logs { display: block; border: var(--frameWidth) solid var(--blue); }   /* the same colour as the tab: tab and console are one piece */
+    #logs .line { white-space: pre-wrap; word-break: break-word; padding: 3px 0; border-bottom: 1px solid #262626; }
+    #logs .arg + .arg { margin-left: 0.6em; }
+    #logs .k { color: #ffcb6b; }
+    #logs .s { color: #a5e075; }
+    #logs .n { color: #ff9e64; }
+    #logs .w { color: #c792ea; }
+    #logs .f { color: #82aaff; }
+    #logs .p { color: #f07178; }
+    #logs .c { color: #6c7a99; font-style: italic; }
+    #logs .warn { color: var(--yellow); }
+    #logs .tip { color: #7dd3fc; cursor: pointer; }   /* a tip about the code (TumoErrors.lint): click to go to its line */
+    #logs .tip:hover { background: #1e293b; }
+    #logs .tip .where { font-weight: bold; }
+    #logs .tip code { padding: 0 3px; border-radius: 3px; background: #0f172a; }
+    #logs .docLink { margin-left: 8px; }
+    #logs .error { color: var(--red); }
+    /* Marks in the code where the error is (from TumoErrors.marks): the line to fix (red number, blinking),
+       the bracket that opens the block (yellow), and a faint bracket where one is missing. */
+    @keyframes errBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    #editor .err-line { background: rgba(239, 68, 68, 0.22); }
+    #editor .err-line.blink { animation: errBlink 1s ease-in-out infinite; }
+    #editor .err-num { color: var(--red) !important; font-weight: 700; }
+    #editor .err-num.blink { animation: errBlink 1s ease-in-out infinite; }
+    #editor .err-spot { background: rgba(239, 68, 68, 0.45); border-bottom: 2px solid var(--red); }
+    #editor .err-ghost { color: var(--red) !important; font-weight: 700; }
+    #editor .err-ghost.blink { animation: errBlink 1s ease-in-out infinite; }
+    #editor .err-open { background: rgba(255, 214, 10, 0.15); outline: 2px solid var(--yellow); color: var(--yellow) !important; font-weight: 700; }
+    #editor .err-open-num { color: var(--yellow) !important; font-weight: 700; }
+    #editor .err-swap { text-decoration: line-through; }   /* a character to change for the faint one before it */
+    /* The code that is missing, drawn between the lines and blinking (it is not in the file until it is accepted or written). */
+    .ghost-code { z-index: 5; white-space: pre; color: #a3adbf; background: rgba(255, 255, 255, 0.035); box-shadow: inset 2px 0 0 var(--blue); user-select: none; -webkit-user-select: none; cursor: default; }
+    @keyframes ghostBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .ghost-code .text { animation: ghostBlink 1.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .ghost-code .text { animation: none; } }
+    /* its buttons: in the right corner of what is in sight (--ghostRight: see keepGhostButtons) */
+    .ghost-code .actions { position: absolute; top: 1px; left: calc(var(--ghostRight, 100%) - 6px); display: flex; gap: 4px; transform: translateX(-100%); }
+    .ghost-code button { display: flex; align-items: center; justify-content: center; width: 24px; height: 18px; padding: 0; border-radius: 4px; background: #3a3f4b; color: var(--white); }
+    .ghost-code button svg { width: 15px; height: 15px; margin: 0 !important; }
+    .ghost-code .accept { background: var(--blue); }
+    .ghost-code .accept svg { width: 10px; height: 10px; }   /* 1px each pixel: as wide as the x */
+    /* over the message: the error before (left), a title, and the next one (right) */
+    #errors .bar { display: grid; grid-template-columns: 24px 1fr 24px; align-items: center; min-height: 24px; margin-bottom: 6px; white-space: normal; }
+    #errors .bar h4 { grid-column: 2; margin: 0; text-align: center; text-transform: uppercase; font: 700 1.25rem/1.25 "VT323", ui-monospace, Menlo, Consolas, monospace; }   /* like the h4 of the docs */
+    #errors .bar .step { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border-radius: 0; clip-path: var(--pixel); background: #0006; color: var(--white); }
+    #errors .bar .step svg { flex: none; width: 15px; height: 15px; margin: 0 !important; }
+    #errors .bar .next { grid-column: 3; }
+    /* the small icon buttons of a message: to the documentation (blue), and to the place in the code */
+    .docLink, .showCode { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; padding: 0; border-radius: 0; clip-path: polygon(0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0, 18px 0, 18px 2px, 20px 2px, 20px 4px, 22px 4px, 22px 6px, 24px 6px, 24px 18px, 22px 18px, 22px 20px, 20px 20px, 20px 22px, 18px 22px, 18px 24px, 6px 24px, 6px 22px, 4px 22px, 4px 20px, 2px 20px, 2px 18px, 0 18px); vertical-align: middle; background: var(--blue); color: var(--white); text-decoration: none; white-space: normal; cursor: pointer; }   /* a circle in steps of 2px, like the one of the icon */
+    .docLink:hover, .showCode:hover { filter: brightness(1.15); }
+    .docLink svg, .showCode svg { flex: none; margin: 0 !important; }
+    /* at the end of a text: the margins above and below keep the line almost as tall as the others */
+    #errors .docLink, #errors .showCode { margin: -2px 0; }
+    #errors .do > .showCode { flex: none; margin: 6px 0 0; }   /* beside the highlight, not inside */
+    #errors .showCode[aria-pressed="true"] { background: var(--white); color: var(--blue); }   /* the code is showing */
+    .monaco-hover img { vertical-align: -5px; }
+    #errors .hint { display: block; padding: 8px 14px 10px; }   /* the texts, with air around them */
+    /* every problem is there, one over the other, and only one is seen: the box has the height of the tallest */
+    #errors .hints { display: grid; }
+    #errors .hints > .hint { grid-area: 1 / 1; min-width: 0; }
+    #errors .hints > .other { visibility: hidden; }
+    #errors .hint code { font-family: inherit; padding: 0 4px; border-radius: 4px; background: #0006; }
+    /* what to do (after "→" in the hint): on its own line, stronger */
+    #errors .do { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; }   /* the bug or the hand, and the text beside it */
+    #errors .do > .pix { flex: none; margin: 9px 0 0 !important; }
+    #errors .do:first-child > .pix { margin: 6px 1px 0 !important; }   /* the bug is 2px smaller than the hand: centred over it */
+    #errors .do:first-child { margin-top: 0; }
+    #errors .said { padding: 4px 0; }
+    #errors .todo { padding: 8px 12px; border-radius: 4px; background: #991b1b; color: var(--white); }
+    #errors .todo code { background: #0006; color: var(--white); }
+    #errors { display: none; margin: 0; padding: 10px 12px; background: var(--red); color: var(--white); font: 13.5px/1.5 ui-monospace, monospace; white-space: pre-wrap; }   /* one size for all its text */
+    @media (max-width: 800px) { main { flex-direction: column; } #splitter { display: none; } #left, #right { flex: 1 1 0 !important; } }
+    /* Side by side: one head bar. The logo and the buttons sit in the row of the tabs: the code's tabs are on the right
+       of their panel (room for the logo), the game's tabs on the left of theirs (room for the buttons). */
+    @media (min-width: 801px) {
+      body { position: relative; --headHeight: 66px; }
+      header { position: absolute; top: 0; left: 0; right: 0; z-index: 40; height: var(--headHeight); align-items: center; padding: 0 28px; flex-wrap: nowrap; background: none; pointer-events: none; }
+      header > * { pointer-events: auto; }
+      #tabs, #rightTabs { height: calc(var(--headHeight) + var(--frameWidth)); align-items: flex-end; }
+      body.onePanel #tabs { padding-right: calc(var(--toolbarWidth, 220px) + 44px); }   /* the buttons are over this panel */
+      /* tabs as tall as the buttons (38px), so the logo, the buttons and the tabs share the same middle line */
+      #tabs button, .tabBar button { padding: 9px 14px; font-size: 13px; }
+      #tabs button.active, .tabBar button.active { padding-bottom: calc(9px + var(--frameWidth)); }
+      #left:not(.active) #tabs button.active, :is(#right, #low):not(.active) .tabBar button.active { padding-bottom: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 title="JS: do Zero ao Jogo" aria-label="JS: do Zero ao Jogo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 12" width="45" height="30" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 11" width="24" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg></h1>
+    <span id="status"></span>
+    <div id="toolbar">
+      <div class="group" id="settingsGroup">
+        <button class="groupBtn" id="settingsBtn" title="Definições" aria-label="Definições" aria-haspopup="menu" aria-expanded="false"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="20" height="20" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/></svg></button>
+        <div class="menu" role="menu">
+          <button id="bigger" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 7h1v1h-1zM8 8h1v1h-1z"/></svg><span class="label">Texto maior</span></button>
+          <button id="smaller" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 7h1v1h-1zM8 8h1v1h-1z"/></svg><span class="label">Texto mais pequeno</span></button>
+          <hr>
+          <button id="foldAll" role="menuitem"><span class="foldIcon"></span><span class="label">Blocos de código</span></button>
+          <button id="format" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 7" width="18" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1z"/></svg><span class="label">Formatar o código</span><kbd>Shift+Alt+F</kbd></button>
+        </div>
+      </div>
+      <div class="group" id="fileGroup">
+        <button class="groupBtn" id="fileBtn" title="Ficheiro" aria-label="Ficheiro" aria-haspopup="menu" aria-expanded="false"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 11" width="18" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM8 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg></button>
+        <div class="menu" role="menu">
+          <button id="download" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM9 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1z"/></svg><span class="label">Guardar</span><kbd>Ctrl+S</kbd></button>
+          <button id="open" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 8" width="20" height="16" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1z"/></svg><span class="label">Abrir</span><kbd>Ctrl+O</kbd></button>
+          <input id="openFile" type="file" accept=".js,text/javascript,text/plain" hidden>
+          <button id="publish" role="menuitem" hidden><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg><span class="label">Publicar</span></button>
+          <button id="leaveWarn" role="menuitemcheckbox"></button>
+          <hr>
+          <button id="reset" role="menuitem"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 9" width="20" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1z"/></svg><span class="label">Recomeçar</span></button>
+        </div>
+      </div>
+      <button id="run" title="Correr (Ctrl+R)" aria-label="Correr"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/></svg></button>
+      <button id="live" aria-label="Live: correr sozinho depois de cada alteração"></button>
+      <button id="help" aria-label="Ajuda"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1z"/></svg><span class="label">Ajuda</span></button>
+    </div>
+  </header>
+  <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="box">
+      <h2 id="helpTitle">Ajuda</h2>
+      <button type="button" class="close" aria-label="Fechar">x</button>
+      <button type="button" class="option" data-help="tutorial"><span class="ico"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 7" width="22" height="17" fill="currentColor" shape-rendering="crispEdges"><path d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/></svg></span><span><strong>Tutorial</strong><small>Uma visita guiada ao editor e ao código inicial</small></span><kbd>Ctrl+T</kbd></button>
+      <button type="button" class="option" data-help="questions"><span class="ico"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="20" height="20" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1z"/></svg></span><span><strong>Dúvidas</strong><small>Como trabalhar no editor</small></span></button>
+      <button type="button" class="option" data-help="goals"><span class="ico trophy"></span><span><strong>Objetivos</strong><small>O que já fizeste e o que falta</small></span></button>
+    </div>
+  </div>
+  <div id="tour" hidden role="dialog" aria-modal="true" aria-label="Tutorial">
+    <svg class="shade" aria-hidden="true"><path fill="rgba(0,0,0,0.8)" fill-rule="evenodd"/></svg>
+    <div class="parts"></div>
+    <div class="controls">
+      <button type="button" class="back">← Anterior</button>
+      <span class="count"></span>
+      <button type="button" class="next main">Seguinte →</button>
+      <button type="button" class="end">Fechar</button>
+    </div>
+  </div>
+  <div id="versions" role="dialog" aria-modal="true" aria-labelledby="versionsTitle">
+    <div class="box">
+      <h2 id="versionsTitle">Versões do jogo</h2>
+      <p>Escolhe uma versão para a ver no editor. Isto substitui o código que tens agora.</p>
+      <nav id="versionCategories" aria-label="Categorias de versões">
+        <button type="button" data-show-category="start">Código inicial</button>
+        <button type="button" data-show-category="sessions">Sessões</button>
+        <button type="button" data-show-category="extras">Extras</button>
+        <button type="button" data-show-category="students">Students</button>
+      </nav>
+      <div id="versionList" data-category="start">
+        <button data-version="start" data-category="start"><strong>Ponto de partida</strong><span>Só o player azul</span></button>
+        <button data-version="1_sessions/session-1" class="wl" data-category="sessions" hidden><strong>Fim da sessão 1</strong><span>O player anda e apanha moedas</span></button>
+        <button data-version="1_sessions/session-2" class="wl" data-category="sessions" hidden><strong>Fim da sessão 2</strong><span>Inimigo, o player não sai do ecrã, game over e recomeçar</span></button>
+        <button data-version="1_sessions/session-3" class="wl" data-category="sessions" hidden><strong>Fim da sessão 3</strong><span>Várias moedas, vidas e imagem no player</span></button>
+        <button data-version="2_extras" class="wl" data-category="extras" hidden><strong>Extras</strong><span>Ressalto automático, supermoeda, fundo...</span></button>
+        <button data-version="3_sprites" class="wl" data-category="extras" hidden><strong>Sprites</strong><span>Imagens e animação no player e no inimigo</span></button>
+        <button data-version="4_2p-1x1" class="wl" data-category="extras" hidden><strong>Apanhada para 2</strong><span>Um jogador é o inimigo e ganha pontos a apanhar o outro</span></button>
+        <button data-version="5_2p-2x1" class="wl" data-category="extras" hidden><strong>Extras para 2</strong><span>Dois jogadores: setas contra W A S D</span></button>
+        <ul id="studentVersions" data-category="students"></ul>
+      </div>
+      <p class="hint">Esc para fechar</p>
+    </div>
+  </div>
+  <main>
+    <div id="left" data-panel="">
+      <div id="tabs" class="tabBar">
+        <button id="codeTab" class="active" title="O teu código">game.js</button>
+      </div>
+      <div id="editor"><div id="loading">A carregar o editor…</div></div>
+      <div id="console">
+        <div id="consoleResize" title="Arrasta para mudar o tamanho"></div>
+        <div id="consoleBar"><span id="consoleTitle" title="Ctrl+J">Consola</span></div>
+        <div id="logsBox">
+          <div id="logs"></div>
+          <button id="clearLogs" title="Limpar a consola" aria-label="Limpar a consola"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" width="22" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z"/></svg></button>
+        </div>
+      </div>
+      <div id="low" hidden>
+        <div id="lowResize" title="Arrasta para mudar o tamanho"></div>
+        <div id="lowTabs" class="tabBar"></div>
+        <div id="lowSlot"></div>
+      </div>
+    </div>
+    <div id="splitter" title="Arrasta para mudar o tamanho"></div>
+    <div id="right">
+      <div id="rightTabs" class="tabBar">
+        <button data-panel="game" title="O teu jogo">Jogo</button>
+        <button data-panel="docs" class="active" title="A documentação: tudo o que o jogo sabe fazer">Documentação</button>
+        <button data-panel="stream" title="O ecrã do formador, em direto" hidden>Ecrã</button>
+      </div>
+      <div class="pane" data-pane="game">
+      <iframe id="game" title="O teu jogo"></iframe>
+      <pre id="errors"></pre>
+      <div id="corner">
+        <button id="tipsBtn" hidden title="Dicas sobre o teu código"><span class="icon bulb"></span></button>
+        <button id="goalsBtn" title="Objetivos: o que já fizeste e o que falta"><span class="icon trophy"></span></button>
+      </div>
+      <div id="tipsPanel" class="cornerPanel" hidden></div>
+      <div id="goalsPanel" class="cornerPanel" hidden></div>
+      </div>
+      <div class="pane" data-pane="docs"><iframe id="docs" title="Documentação"></iframe></div>
+      <div id="stream" class="pane" data-pane="stream">
+        <div id="streamBar">
+          <button id="streamPipButton" title="Numa janela à parte, para veres o ecrã do formador enquanto escreves (outra vez: volta ao editor)" aria-label="Numa janela à parte"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 9" width="22" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1z"/></svg></button>
+          <button id="streamFull" title="Ecrã inteiro (Esc para sair)" aria-label="Ecrã inteiro"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg></button>
+        </div>
+        <iframe id="streamFrame" title="Partilha de ecrã" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </main>
+  <div id="moveMenu" role="menu" hidden></div>
+  <div id="dropZones" hidden></div>
+  <div id="paneNote" role="status" hidden></div>
+
+  <script src="tumo-monaco.js"></script>
+  <script src="tumo-errors.js"></script>
+  <script src="editor/publish.js"></script>
+  <script>
+    var KEY = "jszerojogo-editor-code";
+    var root = new URL("./", location.href).href;
+
+    // Tooltips: each top-bar button shows its text when you hover it.
+    document.querySelectorAll("header button").forEach(function (b) {
+      if (b.closest(".menu")) return;   // the items of the menus already show their text
+      var label = b.querySelector(".label");
+      if (label && !b.title) b.title = label.textContent;
+    });   // site root: jszerojogo.js and img/ live here
+    var editor = null;   // the Monaco editor, set when it has loaded
+    var frame = document.getElementById("game");
+    var errors = document.getElementById("errors");
+    var statusEl = document.getElementById("status");
+
+    var STARTER = [
+      "/*  =========================================================================",
+      "    ------------------------- JS: DO ZERO AO JOGO! --------------------------",
+      "    =========================================================================  */",
+      "",
+      "Game.createGame();   // creates the game: the screen where everything shows up",
+      "",
+      "",
+      "",
+      "",
+      "/*  ------------------------  DECLARE VARIABLES  ------------------------  */",
+      "",
+      "let player;   // our main object, created in start()",
+      "",
+      "",
+      "",
+      "",
+      "/*  ------------------------  START FUNCTION  ------------------------  */",
+      "",
+      "let start = function () {   // the place to create the objects",
+      "  player = Draw.square({ position: \"center\", color: \"blue\" });",
+      "",
+      "};",
+      "/*  -------------------------------------------------------------------  */",
+      "",
+      "",
+      "",
+      "",
+      "/*  ------------------------  YOUR FUNCTIONS  ------------------------  */",
+      "",
+      "",
+      "/*  -------------------------------------------------------------------  */",
+      "",
+      "",
+      "",
+      "",
+      "/*  ------------------------  RUN FUNCTION  ------------------------  */",
+      "let run = function () {     // where you call your functions, to make them run 60 times per second",
+      "",
+      "",
+      "};",
+      "/*  -------------------------------------------------------------------  */",
+      "",
+      "",
+      "",
+      "",
+      "/*  -------------------------  CALL FUNCTIONS  --------------------------  */",
+      "",
+      "Keyboard.onHold({",
+      "  left: function () {",
+      "",
+      "  },",
+      "  right: function () {",
+      "",
+      "  }",
+      "});",
+      "",
+      "",
+      "",
+      "",
+      "/*  ------------------------- DONT CHANGE THIS ------------------------  */",
+      "Game.startGame(start);   // starts the game: runs start() and turns the game on",
+      "Game.onUpdate(run);      // runs run() 60 times per second",
+      ""
+    ].join("\n");
+
+    // Text size of the code and the console (A− and A+ buttons). Remembered in this browser.
+    var FONT_KEY = "jszerojogo-editor-font";
+    var fontSize = 14;
+    try { fontSize = parseInt(localStorage.getItem(FONT_KEY), 10) || 14; } catch (e) {}
+
+    function applyFontSize() {
+      fontSize = Math.max(10, Math.min(32, fontSize));
+      document.documentElement.style.setProperty("--codeSize", fontSize + "px");
+      if (editor) {
+        editor.updateOptions({ fontSize: fontSize });
+        // the drawings of missing code, again in the new size
+        var drawn = ghosts;
+        hideGhosts();
+        ghosts = drawn.map(function (g) { return { key: g.key, text: g.text, after: g.after, moved: g.moved }; });
+        if (ghosts.length) placeGhosts();
+      }
+      try { localStorage.setItem(FONT_KEY, fontSize); } catch (e) {}
+    }
+    document.getElementById("smaller").onclick = function () { fontSize -= 2; applyFontSize(); };
+    document.getElementById("bigger").onclick = function () { fontSize += 2; applyFontSize(); };
+    applyFontSize();
+
+
+    // Grey frame around the area that has the keyboard: the code or the game.
+    function setActive(which) {
+      document.getElementById("left").classList.toggle("active", which === "editor");
+      document.getElementById("right").classList.toggle("active", which === "game");
+      document.getElementById("low").classList.toggle("active", which === "low");
+    }
+    // The panel of an element: "editor" (left: the code and its console), "low" (under the code) or "game" (right).
+    // The fold arrows are drawn over the line numbers (see the CSS), but Monaco decides what a click hits by its position:
+    // there it would select the line. So a click on an arrow is caught first and folds or unfolds the block that starts on that line.
+    function foldOnNumbers() {
+      var box = document.getElementById("editor");
+      function place() {
+        var l = editor.getLayoutInfo();
+        box.style.setProperty("--lnLeft", l.lineNumbersLeft + "px");
+        box.style.setProperty("--lnWidth", l.lineNumbersWidth + "px");
+      }
+      place();
+      editor.onDidLayoutChange(place);
+      box.addEventListener("mousedown", function (e) {
+        var arrow = e.target.closest && e.target.closest(".margin .cldr");
+        if (!arrow || e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        var t = editor.getTargetAtClientPoint(e.clientX, e.clientY);
+        var line = t && t.position && t.position.lineNumber;
+        var folding = editor.getContribution("editor.contrib.folding");
+        if (!line || !folding || !folding.getFoldingModel) return;
+        Promise.resolve(folding.getFoldingModel()).then(function (model) {
+          if (!model) return;
+          var regions = model.regions;
+          for (var i = 0; i < regions.length; i++) {
+            if (regions.getStartLineNumber(i) === line) { model.toggleCollapseState([regions.toRegion(i)]); return; }
+          }
+        });
+      }, true);
+    }
+    function panelOf(el) {
+      if (!el || !el.closest) return null;
+      if (el.closest("#low, .pane.low")) return "low";
+      return el.closest("#left, .pane.code") ? "editor" : el.closest("#right") ? "game" : null;
+    }
+    // The last panel used stays marked: a click or the keyboard inside a panel marks it; the top bar changes nothing.
+    document.addEventListener("pointerdown", function (e) { var p = panelOf(e.target); if (p) setActive(p); }, true);
+    document.addEventListener("focusin", function (e) { var p = panelOf(e.target); if (p) setActive(p); });
+    // A click inside an iframe (the game, the documentation, the screen) does not reach this page: the window loses
+    // the focus, and the iframe is the active element.
+    window.addEventListener("blur", function () {
+      setTimeout(function () { var p = panelOf(document.activeElement); if (p) setActive(p); }, 0);
+    });
+
+    // ---- Console: shows what the game writes with console.log ----
+    var logsBox = document.getElementById("logs");
+
+    function span(cls, text) {
+      var el = document.createElement("span");
+      if (cls) el.className = cls;
+      el.textContent = text;
+      return el;
+    }
+
+    // What each function of the library does, shown when you print it (console.log(Game.getObjects)).
+    // The key is the path the game sends: "Game.getObjects", "Draw.square"...
+    var FUNCTION_INFO = {
+      "newGame": "cria o jogo: let game = newGame();",
+      "Game.createGame": "cria o ecrã do jogo",
+      "Game.startGame": "corre o teu start() e começa o jogo: Game.startGame(start)",
+      "Game.stopGame": "pára o jogo",
+      "Game.gameOver": "pára o jogo e mostra a mensagem: Game.gameOver(\"GAME OVER\")",
+      "Game.restart": "recomeça do início: apaga tudo e corre outra vez o start()",
+      "Game.clear": "apaga tudo, para recomeçar",
+      "Game.isRunning": "true se o jogo está a correr",
+      "Game.onUpdate": "corre a função 60 vezes por segundo: Game.onUpdate(run)",
+      "Game.checkCollision": "true se a e b se tocam",
+      "Game.isObjectNear": "true se a e b estão perto (por omissão, 80 pixels)",
+      "Game.randomPosition": "põe um objeto num sítio qualquer",
+      "Game.getObjects": "uma lista com todos os objetos do jogo (ou só os que têm esse nome)",
+      "Game.createBackground": "põe um fundo: \"stars\", \"sky\", uma cor ou uma imagem",
+      "Game.score.set": "define os pontos",
+      "Game.score.add": "soma pontos",
+      "Game.score.get": "dá os pontos",
+      "Game.lives.set": "define as vidas",
+      "Game.lives.get": "dá as vidas",
+      "Game.delay.add": "corre uma função daqui a ms milissegundos",
+      "Game.delay.cancel": "cancela a função agendada",
+      "Draw.square": "cria um quadrado",
+      "Draw.rectangle": "cria um retângulo",
+      "Draw.circle": "cria um círculo",
+      "Draw.triangle": "cria um triângulo",
+      "Draw.image": "cria uma imagem",
+      "Draw.text": "cria texto",
+      "Keyboard.onHold": "corre a função enquanto a tecla está carregada",
+      "Keyboard.onDown": "corre a função quando carregas na tecla",
+      "Keyboard.onUp": "corre a função quando largas a tecla",
+      "Keyboard.isPressed": "true enquanto a tecla está carregada: if (Keyboard.isPressed(\"up\")) { ... }",
+      "Keyboard.wasPressed": "true só uma vez, quando carregas na tecla",
+      "random": "número decimal ao acaso, de min até (sem chegar a) max",
+      "loop": "corre a função várias vezes: loop(5, function () { ... })",
+      "luck": "true ou false ao acaso, como atirar uma moeda ao ar",
+      "randomNum": "número inteiro ao acaso, de min a max (os dois incluídos)",
+      "showMessage": "mostra uma mensagem grande",
+      "hideMessage": "esconde a mensagem"
+    };
+
+    // Draws a value (sent by the game) with colours and line breaks.
+    function renderValue(box, d, indent, top) {
+      var pad = new Array(indent + 1).join("  ");
+      if (d.s !== undefined) { box.appendChild(span(top ? "" : "s", top ? d.s : JSON.stringify(d.s))); }
+      else if (d.n !== undefined) { box.appendChild(span("n", d.n)); }
+      else if (d.w !== undefined) { box.appendChild(span("w", d.w)); }
+      else if (d.f !== undefined) {
+        box.appendChild(span("f", "ƒ " + d.f + "("));
+        box.appendChild(span("p", d.p));
+        box.appendChild(span("f", ")"));
+        if (d.d && FUNCTION_INFO[d.d]) box.appendChild(span("c", "  " + FUNCTION_INFO[d.d]));
+      }
+      else if (d.c !== undefined) { box.appendChild(span("c", d.c)); }
+      else if (d.a) {
+        var simple = d.a.every(function (x) { return !x.a && !x.o; });
+        if (!d.a.length) { box.appendChild(span("", "[]")); }
+        else if (simple) {
+          box.appendChild(span("", "["));
+          d.a.forEach(function (x, i) { if (i) box.appendChild(span("", ", ")); renderValue(box, x, indent + 1, false); });
+          box.appendChild(span("", "]"));
+        } else {
+          box.appendChild(span("", "[\n"));
+          d.a.forEach(function (x) { box.appendChild(span("", pad + "  ")); renderValue(box, x, indent + 1, false); box.appendChild(span("", ",\n")); });
+          box.appendChild(span("", pad + "]"));
+        }
+      } else if (d.o) {
+        if (d.t) box.appendChild(span("c", d.t + " "));
+        if (!d.o.length) { box.appendChild(span("", "{}")); }
+        else {
+          box.appendChild(span("", "{\n"));
+          d.o.forEach(function (pair) {
+            box.appendChild(span("", pad + "  "));
+            box.appendChild(span("k", pair[0]));
+            box.appendChild(span("", ": "));
+            // A property that is an object shows as a summary (in italics), not expanded.
+            if (pair[1].o) box.appendChild(span("c", "{} object"));
+            else renderValue(box, pair[1], indent + 1, false);
+            box.appendChild(span("", ",\n"));
+          });
+          box.appendChild(span("", pad + "}"));
+        }
+      }
+    }
+
+    function addLog(level, args) {
+      var line = document.createElement("div");
+      line.className = "line " + level;
+      args.forEach(function (d) {
+        var box = document.createElement("span");
+        box.className = "arg";
+        renderValue(box, d, 0, true);
+        line.appendChild(box);
+      });
+      // A warning or error the documentation explains: the info button opens it in the Documentação tab.
+      var first = args[0] && args[0].s;
+      // With a syntax error, game.js never ran: "you haven't written game.start" would be wrong.
+      if (level === "warn" && codeBroken && /função (start|run): game\./.test(first || "")) return;
+      var doc = (level === "warn" || level === "error") && first && window.TumoErrors && TumoErrors.docFor ? TumoErrors.docFor(first) : null;
+      if (doc) line.appendChild(docLink(doc));
+      // A picture that isn't there: the game runs, but the student only sees an empty place. It goes in the red box too.
+      var picture = level === "warn" && /não consegui carregar a imagem "([^"]*)"/.exec(first || "");
+      if (picture) {
+        var at = getCode().split("\n").findIndex(function (l) { return l.indexOf(picture[1]) >= 0; });
+        addError(first, at + 1);
+      }
+      logsBox.appendChild(line);
+      if (!consoleBox.classList.contains("open")) { unread++; updateTitle(); }
+      while (logsBox.children.length > 200) logsBox.removeChild(logsBox.firstChild);
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    var consoleBox = document.getElementById("console");
+    var consoleTitle = document.getElementById("consoleTitle");
+    var unread = 0;
+
+    function updateTitle() {
+      var open = consoleBox.classList.contains("open");
+      consoleTitle.textContent = "Consola" + (!open && unread ? " (" + unread + ")" : "");
+      consoleTitle.classList.toggle("unread", !open && unread > 0);   // new messages you haven't seen: a red tab
+    }
+
+    // The console starts closed. Click the bar to open or close it.
+    function toggleConsole() {
+      consoleBox.classList.toggle("open");
+      unread = 0;
+      updateTitle();
+      if (consoleBox.classList.contains("open")) fitConsole();
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+    // Opens as tall as its messages (never shorter than in the CSS); with too many for the panel, it scrolls.
+    function fitConsole() {
+      logsBox.style.height = "";
+      var missing = logsBox.scrollHeight - logsBox.clientHeight;
+      if (missing > 0) logsBox.style.height = Math.min(maxConsole(), parseFloat(getComputedStyle(logsBox).height) + missing) + "px";
+    }
+    // Some of the code stays in sight.
+    function maxConsole() { return Math.max(60, document.getElementById("left").clientHeight - document.getElementById("low").offsetHeight - 160); }
+    document.getElementById("consoleBar").onclick = toggleConsole;
+
+    // Drag the thin bar above "Consola" to make the console taller or shorter.
+    // Drag the bar between the code and the game to change how wide each one is.
+    var splitter = document.getElementById("splitter");
+    // The splitter starts below the tabs bars (the taller of the two).
+    function placeSplitter() {
+      var h = Math.max(document.getElementById("tabs").offsetHeight, document.getElementById("rightTabs").offsetHeight);
+      document.documentElement.style.setProperty("--tabsHeight", h + "px");
+    }
+    placeSplitter();
+    if (window.ResizeObserver) new ResizeObserver(placeSplitter).observe(document.getElementById("rightTabs"));
+    splitter.addEventListener("pointerdown", function (e) {
+      var left = document.getElementById("left"), right = document.getElementById("right");
+      var total = left.offsetWidth + right.offsetWidth;
+      var startX = e.clientX, startW = left.offsetWidth;
+      splitter.setPointerCapture(e.pointerId);
+      splitter.classList.add("dragging");
+      function move(ev) {
+        var w = Math.max(250, Math.min(total - 250, startW + (ev.clientX - startX)));
+        left.style.flex = "0 0 " + w + "px";
+        right.style.flex = "1 1 0";
+      }
+      function stop() {
+        splitter.classList.remove("dragging");
+        splitter.removeEventListener("pointermove", move);
+        splitter.removeEventListener("pointerup", stop);
+      }
+      splitter.addEventListener("pointermove", move);
+      splitter.addEventListener("pointerup", stop);
+    });
+
+    var handle = document.getElementById("consoleResize");
+    handle.addEventListener("pointerdown", function (e) {
+      var startY = e.clientY, startH = logsBox.offsetHeight;
+      var maxH = maxConsole();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add("dragging");
+      function move(ev) {
+        var h = Math.max(60, Math.min(maxH, startH + (startY - ev.clientY)));
+        logsBox.style.height = h + "px";
+      }
+      function stop() {
+        handle.classList.remove("dragging");
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", stop);
+      }
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", stop);
+    });
+
+    document.getElementById("clearLogs").onclick = function (e) {
+      e.stopPropagation();   // don't close the console
+      logsBox.textContent = "";
+    };
+
+    // ---- Objetivos: what the student's code already does (the dartboard button, bottom-right of the game) ----
+    // Read from the code (not by running it), each time the code changes. "?" opens the step of the first one missing.
+    var GOALS = [
+      ["move", "Moves o player com o teclado", "session-1/arrows.md"],
+      ["coin", "Apanhas moedas", "session-1/coins.md"],
+      ["points", "Ganhas pontos", "session-1/points.md"],
+      ["screen", "O player não sai do ecrã", "session-2/walls.md"],
+      ["enemy", "Tens um inimigo que anda sozinho e ressalta nas paredes", "session-2/bounce.md"],
+      ["faster", "O inimigo fica mais rápido a cada moeda", "session-2/bounce.md", "velocidade-do-inimigo"],
+      ["gameover", "Tocar no inimigo faz GAME OVER", "session-2/game-over.md"],
+      ["restart", "Uma tecla recomeça o jogo, e volta tudo ao início", "session-2/game-over.md", "recomeça-o-jogo"],
+      ["coins", "Tens várias moedas ao mesmo tempo, numa lista", "session-3/coins.md"],
+      ["lives", "Tens vidas: o inimigo tira-te uma, e piscas", "session-3/lives.md"],
+      ["picture", "O player é uma imagem que vira para os dois lados", "session-3/picture.md"]
+    ];
+    var openSessions = Infinity;   // from students/config.json (below): the goals of the sessions still closed don't show
+    function openGoals() { return GOALS.filter(function (g) { return Number(/session-(\d+)/.exec(g[2])[1]) <= openSessions; }); }
+    var gameFailed = false;        // the last run stopped with an error: the code may look right, but the game is not
+    var goalsBtn = document.getElementById("goalsBtn");
+    var goalsPanel = document.getElementById("goalsPanel");
+
+    // The code without comments, with every string kept (so "up" and "left" can still be read).
+    function codeOnly(src) {
+      var out = "", i = 0, q = null;
+      while (i < src.length) {
+        var c = src[i], n = src[i + 1];
+        if (q) { out += c; if (c === "\\") { out += n || ""; i += 2; continue; } if (c === q) q = null; i++; continue; }
+        if (c === '"' || c === "'" || c === "`") { q = c; out += c; i++; continue; }
+        if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+        if (c === "/" && n === "*") { var e = src.indexOf("*/", i + 2); i = e < 0 ? src.length : e + 2; continue; }
+        out += c; i++;
+      }
+      return out;
+    }
+
+    // From an opening ( or {, the text up to its matching closing one.
+    function inside(code, open) {
+      var pair = code[open] === "(" ? ")" : "}", depth = 0;
+      for (var i = open; i < code.length; i++) {
+        if (code[i] === code[open]) depth++;
+        else if (code[i] === pair && --depth === 0) return { text: code.slice(open + 1, i), end: i };
+      }
+      return { text: code.slice(open + 1), end: code.length };
+    }
+
+    // Every "if (condition) { body }" of the code, with where it is.
+    function ifsOf(code) {
+      var list = [], re = /\bif\s*\(/g, m;
+      while ((m = re.exec(code))) {
+        var cond = inside(code, m.index + m[0].length - 1);
+        var rest = code.slice(cond.end + 1), brace = rest.search(/\S/);
+        if (brace < 0 || rest[brace] !== "{") continue;
+        var body = inside(code, cond.end + 1 + brace);
+        list.push({ cond: cond.text, body: body.text, at: m.index });
+      }
+      return list;
+    }
+
+    // The text of the { } around a place (null: outside every block).
+    function blockAround(code, at) {
+      for (var i = at - 1, level = 0; i >= 0; i--) {
+        if (code[i] === "}") level++;
+        else if (code[i] === "{" && level-- === 0) return inside(code, i).text;
+      }
+      return null;
+    }
+
+    // Does the code at this place run? It does if it is not inside a function, or inside one that is called
+    // somewhere (catchCoin() in run, player.move(...) in a key) or that the game calls (start, run).
+    function runs(code, at) {
+      var re = /([\w$.]+)\s*=\s*function\s*\([^)]*\)\s*\{/g, m, name = null, size = Infinity, start = 0, full = "";
+      while ((m = re.exec(code))) {
+        var open = m.index + m[0].length - 1, block = inside(code, open);
+        if (m.index < at && at < block.end && block.end - open < size) { size = block.end - open; start = m.index; full = m[1]; name = full.split(".").pop(); }
+      }
+      if (!name) return true;
+      // A function written inside another one (not player.move = ...) only exists in there: that is where it has to be called.
+      var around = full.indexOf(".") < 0 ? blockAround(code, start) : null;
+      if (around) return new RegExp("\\b" + name.replace(/\$/g, "\\$") + "\\s*\\(").test(around) && runs(code, start);
+      if (name === "start" || name === "run") return true;
+      return new RegExp("\\b" + name.replace(/\$/g, "\\$") + "\\s*\\(").test(code) ||
+             new RegExp("(startGame|onUpdate)\\s*\\(\\s*" + name + "\\s*\\)").test(code);
+    }
+
+    var MOVES = /\.(x|y)\s*([+-]?=)(?!=)|\.move\w*\s*\(/;
+    var TOUCH = /isTouching\s*\(/;
+
+    function checkGoals(src) {
+      var code = codeOnly(src), ifs = ifsOf(code), ok = {};
+      var touchIfs = ifs.filter(function (f) { return TOUCH.test(f.cond) && runs(code, f.at); });
+      // Arrows: a key function (Keyboard.onHold / onDown) or an if with Keyboard.isPressed that moves something.
+      var keys = /\b(up|down|left|right|w|a|s|d)["']?\s*:\s*function\s*\([^)]*\)\s*\{/gi, m;
+      while ((m = keys.exec(code))) {
+        if (MOVES.test(inside(code, m.index + m[0].length - 1).text)) ok.move = true;
+      }
+      ifs.forEach(function (f) {
+        if (/isPressed\s*\(\s*["'](up|down|left|right|w|a|s|d)["']/i.test(f.cond) && MOVES.test(f.body) && runs(code, f.at)) ok.move = true;
+      });
+      touchIfs.forEach(function (f) {
+        if (/getNewPosition\s*\(|\.(x|y)\s*=(?!=)|\.remove\s*\(/.test(f.body)) ok.coin = true;
+        if (/addScore\s*\(|\.score\s*(\+=|=(?!=))|score\.add\s*\(/.test(f.body)) ok.points = true;
+        if (/speed[XY]\s*(\*=|\+=)|speed[XY]\s*=\s*[\w$.]*speed[XY]\s*[*+]/.test(f.body)) ok.faster = true;
+        if (/gameOver\s*\(/.test(f.body)) ok.gameover = true;
+      });
+      // On the screen: an if that asks staysOnScreen (or compares the player with the size of the game) before moving.
+      ifs.forEach(function (f) {
+        if (!runs(code, f.at) || !MOVES.test(f.body)) return;   // an empty if stops nothing
+        if (/staysOnScreen[XY]?\s*\(/.test(f.cond) && !/enemy/.test(f.cond)) ok.screen = true;
+        if (/player/.test(f.cond) && /Game\.(width|height)|<\s*0\b/.test(f.cond)) ok.screen = true;
+      });
+      // The enemy: a speed of its own (speedX = 3, or speedX: 3 in Draw), and it bounces (the speed changes sign).
+      var hasSpeed = /speed[XY]\s*(=|:)\s*-?\s*(\d*\.?\d+)/g, sp;
+      while ((sp = hasSpeed.exec(code))) { if (Number(sp[2]) !== 0) ok.speed = true; }
+      var bounces = /bounce\s*:\s*true/.test(code) || ifs.some(function (f) {
+        return runs(code, f.at) && /speed([XY])\s*=\s*-\s*[\w$.]*speed\1\b|speed[XY]\s*\*=\s*-/.test(f.body);
+      });
+      ok.enemy = !!(ok.speed && bounces);
+      // Start again: a restart that runs, and nothing made outside start() (it would be gone).
+      var again = /\bGame\s*\.\s*restart\s*\(/.exec(code), made = /(?:^|[;{}\n])[ \t]*(?:let\s+)?[\w$]+\s*=\s*Draw\s*\./g, lost = false;
+      while ((m = made.exec(code))) if (blockAround(code, m.index + 1) === null) lost = true;
+      ok.restart = !!(again && runs(code, again.index) && !lost);
+      // Session 3. A list with things added, and the player asks for that list.
+      var lists = /([\w$]+)\s*=\s*newList\s*\(/g;
+      while ((m = lists.exec(code))) {
+        var l = m[1].replace(/\$/g, "\\$"), ask = new RegExp("isTouching\\s*\\(\\s*" + l + "\\s*\\)");
+        if (new RegExp("\\b" + l + "\\s*\\.\\s*add\\s*\\(").test(code) &&
+            touchIfs.some(function (f) { return ask.test(f.cond) && /getNewPosition\s*\(|\.remove\s*\(/.test(f.body); })) ok.coins = true;
+      }
+      // Lives: some to start with, one less when touched, blinking in between, and game over without any.
+      ok.lives = /\.lives\s*=\s*[1-9]/.test(code) && /isBlinking\s*\(/.test(code) &&
+        touchIfs.some(function (f) { return /loseLife\s*\(/.test(f.body) && /\.blink\s*\(/.test(f.body); }) &&
+        ifs.some(function (f) { return /\.lives\s*(={2,3}|<)/.test(f.cond) && /gameOver\s*\(/.test(f.body) && runs(code, f.at); });
+      // The picture: turned to one side and to the other.
+      ok.picture = /player\s*=\s*Draw\s*\.\s*image\s*\(|player\s*\.\s*setImage\s*\(/.test(code) &&
+        /\.flipX\s*=\s*true/.test(code) && /\.flipX\s*=\s*false/.test(code);
+      return ok;
+    }
+
+    function renderGoals() {
+      var ok = checkGoals(getCode()), done = 0, helped = false, missing = 0;
+      goalsPanel.textContent = "";
+      if (gameFailed) {
+        var stopped = document.createElement("p");
+        stopped.className = "stopped";
+        stopped.textContent = "O jogo parou com um erro: corrige-o primeiro.";
+        goalsPanel.appendChild(stopped);
+      }
+      var ul = document.createElement("ul"), goals = openGoals();
+      goals.forEach(function (g) {
+        if (ok[g[0]]) done++;
+        else if (++missing > 3) return;   // only the next 3 missing ones
+        var li = document.createElement("li");
+        if (ok[g[0]]) li.className = "done";
+        li.appendChild(span("mark", ok[g[0]] ? "✓" : "○"));
+        li.appendChild(span("text", g[1]));
+        if (!ok[g[0]] && !helped) {
+          helped = true;
+          var help = document.createElement("button");
+          help.className = "help";
+          help.textContent = "?";
+          help.title = "Abre a documentação deste passo";
+          help.onclick = function () { goalsPanel.hidden = true; openDocs(g[2], g[3]); };
+          li.appendChild(help);
+        }
+        ul.appendChild(li);
+      });
+      goalsPanel.appendChild(ul);
+      goalsBtn.title = "Objetivos: " + (gameFailed ? "o jogo tem erros" : done + " de " + goals.length + " feitos");
+      goalsBtn.setAttribute("aria-label", goalsBtn.title);
+    }
+
+    // ---- 💡 Tips: the tips about the code (TumoErrors.lint), in friendlier words. A click goes to the line. ----
+    var tipsBtn = document.getElementById("tipsBtn");
+    var tipsPanel = document.getElementById("tipsPanel");
+
+    var tipIndex = 0;
+    function renderTips() {
+      var tips = window.TumoErrors && TumoErrors.lint ? TumoErrors.lint(getCode()) : [];
+      // What the red box is already showing is not repeated here.
+      tips = tips.filter(function (w) { return !problems.some(function (p) { return w.breaks ? p.key === w.breaks.key : p.line === w.line; }); });
+      tipsPanel.textContent = "";
+      if (!tips.length) {
+        var none = document.createElement("p");
+        none.className = "empty";
+        none.textContent = "Não há dicas: o teu código parece bem!";
+        tipsPanel.appendChild(none);
+      }
+      // One tip at a time, with ‹ › to go through them (all at once is too much).
+      if (tipIndex >= tips.length) tipIndex = Math.max(0, tips.length - 1);
+      var ul = document.createElement("ul");
+      tips.slice(tipIndex, tipIndex + 1).forEach(function (w) {
+        var li = document.createElement("li");
+        li.title = "Clica para ir para a linha " + w.line;
+        li.innerHTML = (w.tip || w.message).split("\n").map(function (part) { return "<p>" + TumoErrors.toHtml(part) + "</p>"; }).join("");
+        // The info button: the step of the documentation that helps (a click there opens it, not the line)
+        if (w.doc) {
+          var more = docLink(w.doc);
+          more.addEventListener("click", function (e) { e.stopPropagation(); tipsPanel.hidden = true; });
+          (li.lastChild || li).appendChild(document.createTextNode(" "));
+          (li.lastChild || li).appendChild(more);
+        }
+        li.onclick = function () {
+          tipsPanel.hidden = true;
+          showCode();
+          editor.revealLineInCenter(w.line);
+          editor.setPosition({ lineNumber: w.line, column: w.col });
+          editor.focus();
+        };
+        ul.appendChild(li);
+      });
+      if (tips.length) tipsPanel.appendChild(ul);
+      if (tips.length > 1) {
+        var nav = document.createElement("div");
+        nav.className = "nav";
+        var back = document.createElement("button"), next = document.createElement("button");
+        back.textContent = "‹"; back.title = "Dica anterior"; back.disabled = tipIndex === 0;
+        next.textContent = "›"; next.title = "Dica seguinte"; next.disabled = tipIndex === tips.length - 1;
+        back.onclick = function () { tipIndex--; renderTips(); };
+        next.onclick = function () { tipIndex++; renderTips(); };
+        nav.appendChild(back);
+        nav.appendChild(span("", "Dica " + (tipIndex + 1) + " de " + tips.length));
+        nav.appendChild(next);
+        tipsPanel.appendChild(nav);
+      }
+      tipsBtn.title = "Dicas sobre o teu código (" + tips.length + ")";
+      tipsBtn.setAttribute("aria-label", tipsBtn.title);
+      tipsBtn.classList.toggle("has", tips.length > 0);
+      tipsBtn.hidden = !tips.length;          // no tips: no button
+      if (!tips.length) tipsPanel.hidden = true;
+    }
+
+    // The red error box sits at the bottom of the game: the buttons (and their panels) go up, above it.
+    if (window.ResizeObserver) {
+      var errorsBox = document.getElementById("errors");
+      new ResizeObserver(function () {
+        errorsBox.parentNode.style.setProperty("--errorsHeight", errorsBox.offsetHeight + "px");
+      }).observe(errorsBox);
+    }
+
+    var cornerTimer = 0;
+    function scheduleGoals() { clearTimeout(cornerTimer); cornerTimer = setTimeout(function () { renderGoals(); renderTips(); }, 300); }
+
+    // One panel open at a time; a click outside or Esc closes it.
+    function togglePanel(panel, render) {
+      return function (e) {
+        e.stopPropagation();
+        var open = panel.hidden;
+        goalsPanel.hidden = true; tipsPanel.hidden = true;
+        if (open) { render(); panel.hidden = false; }
+      };
+    }
+    goalsBtn.onclick = togglePanel(goalsPanel, renderGoals);
+    tipsBtn.onclick = togglePanel(tipsPanel, renderTips);
+    [goalsPanel, tipsPanel].forEach(function (panel) { panel.addEventListener("click", function (e) { e.stopPropagation(); }); });
+    function closeCorner() { goalsPanel.hidden = true; tipsPanel.hidden = true; }
+    document.addEventListener("click", closeCorner);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCorner(); });
+
+    // This function runs INSIDE the game page: it sends every console.log to the editor.
+    function consoleHook() {
+      // Turns any value into plain data that can be sent to the editor.
+      // The argument names of a function, read from its source code: "a, b".
+      function params(fn) {
+        try {
+          var src = Function.prototype.toString.call(fn);
+          var arrow = src.match(/^\s*(?:async\s+)?([\w$]+)\s*=>/);
+          var m = arrow || src.match(/\(([^)]*)\)/);
+          var text = m ? m[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ").trim() : "";
+          return text.length > 60 ? text.slice(0, 60) + "…" : text;
+        } catch (e) { return ""; }
+      }
+      // The path of a library function, such as "Game.getObjects", or "" for your own functions.
+      function libraryPath(fn) {
+        var roots = { Game: window.Game, Draw: window.Draw, Keyboard: window.Keyboard };
+        var loose = ["newGame", "random", "randomNum", "loop", "luck", "showMessage", "hideMessage"];
+        for (var i = 0; i < loose.length; i++) if (fn === window[loose[i]]) return loose[i];
+        try {
+          for (var r in roots) {
+            var root = roots[r];
+            if (!root) continue;
+            for (var k in root) {
+              if (root[k] === fn) return r + "." + k;
+              if (root[k] && typeof root[k] === "object") {
+                for (var s in root[k]) if (root[k][s] === fn) return r + "." + k + "." + s;
+              }
+            }
+          }
+        } catch (e) {}
+        return "";
+      }
+      function describe(v, depth, seen) {
+        try {
+          if (typeof v === "string") return { s: v.length > 300 ? v.slice(0, 300) + "…" : v };
+          if (typeof v === "number") return { n: String(v) };
+          if (typeof v === "boolean" || v === null || v === undefined) return { w: String(v) };
+          if (typeof v === "function") return { f: v.name || "", p: params(v), d: libraryPath(v) };
+          if (typeof v === "symbol") return { c: String(v) };
+          if (v instanceof Error) return { s: v.name + ": " + v.message };
+          if (seen.indexOf(v) >= 0) return { c: "[circular]" };
+          if (depth >= 3) return { c: Array.isArray(v) ? "[…]" : "{…}" };
+          seen = seen.concat([v]);
+          if (Array.isArray(v)) return { a: v.slice(0, 50).map(function (x) { return describe(x, depth + 1, seen); }) };
+          var ctor = v.constructor && v.constructor.name;
+          return { t: ctor && ctor !== "Object" ? ctor : "", o: Object.keys(v).slice(0, 50).map(function (k) { return [k, describe(v[k], depth + 1, seen)]; }) };
+        } catch (e) { return { c: "[?]" }; }
+      }
+      // Shortcuts also work while the game has the keyboard.
+      document.addEventListener("keydown", function (e) {
+        var k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === "s" || k === "o" || k === "r" || k === "j" || k === "y" || k === "t")) {
+          e.preventDefault();
+          parent.postMessage({ tumoKey: k }, "*");
+        }
+      }, true);
+      ["log", "info", "warn", "error"].forEach(function (level) {
+        var original = console[level];
+        console[level] = function () {
+          var args = Array.prototype.map.call(arguments, function (a) { return describe(a, 0, []); });
+          parent.postMessage({ tumoLog: { level: level === "info" ? "log" : level, args: args } }, "*");
+          original.apply(console, arguments);
+        };
+      });
+    }
+
+    // The student's code (a Monaco model, also used for the marks of an error).
+    var gameModel = null;
+    function getCode() { return gameModel ? gameModel.getValue() : ""; }
+
+    // The only message in the top bar: shows when the code changed since it was last downloaded ("Guardar").
+    var DOWNLOADED_KEY = "jszerojogo-editor-downloaded";
+    var downloaded = null;   // the code of the last download (or the starting point, if never downloaded)
+    var autoSavedAt = "";   // "10:32" after an automatic save, until the code changes again
+    function updateStatus() {
+      var unsaved = editor && downloaded !== null && getCode() !== downloaded;
+      statusEl.textContent = unsaved ? "Alterações por guardar" : (autoSavedAt ? "Guardado sozinho às " + autoSavedAt : "");
+    }
+    function setCode(text) { if (gameModel) gameModel.setValue(text); }
+
+    // The game.js tab: a click puts the cursor back in the code.
+    document.getElementById("codeTab").onclick = function () { showCode(); if (editor) editor.focus(); };
+
+    function saveCode() {
+      try { localStorage.setItem(KEY, getCode()); } catch (e) {}
+    }
+
+    // An error from the game, with a hint in plain words under it (tumo-errors.js).
+    var codeLine = 1;   // the line of the game page where the code starts (set by run)
+    // While typing: a yellow underline on things that work but are easy to get wrong ("player .x").
+    function lintCode() {
+      if (!gameModel || !window.monaco || !window.TumoErrors || !TumoErrors.lint) return;
+      monaco.editor.setModelMarkers(gameModel, "tumo", TumoErrors.lint(getCode()).map(function (w) {
+        return { startLineNumber: w.line, startColumn: w.col, endLineNumber: w.line, endColumn: w.endCol,
+                 message: w.message.replace(/`/g, ""), severity: monaco.MarkerSeverity.Warning };
+      }));
+    }
+
+    // The same things, in the console at each run: "linha 12: ..." (a click goes to that line).
+    function showTips() {
+      if (!window.TumoErrors || !TumoErrors.lint) return;
+      TumoErrors.lint(getCode()).forEach(function (w) {
+        var line = document.createElement("div");
+        line.className = "line tip";
+        line.title = "Clica para ir para a linha " + w.line;
+        line.innerHTML = '<span class="where">linha ' + w.line + ":</span> " + TumoErrors.toHtml(w.message);
+        line.onclick = function () {
+          showCode();
+          editor.revealLineInCenter(w.line);
+          editor.setPosition({ lineNumber: w.line, column: w.col });
+          editor.focus();
+        };
+        logsBox.appendChild(line);
+        if (!consoleBox.classList.contains("open")) { unread++; updateTitle(); }
+      });
+    }
+
+    // ---- The red box: what stops the game, one problem at a time, in the order to fix them (TumoErrors.problems) ----
+    var problems = [];        // what the box goes through with ‹ ›
+    var problemAt = 0;        // the one on show
+    var runKeys = {};         // the ones of the last run: while typing, only these can come back
+    var reported = [];        // the errors the game gave in this run: [{ text, line }]
+    var codeBroken = false;   // a syntax error: the code did not run at all
+
+    function findProblems() {
+      return window.TumoErrors && TumoErrors.problems ? TumoErrors.problems(getCode(), reported, frame.contentWindow)
+        : reported.map(function (r) { return { key: r.text, text: r.text, line: r.line, hint: "", ghosts: [] }; });
+    }
+    // quiet: the student is typing (the editor does not move).
+    function setProblems(list, quiet) {
+      var before = problems[problemAt], at = -1;
+      // Who moved on with › stays in the same problem; on the first one, the box shows whatever comes first now.
+      if (before && (problemAt > 0 || quiet)) at = list.findIndex(function (p) { return p.key === before.key; });
+      problems = list;
+      // (with brackets still to fix, the other problems can't be seen: the ones from before are remembered)
+      if (!quiet) { if (!window.TumoErrors || !TumoErrors.brackets(getCode()) && !list.some(function (p) { return p.brackets; })) runKeys = {}; list.forEach(function (p) { runKeys[p.key] = true; }); }
+      problemAt = Math.max(0, at);
+      var tab = tabs.game;
+      if (!list.length) tab.classList.remove("alert");
+      else if (!quiet && !isOpen("game")) tab.classList.add("alert");
+      var now = problems[problemAt];
+      // While typing, the marks come back only for a new problem (not over the line being written).
+      drawProblem(quiet, quiet && before && now && before.key === now.key && before.hint === now.hint);
+      renderTips();
+    }
+    // At each run: the problems that can be seen in the code; the ones the game gives come after (addError).
+    function startErrors(keepPlace) {
+      if (!keepPlace) problemAt = 0;
+      reported = [];
+      codeBroken = false;
+      setProblems(findProblems());
+    }
+    function addError(text, line) {
+      if (reported.some(function (e) { return e.text === text && e.line === line; })) return;   // the same one, 60 times per second
+      if (/SyntaxError/.test(text)) codeBroken = true;
+      reported.push({ text: text, line: line });
+      setProblems(findProblems());
+    }
+    // A message that is not about the code (a file that can't be opened...).
+    function showErrors(text) {
+      reported = [];
+      codeBroken = false;
+      problemAt = 0;
+      setProblems([{ key: text, text: text, line: 0, hint: "", ghosts: [], notCode: true }]);
+    }
+    // A problem goes away as soon as it is fixed, without running again: a moment after typing stops,
+    // the code is only read (not run). New problems wait for the next run (half a line is not an error yet).
+    var recheckTimer = 0;
+    function recheckErrors() {
+      clearTimeout(recheckTimer);
+      if (!problems.length) return;
+      recheckTimer = setTimeout(function () {
+        if (!problems.length || !window.TumoErrors || !TumoErrors.problems) return;
+        var code = getCode();
+        try { new Function(code); } catch (e) {
+          // Can't be read yet: the problems stay. But one about brackets follows what the student does
+          // ("{[ ... ]": the [ is still there, and the ] is still to change).
+          if (!problems.some(function (p) { return p.brackets; })) return;
+          reported = reported.filter(function (r) { return !/SyntaxError/.test(r.text); }).concat({ text: "Uncaught SyntaxError: " + e.message, line: 0 });
+          var now = findProblems().filter(function (p) { return p.hint && (p.brackets || runKeys[p.key]); });
+          if (now.some(function (p) { return p.brackets; })) { codeBroken = true; setProblems(now, true); }
+          return;
+        }
+        codeBroken = false;
+        reported = reported.filter(function (e) { return !TumoErrors.isFixed(e.text, code); });
+        setProblems(findProblems().filter(function (p) { return runKeys[p.key]; }), true);
+      }, 400);
+    }
+
+    function drawProblem(quiet, sameAsBefore) {
+      var p = problems[problemAt];
+      errors.style.display = p ? "block" : "none";
+      errors.textContent = "";
+      if (!sameAsBefore) markCode(p, quiet);
+      if (!p) return;
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      // the arrows, only when there is an error to go to
+      function step(to, icon, name, title) {
+        if (!problems[to]) return;
+        var button = document.createElement("button");
+        button.className = "step " + name;
+        button.innerHTML = icon;
+        button.title = title + " (" + (to + 1) + " de " + problems.length + ")";
+        button.setAttribute("aria-label", button.title);
+        button.onclick = function () { goToProblem(to); };
+        bar.appendChild(button);
+      }
+      step(problemAt - 1, TumoErrors.LEFT, "back", "Erro anterior");
+      if (!p.notCode) {
+        var title = document.createElement("h4");
+        title.textContent = "Tens erros no teu código!";
+        bar.appendChild(title);
+      }
+      step(problemAt + 1, TumoErrors.RIGHT, "next", "Erro seguinte");
+      if (bar.firstChild) errors.appendChild(bar);
+      var all = document.createElement("div");
+      all.className = "hints";
+      errors.appendChild(all);
+      all.appendChild(problemText(p));
+      // the others, not seen: they keep the height of the box when going from one to another
+      problems.forEach(function (other) {
+        if (other === p) return;
+        var box = problemText(other);
+        box.className += " other";
+        box.setAttribute("aria-hidden", "true");
+        all.appendChild(box);
+      });
+    }
+    function problemText(p) {
+      var box = document.createElement("div");
+      box.className = "hint";
+      if (p.hint) {
+        // two rows, each an icon and a text: the problem (.said) and what to do (.todo)
+        var parts = TumoErrors.toHtml(p.hint).split("<br>");
+        box.innerHTML = '<span class="do">' + TumoErrors.BUG + '<span class="said">' + parts[0] + "</span></span>" + (parts[1] || "");
+      } else box.appendChild(span("said", p.text + (p.line ? " (linha " + p.line + ")" : "")));
+      // The documentation (why) ends the problem; the place in the code (what) goes beside what to do.
+      var said = box.querySelector(".said"), todo = box.querySelector(".todo");
+      function addButton(button, place) {
+        place.appendChild(document.createTextNode(" "));
+        place.appendChild(button);
+      }
+      if (p.doc) addButton(docLink(p.doc), said);
+      if (p.ghosts.length || p.line) addButton(showButton(p), todo ? todo.parentNode : said);
+      return box;
+    }
+    // "Mostrar no código": the missing code in grey where it goes (again: hides it), or, if none is missing, the line.
+    function showButton(p) {
+      var show = document.createElement("button"), on = ghosts.some(function (g) { return g.key === p.key; });
+      show.className = "showCode";
+      show.innerHTML = TumoErrors.SHOW;
+      show.title = on ? "Esconder do código" : p.ghosts.length ? "Mostrar no código o que falta e onde fica" : "Mostrar no código (linha " + p.line + ")";
+      show.setAttribute("aria-label", show.title);
+      if (p.ghosts.length) show.setAttribute("aria-pressed", String(on));
+      show.onclick = function () {
+        if (p.ghosts.length) {
+          if (on) hideGhosts(p.key); else showGhosts(p);
+          drawProblem(true, true);
+        } else if (editor) {
+          if (editor.getModel() !== gameModel) return;
+          markCode(p);
+          showCode();
+          editor.revealLineInCenter(p.line);
+          editor.setPosition({ lineNumber: p.line, column: gameModel.getLineFirstNonWhitespaceColumn(p.line) || 1 });
+          editor.focus();
+        }
+      };
+      return show;
+    }
+    function goToProblem(i) {
+      if (!problems[i]) return;
+      problemAt = i;
+      drawProblem();
+      if (problems[i].line && editor) editor.revealLineInCenterIfOutsideViewport(problems[i].line);
+    }
+
+    // ---- The code that is missing, in grey between the lines: a drawing, to write by hand or to accept (it goes in the file) ----
+    var ghosts = [];   // [{ key, text, after, moved, zone, node }]
+    function showGhosts(p) {
+      if (!editor || editor.getModel() !== gameModel) return;
+      showCode();
+      p.ghosts.forEach(function (g) { ghosts.push({ key: p.key, text: g.text, after: Math.min(g.after, gameModel.getLineCount()), moved: g.moved }); });
+      placeGhosts();
+      editor.revealLineInCenterIfOutsideViewport(ghosts[ghosts.length - p.ghosts.length].after);
+    }
+    // The drawings are as wide as the longest line of the file and scroll with it: their buttons stay at the right of what is in sight.
+    function keepGhostButtons() {
+      var info = editor.getLayoutInfo();
+      document.getElementById("editor").style.setProperty("--ghostRight", editor.getScrollLeft() + info.contentWidth - info.verticalScrollbarWidth + "px");
+    }
+    function placeGhosts() {
+      keepGhostButtons();
+      editor.changeViewZones(function (zones) {
+        ghosts.forEach(function (g) {
+          if (g.zone) return;
+          var node = document.createElement("div");
+          node.className = "ghost-code";
+          editor.applyFontInfo(node);
+          node.style.lineHeight = editor.getOption(monaco.editor.EditorOption.lineHeight) + "px";
+          var actions = document.createElement("div");
+          actions.className = "actions";
+          function button(name, icon, title, action) {
+            var b = document.createElement("button");
+            b.className = name; b.innerHTML = icon; b.title = title; b.setAttribute("aria-label", title);
+            b.onmousedown = function (e) { e.preventDefault(); e.stopPropagation(); action(); };
+            actions.appendChild(b);
+          }
+          node.appendChild(span("text", g.text));
+          button("accept", TumoErrors.CHECK, g.moved ? "Aceitar: muda a função para aqui" : "Aceitar: põe este código no ficheiro", function () { acceptGhosts(g.key); });
+          button("close", TumoErrors.CLOSE, "Esconder", function () { hideGhosts(g.key); drawProblem(true, true); });
+          node.appendChild(actions);
+          g.node = node;
+          g.zone = zones.addZone({ afterLineNumber: g.after, heightInLines: g.text.split("\n").length, domNode: node, suppressMouseDown: true });
+        });
+      });
+    }
+    // "Aceitar": everything drawn for a problem goes in the file, as one change (Ctrl+Z takes it back).
+    function acceptGhosts(key) {
+      var p = findProblems().filter(function (q) { return q.key === key; })[0];   // read again: the code may have changed since
+      hideGhosts(key);
+      if (p && p.ghosts.length && editor.getModel() === gameModel) {
+        var g = p.ghosts[0];
+        editor.pushUndoStop();
+        editor.executeEdits("ghost", TumoErrors.editsFor(getCode(), p.ghosts).map(function (e) {
+          return { range: monaco.Range.fromPositions(gameModel.getPositionAt(e.from), gameModel.getPositionAt(e.to)), text: e.text };
+        }));
+        editor.pushUndoStop();
+        // a new function: the cursor waits inside it
+        if (/\{\n  \n\};$/.test(g.text)) editor.setPosition({ lineNumber: g.after + 2, column: 3 });
+        editor.revealLineInCenterIfOutsideViewport(Math.min(g.after + 1, gameModel.getLineCount()));
+        editor.focus();
+      }
+      drawProblem(true, true);
+    }
+    // key: only the ones of a problem (none: all of them)
+    function hideGhosts(key, which) {
+      var out = ghosts.filter(function (g) { return (!key || g.key === key) && (!which || which(g)); });
+      if (!out.length) return;
+      ghosts = ghosts.filter(function (g) { return out.indexOf(g) < 0; });
+      if (editor) editor.changeViewZones(function (zones) { out.forEach(function (g) { zones.removeZone(g.zone); }); });
+    }
+    // Written by the student: the drawing is no longer needed.
+    function squeeze(code) { return code.replace(/\/\/[^\n]*/g, "").replace(/[\s;]+/g, " ").replace(/ ?([^\w$ ]) ?/g, "$1"); }
+    function dropWrittenGhosts() {
+      if (!ghosts.length) return;
+      var code = squeeze(getCode());
+      hideGhosts("", function (g) {
+        if (g.moved) return !problems.some(function (p) { return p.key === g.key; });   // moved out of the other function
+        var text = squeeze(g.text).replace(/\{\}$/, "{"), at = code.indexOf(text);   // a function: whatever is written inside
+        while (at >= 0 && /[\w$]$/.test(text) && /[\w$]/.test(code.charAt(at + text.length))) at = code.indexOf(text, at + 1);   // enemy, not enemy2
+        return at >= 0;
+      });
+    }
+
+    // ---- Marks in the code: where the error is ----
+    var errorMarks = [];      // the decorations on the game.js model
+    var lastRunLive = false;  // a Live run: the marks don't blink and the editor doesn't jump to them
+    function markCode(p, quiet) {
+      if (!gameModel || !window.monaco) return;
+      var list = [], m = p && p.marks;
+      if (m && m.fix && m.fix.line >= 1 && m.fix.line <= gameModel.getLineCount()) {
+        var blink = lastRunLive || quiet ? "" : " blink";
+        var f = m.fix, hover = p.hint ? { value: TumoErrors.toMarkdown(TumoErrors.BUG) + " " + TumoErrors.exampleApart(p.hint).replace(/\n(`[^`]*`)$/, "  \n$1").replace(/\n→ /, "\n\n" + TumoErrors.toMarkdown(TumoErrors.HAND) + " ") } : undefined;
+        [f].concat(m.more || []).forEach(function (f) {
+          list.push({ range: new monaco.Range(f.line, 1, f.line, 1), options: {
+            isWholeLine: true, className: "err-line" + blink, lineNumberClassName: "err-num" + blink, hoverMessage: hover,   // only here: the marks below are on the same line
+            overviewRuler: { color: "#ef4444", position: monaco.editor.OverviewRulerLane.Full }
+          } });
+          if (f.col && f.endCol) {
+            list.push({ range: new monaco.Range(f.line, f.col, f.line, f.endCol), options: { inlineClassName: "err-spot" + (f.swap ? " err-swap" : "") } });
+          }
+          if (f.ghost) {
+            // The missing bracket, drawn faintly where it goes (on an empty line, or before the text of the line).
+            var col = f.ghostCol || (f.ghostBefore ? gameModel.getLineFirstNonWhitespaceColumn(f.line) || 1 : 1);
+            list.push({ range: new monaco.Range(f.line, col, f.line, col), options: {
+              showIfCollapsed: true,
+              before: { content: f.ghostBefore ? f.ghost + " " : f.ghost, inlineClassName: "err-ghost" + blink }
+            } });
+          }
+        });
+        if (m.open && m.open.line <= gameModel.getLineCount()) {
+          list.push({ range: new monaco.Range(m.open.line, m.open.col, m.open.line, m.open.col + 1), options: {
+            inlineClassName: "err-open", lineNumberClassName: "err-open-num",
+            hoverMessage: { value: "Esta `" + gameModel.getLineContent(m.open.line).charAt(m.open.col - 1) + "` abre um bloco que nunca é fechado." }
+          } });
+        }
+        if (!lastRunLive && !quiet && editor) editor.revealLineInCenterIfOutsideViewport(f.line);
+      }
+      errorMarks = gameModel.deltaDecorations(errorMarks, list);
+    }
+
+    // The blue info button: a link to the topic of the documentation that explains a message ({ anchor, label } from TumoErrors.docFor).
+    function docLink(doc) {
+      var link = document.createElement("a");
+      link.className = "docLink";
+      link.innerHTML = TumoErrors.INFO;
+      link.title = "Documentação: " + doc.label;
+      link.setAttribute("aria-label", link.title);
+      link.href = root + docUrl(doc.page, doc.hash);
+      link.addEventListener("click", function (e) { e.preventDefault(); openDocs(doc.page, doc.hash); });
+      return link;
+    }
+
+    // A page of students/ (e.g. "reference/game.md") in the docs viewer, at a place (#hash).
+    function docUrl(page, hash) {
+      return "students/index.html?doc=students/" + page + (hash ? "#" + hash : "");
+    }
+
+    // Opens the Documentation tab at a topic (#anchor): its note shows in the side panel.
+    function openDocs(page, anchor) {
+      var url = root + docUrl(page, anchor);
+      var w = null;
+      try { w = docsFrame.getAttribute("src") && docsFrame.contentWindow; } catch (e) { w = null; }
+      // Already on that page: only move to the topic (the page keeps its state).
+      if (w && w.location.href.split("#")[0] === url.split("#")[0]) {
+        if (w.location.hash === "#" + anchor) w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+        else w.location.hash = anchor;
+      } else {
+        docsFrame.src = url;
+      }
+      showPanel("docs");
+    }
+
+    // ---- Jogo, Documentação and Ecrã: each in the right panel, in the editor's panel, under the code, or in a window of its own ----
+    var rightPanel = document.getElementById("right");
+    var docsFrame = document.getElementById("docs");
+    var streamFrame = document.getElementById("streamFrame");
+    var streamUrl = "";   // comes from config.json, below
+    var DOCS_PAGE = docUrl("game.md");   // the docs tab opens on the start page (JS:0)
+    var gameHidden = false;   // the game ran while its tab was closed: it has no size, so it runs again when the tab opens
+    var low = document.getElementById("low"), lowSlot = document.getElementById("lowSlot");
+    var PANES = ["game", "docs", "stream"];   // also the order of the tabs
+    var leftPanel = document.getElementById("left"), codeTab = document.getElementById("codeTab");
+    var PLACES = { right: rightPanel, code: leftPanel, low: low };
+    var BARS = { right: "rightTabs", code: "tabs", low: "lowTabs" };
+    var tabs = {}, panes = {}, where = {};   // where: "right", "code" (the editor's panel), "low" (under the code) or "window"
+    var windows = {};   // { docs: { win, from } }: from = the place it goes back to
+    PANES.forEach(function (name) {
+      tabs[name] = document.querySelector('.tabBar button[data-panel="' + name + '"]');
+      panes[name] = document.querySelector('[data-pane="' + name + '"]');
+      where[name] = "right";
+    });
+    // The tabs of a place (the stream has none until there is a link to it).
+    function tabsIn(place) { return PANES.filter(function (name) { return where[name] === place && !tabs[name].hidden; }); }
+    function isOpen(name) { return where[name] === "window" || PLACES[where[name]].getAttribute("data-panel") === name; }
+
+    function showPanel(name) {
+      if (where[name] === "window") windows[name].win.focus();
+      else PLACES[where[name]].setAttribute("data-panel", name);
+      drawPanes();
+    }
+    // The code in front, in the editor's panel.
+    function showCode() {
+      if (!leftPanel.getAttribute("data-panel")) return;
+      leftPanel.setAttribute("data-panel", "");
+      drawPanes();
+    }
+    // Puts the tabs, the panes and their places as "where" and the open tabs say.
+    var gamePlace = null;
+    function drawPanes() {
+      Object.keys(PLACES).forEach(function (place) {
+        var there = tabsIn(place), box = PLACES[place];
+        if (there.indexOf(box.getAttribute("data-panel")) < 0) box.setAttribute("data-panel", place === "code" ? "" : there[0] || "");
+      });
+      low.hidden = !tabsIn("low").length;
+      document.body.classList.toggle("onePanel", !tabsIn("right").length);
+      codeTab.classList.toggle("active", !leftPanel.getAttribute("data-panel"));
+      PANES.forEach(function (name) {
+        var open = isOpen(name), bar = document.getElementById(BARS[where[name]] || "rightTabs");
+        bar.appendChild(tabs[name]);
+        tabs[name].classList.toggle("active", open && where[name] !== "window");
+        tabs[name].classList.toggle("away", where[name] === "window");
+        if (open) tabs[name].classList.remove("alert");
+        panes[name].classList.toggle("open", open);
+        panes[name].classList.toggle("low", where[name] === "low");
+        panes[name].classList.toggle("code", where[name] === "code");
+      });
+      placePanes();
+      if (gamePlace && gamePlace !== where.game) gameHidden = true;   // another size: it runs again
+      gamePlace = where.game;
+      // The documentation loads the first time it is opened (and then keeps its page and scroll).
+      if (isOpen("docs") && !docsFrame.getAttribute("src")) docsFrame.src = root + DOCS_PAGE;
+      // The stream starts the first time its tab is opened (and keeps playing in the other tabs).
+      if (isOpen("stream") && streamUrl && !streamFrame.getAttribute("src")) streamFrame.src = streamUrl;
+      if (gameHidden && isOpen("game")) { gameHidden = false; run(true, true); }
+    }
+    // The panes in the editor's panel and under the code are drawn over #editor and #lowSlot.
+    var toolbar = document.getElementById("toolbar");
+    function placePanes() {
+      [["code", document.getElementById("editor")], ["low", lowSlot]].forEach(function (place) {
+        var r = place[1].getBoundingClientRect();
+        rightPanel.style.setProperty("--" + place[0] + "Left", r.left + "px");
+        rightPanel.style.setProperty("--" + place[0] + "Top", r.top + "px");
+        rightPanel.style.setProperty("--" + place[0] + "Width", r.width + "px");
+        // (the Consola tab is drawn over the end of the code: a pane ends above it)
+        var end = place[0] === "code" ? Math.min(r.bottom, document.getElementById("consoleTitle").getBoundingClientRect().top) : r.bottom;
+        rightPanel.style.setProperty("--" + place[0] + "Height", end - r.top + "px");
+      });
+      leftPanel.style.setProperty("--lowSpace", low.offsetHeight + "px");
+      document.body.style.setProperty("--toolbarWidth", toolbar.offsetWidth + "px");
+      // "Guardado sozinho às..." hides when the tabs need its place.
+      var text = statusEl.getBoundingClientRect(), first = codeTab.getBoundingClientRect();
+      statusEl.style.visibility = text.right > first.left - 8 && text.bottom > first.top ? "hidden" : "";
+    }
+    window.addEventListener("resize", placePanes);
+    if (window.ResizeObserver) {
+      var placeWatch = new ResizeObserver(placePanes);
+      [lowSlot, low, leftPanel, document.getElementById("editor"), document.querySelector("main"), toolbar, statusEl].forEach(function (el) { placeWatch.observe(el); });
+    }
+
+    // Where each tab is, and the height under the code, are remembered in this browser (a window can't be opened without a click).
+    var LAYOUT_KEY = "jszerojogo-editor-layout";
+    function saveLayout() {
+      try {
+        var layout = { height: low.style.height };
+        ["code", "low"].forEach(function (place) {
+          layout[place] = PANES.filter(function (name) { return (windows[name] ? windows[name].from : where[name]) === place; });
+        });
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+      } catch (e) {}
+    }
+    try {
+      var layout = JSON.parse(localStorage.getItem(LAYOUT_KEY)) || {};
+      ["code", "low"].forEach(function (place) {
+        PANES.forEach(function (name) { if ((layout[place] || []).indexOf(name) >= 0) where[name] = place; });
+      });
+      if (/^[\d.]+%$/.test(layout.height)) low.style.height = layout.height;
+    } catch (e) {}
+
+    function moveTab(name, to) {
+      if (where[name] === to) return;
+      if (to === "window") { openWindow(name); return; }
+      if (where[name] === "window") { bringBack(name, to); return; }
+      where[name] = to;
+      placed(name);
+    }
+    function placed(name) {
+      showPanel(name);
+      if (where[name] !== "window") setActive({ right: "game", code: "editor", low: "low" }[where[name]]);
+      if (consoleBox.classList.contains("open")) fitConsole();   // less room for it, or more
+      saveLayout();
+    }
+
+    // A window of its own: a small one that stays on top of everything (picture-in-picture: Chrome and Edge, one at a time), or a normal one.
+    function askWindow(size) {
+      function normal() {
+        var win = window.open("", "", "popup,width=" + size.width + ",height=" + size.height);
+        return win ? Promise.resolve(win) : Promise.reject(new Error("blocked"));
+      }
+      if (!("documentPictureInPicture" in window) || documentPictureInPicture.window) return normal();
+      return documentPictureInPicture.requestWindow(size).catch(normal);
+    }
+    var asking = false;
+    function openWindow(name) {
+      if (asking) return;
+      asking = true;
+      var size = name === "stream" ? { width: 480, height: 300 } : { width: 640, height: 560 };
+      askWindow(size).then(function (win) {
+        asking = false;
+        var doc = win.document, base = doc.createElement("base");
+        base.href = location.href;
+        doc.head.appendChild(base);
+        document.querySelectorAll('head > link[rel="stylesheet"]:not([data-name]), head > style:first-of-type').forEach(function (el) { doc.head.appendChild(doc.importNode(el, true)); });
+        doc.title = tabs[name].textContent;
+        doc.documentElement.lang = "pt-PT";
+        doc.body.className = "popout";
+        windows[name] = { win: win, from: where[name] };
+        where[name] = "window";
+        carry(name, doc.body);
+        // The messages of the game and of the documentation, the shortcuts and the clicks that close its small panels arrive at that window.
+        win.addEventListener("message", onMessage);
+        doc.addEventListener("keydown", onShortcut, true);
+        doc.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCorner(); });
+        doc.addEventListener("click", closeCorner);
+        win.addEventListener("pagehide", function () { if (windows[name] && windows[name].win === win) bringBack(name); });
+        placed(name);
+      }).catch(function () {
+        asking = false;
+        notePane("O browser não deixou abrir a janela. Carrega na tab com o botão direito do rato e escolhe “Numa janela à parte”.");
+      });
+    }
+    function bringBack(name, to) {
+      var w = windows[name];
+      delete windows[name];
+      where[name] = to || w.from;
+      carry(name, rightPanel);
+      placed(name);
+      setTimeout(function () { w.win.close(); }, 0);
+    }
+    // To another window and back: an iframe that moves loads again, so the documentation returns to its page and place, and the game runs again.
+    function carry(name, into) {
+      var url = "", y = 0;
+      if (name === "docs") {
+        try { url = docsFrame.getAttribute("src") && docsFrame.contentWindow.location.href; y = docsFrame.contentWindow.scrollY; } catch (e) {}
+        docsFrame.removeAttribute("src");
+      }
+      if (name === "stream") streamFrame.removeAttribute("src");   // drawPanes starts it again
+      if (name === "game") { frame.removeAttribute("srcdoc"); gameHidden = true; }
+      into.appendChild(panes[name]);
+      if (url && url !== "about:blank") {
+        docsFrame.src = url;
+        if (y) docsFrame.addEventListener("load", function () { scrollDocs(y, 20); }, { once: true });
+      }
+    }
+    // The page is written a moment after it loads: waits until it is long enough.
+    function scrollDocs(y, tries) {
+      var w = docsFrame.contentWindow;
+      if (!w) return;
+      if (w.document.documentElement.scrollHeight >= y + w.innerHeight || !tries) w.scrollTo(0, y);
+      else setTimeout(function () { scrollDocs(y, tries - 1); }, 100);
+    }
+    window.addEventListener("pagehide", function () { PANES.forEach(function (name) { if (windows[name]) windows[name].win.close(); }); });
+    function notePane(text) {
+      var note = document.getElementById("paneNote");
+      note.textContent = text;
+      note.hidden = false;
+      clearTimeout(notePane.timer);
+      notePane.timer = setTimeout(function () { note.hidden = true; }, 6000);
+    }
+
+    // The menu of a tab: the right button of the mouse.
+    var moveMenu = document.getElementById("moveMenu"), menuFrom = null;
+    var PLACE_NAMES = { right: "No painel direito", code: "No painel do editor", low: "Por baixo do código", window: "Numa janela à parte" };
+    function openMoveMenu(name, x, y, from) {
+      moveMenu.textContent = "";
+      Object.keys(PLACE_NAMES).forEach(function (to) {
+        var b = document.createElement("button");
+        b.setAttribute("role", "menuitemradio");
+        b.setAttribute("aria-checked", String(where[name] === to));
+        b.textContent = PLACE_NAMES[to];
+        b.disabled = where[name] === to;
+        b.onclick = function () { closeMoveMenu(); moveTab(name, to); };
+        moveMenu.appendChild(b);
+      });
+      moveMenu.setAttribute("aria-label", tabs[name].textContent);
+      moveMenu.hidden = false;
+      moveMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - moveMenu.offsetWidth - 8)) + "px";
+      moveMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - moveMenu.offsetHeight - 8)) + "px";
+      menuFrom = from;
+      var first = moveMenu.querySelector("button:not(:disabled)");
+      if (first) first.focus();
+    }
+    function closeMoveMenu() {
+      moveMenu.hidden = true;
+      menuFrom = null;
+    }
+    document.addEventListener("pointerdown", function (e) { if (!moveMenu.hidden && !moveMenu.contains(e.target) && !(menuFrom && menuFrom.contains(e.target))) closeMoveMenu(); }, true);
+    window.addEventListener("blur", function () { if (!moveMenu.hidden) closeMoveMenu(); });
+    moveMenu.addEventListener("keydown", function (e) {
+      var items = Array.prototype.slice.call(moveMenu.querySelectorAll("button:not(:disabled)")), at = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { var back = menuFrom; closeMoveMenu(); if (back) back.focus(); }
+      else if (e.key === "ArrowDown") items[(at + 1) % items.length].focus();
+      else if (e.key === "ArrowUp") items[(at + items.length - 1) % items.length].focus();
+      else return;
+      e.preventDefault();
+    });
+    // Dragging a tab: the places show over the page, and it goes to the one under the pointer (out of the page: a window).
+    var dropZones = document.getElementById("dropZones");
+    function drawZones(name) {
+      dropZones.textContent = "";
+      var l = leftPanel.getBoundingClientRect(), r = rightPanel.getBoundingClientRect();
+      var top = document.getElementById("tabs").getBoundingClientRect().bottom, rightTop = document.getElementById("rightTabs").getBoundingClientRect().bottom;
+      var width = l.width, bottom = l.bottom, right = [r.left, rightTop, r.width, r.bottom - rightTop];
+      if (document.body.classList.contains("onePanel")) {   // the right panel is closed: its zone is where it will open
+        if (getComputedStyle(document.querySelector("main")).flexDirection === "column") {
+          bottom = top + (l.bottom - top) * 0.6;
+          right = [l.left, bottom, l.width, l.bottom - bottom];
+        } else {
+          width = l.width * 0.6;
+          right = [l.left + width, top, l.width - width, l.bottom - top];
+        }
+      }
+      var middle = low.hidden || bottom < l.bottom ? (top + bottom) / 2 : low.getBoundingClientRect().top;
+      var boxes = { window: [0, 0, window.innerWidth, top], right: right, code: [l.left, top, width, middle - top], low: [l.left, middle, width, bottom - middle] };
+      Object.keys(boxes).forEach(function (to) {
+        var zone = document.createElement("div"), b = boxes[to];
+        zone.dataset.to = to;
+        zone.textContent = to === "window" ? "Mover para uma janela à parte" : PLACE_NAMES[to];
+        zone.style.cssText = "left:" + (b[0] + 6) + "px;top:" + (b[1] + 6) + "px;width:" + (b[2] - 12) + "px;height:" + (b[3] - 12) + "px";
+        dropZones.appendChild(zone);
+      });
+    }
+    function zoneAt(x, y) {
+      if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return "window";
+      var found = Array.prototype.filter.call(dropZones.children, function (z) {
+        var b = z.getBoundingClientRect();
+        return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+      })[0];
+      return found ? found.dataset.to : null;
+    }
+    PANES.forEach(function (name) {
+      var tab = tabs[name], dragged = false;
+      tab.addEventListener("pointerdown", function (e) {
+        dragged = false;
+        if (e.button !== 0) return;
+        var x = e.clientX, y = e.clientY, to = null, far = false;
+        tab.setPointerCapture(e.pointerId);
+        function move(ev) {
+          if (!dragged) {
+            if (Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) < 8) return;
+            dragged = true;
+            drawZones(name);
+            dropZones.hidden = false;
+            tab.style.cursor = "grabbing";
+          }
+          to = zoneAt(ev.clientX, ev.clientY);
+          // The tab is in the top bar, where the window's zone is: a small slip must not open a window.
+          if (Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) >= 40) far = true;
+          if (to === "window" && !far) to = null;
+          Array.prototype.forEach.call(dropZones.children, function (z) { z.classList.toggle("over", z.dataset.to === to); });
+        }
+        function stop(ev) {
+          ["pointermove", "pointerup", "pointercancel"].forEach(function (type) { tab.removeEventListener(type, type === "pointermove" ? move : stop); });
+          document.removeEventListener("keydown", cancel, true);
+          dropZones.hidden = true;
+          tab.style.cursor = "";
+          if (dragged && to && ev && ev.type === "pointerup") moveTab(name, to);
+        }
+        function cancel(ev) { if (ev.key === "Escape" && dragged) { ev.preventDefault(); ev.stopPropagation(); stop(); } }
+        tab.addEventListener("pointermove", move);
+        tab.addEventListener("pointerup", stop);
+        tab.addEventListener("pointercancel", stop);
+        document.addEventListener("keydown", cancel, true);
+      });
+      tab.addEventListener("contextmenu", function (e) { e.preventDefault(); openMoveMenu(name, e.clientX, e.clientY, tab); });
+      tab.onclick = function () {
+        if (dragged) { dragged = false; return; }   // the end of a drag is not a click
+        showPanel(name);
+        if (name === "game") {
+          frame.focus();
+          try { frame.contentWindow.focus(); } catch (e) {}
+        }
+      };
+    });
+
+    var lowResize = document.getElementById("lowResize");
+    lowResize.addEventListener("pointerdown", function (e) {
+      var startY = e.clientY, startH = low.offsetHeight, total = document.getElementById("left").clientHeight;
+      lowResize.setPointerCapture(e.pointerId);
+      lowResize.classList.add("dragging");
+      function move(ev) { low.style.height = Math.max(120, Math.min(total - 200, startH + startY - ev.clientY)) / total * 100 + "%"; }
+      function stop() {
+        lowResize.classList.remove("dragging");
+        lowResize.removeEventListener("pointermove", move);
+        lowResize.removeEventListener("pointerup", stop);
+        if (consoleBox.classList.contains("open")) fitConsole();
+        saveLayout();
+      }
+      lowResize.addEventListener("pointermove", move);
+      lowResize.addEventListener("pointerup", stop);
+    });
+
+    if (where.docs === "code") drawPanes(); else showPanel("docs");   // the editor opens on the documentation, but never over the code
+
+    // ---- The WL's screen, live (vdo.ninja): the link is "stream" in students/config.json ----
+    fetch(root + "students/config.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (cfg) {
+        if (Number(cfg.openSessions) > 0) { openSessions = Number(cfg.openSessions); if (editor) renderGoals(); }
+        publishConfig = cfg.publish || null;
+        document.getElementById("publish").hidden = !(Number(cfg.openSessions) >= 3);   // its guide is in session 3
+        if (typeof cfg.stream !== "string" || !/^https:\/\//.test(cfg.stream)) return;
+        // &videocontrols: the video's own buttons (with picture-in-picture, in browsers without the button above).
+        streamUrl = cfg.stream + (/[?&](videocontrols|controls)\b/.test(cfg.stream) ? "" : (cfg.stream.indexOf("?") < 0 ? "?" : "&") + "videocontrols");
+        tabs.stream.hidden = false;
+        drawPanes();
+      })
+      .catch(function () {});
+
+    // ---- Publicar: the game online, in the student's GitHub (publish.js) ----
+    var publishConfig = null;   // "publish" in students/config.json
+    document.getElementById("publish").onclick = function () {
+      TumoPublish.open({
+        config: publishConfig,
+        root: root,
+        getCode: getCode,
+        hasErrors: function () { return gameFailed; },
+        openGuide: function () { openDocs("session-3/publish.md"); }
+      });
+    };
+
+    document.getElementById("streamFull").onclick = function () {
+      if (!streamFrame.getAttribute("src")) streamFrame.src = streamUrl;
+      var go = streamFrame.requestFullscreen || streamFrame.webkitRequestFullscreen;
+      if (go) go.call(streamFrame);
+    };
+
+    // The stream in a window of its own, and back.
+    document.getElementById("streamPipButton").onclick = function () {
+      if (where.stream === "window") bringBack("stream"); else moveTab("stream", "window");
+    };
+
+    // keepFocus: true = the cursor stays in the code (used by Live, so typing is not interrupted).
+    // stayOnPanel: true = the right panel keeps its tab (the first run, with the documentation open).
+    function run(keepFocus, stayOnPanel) {
+      if (!editor) return;
+      keepFocus = keepFocus === true;
+      // Run (button, Ctrl+R) shows the game; Live leaves the documentation open while you type.
+      if (!keepFocus && !stayOnPanel) { gameHidden = false; showPanel("game"); }   // this run is the one that shows it
+      gameHidden = !isOpen("game");
+      lastRunLive = keepFocus;
+      saveCode();
+      if (!keepFocus) hideGhosts();   // (Live leaves them: the student is still copying)
+      startErrors(keepFocus);
+      gameFailed = false;
+      renderGoals();
+      logsBox.textContent = "";
+      unread = 0;
+      updateTitle();
+      showTips();
+      // The code goes inside a script tag, so a closing script tag must not appear in it (the replace below escapes it).
+      var code = getCode().replace(/<\/script/gi, "<\\/script");
+      var page =
+        "<!DOCTYPE html><html><head><base href=\"" + root + "\">" +
+        "<style>body{margin:0;min-height:100vh;background:#000;display:flex;align-items:center;justify-content:center}" +
+        "#jszerojogo canvas{display:block}</style></head><body>" +
+        "<div id=\"jszerojogo\"></div>" +
+        // Written as "<scr" + "ipt" so that no "<script" appears inside this script (the HTML parser would get confused).
+        "<scr" + "ipt>(" + consoleHook.toString() + ")();<\/script>" +
+        "<scr" + "ipt>window.onerror=function(m,s,l,c){parent.postMessage({tumoError:m,line:/jszerojogo\\.js/.test(s)?0:l},\"*\")};<\/script>" +
+        // An error inside start/run/a key: the library catches it (the game stops) and passes it here, with its line.
+        "<scr" + "ipt>window.onTumoError=function(e){var m=/about:srcdoc:(\\d+)/.exec(e&&e.stack||\"\");parent.postMessage({tumoError:\"Uncaught \"+(e&&e.name?e.name+\": \"+e.message:String(e)),line:m?+m[1]:0,caught:true},\"*\")};<\/script>" +
+        "<scr" + "ipt src=\"jszerojogo.js\"><\/script>" +
+        "<scr" + "ipt>";
+      // An error's line is counted from the top of this page: codeLine turns it into a line of the code.
+      codeLine = page.split("\n").length;
+      frame.srcdoc = page + code + "<\/script></body></html>";
+      frame.onload = function () {
+        if (keepFocus) return;
+        frame.focus();
+        try { frame.contentWindow.focus(); } catch (e) {}
+      };
+    }
+
+    function onMessage(e) {
+      if (!e.data) return;
+      // a shortcut pressed inside the documentation (it sends the same message as the game)
+      if (e.source === docsFrame.contentWindow && e.data.tumoKey) { shortcut(e.data.tumoKey); return; }
+      if (e.source !== frame.contentWindow) return;
+      if (e.data.tumoKey) shortcut(e.data.tumoKey);
+      // (caught: the library already wrote it in the console)
+      if (e.data.tumoError) { gameFailed = true; renderGoals(); }
+      if (e.data.tumoError) {
+        var errorLine = e.data.line ? e.data.line - codeLine + 1 : 0;
+        // The browser's own message goes to the console; the red box explains it.
+        if (!e.data.caught) addLog("error", [{ s: e.data.tumoError + (errorLine ? " (linha " + errorLine + ")" : "") }]);
+        addError(e.data.tumoError, errorLine);
+      }
+      if (e.data.tumoLog) addLog(e.data.tumoLog.level, e.data.tumoLog.args);
+    }
+    window.addEventListener("message", onMessage);
+
+
+    // Help: the "?" opens a window with the kinds of help: the tutorial, the questions (a topic of the docs) and the goals.
+    var helpModal = document.getElementById("helpModal");
+    function openHelp() { helpModal.classList.add("open"); helpModal.querySelector(".option").focus(); }
+    function closeHelp() { helpModal.classList.remove("open"); }
+    document.getElementById("help").onclick = function (e) { e.stopPropagation(); openHelp(); };
+    helpModal.addEventListener("click", function (e) {
+      e.stopPropagation();   // the click that opens the goals must not reach the document (it closes them)
+      if (e.target === helpModal || e.target.closest(".close")) { closeHelp(); return; }
+      var option = e.target.closest(".option");
+      if (!option) return;
+      var kind = option.dataset.help;
+      closeHelp();
+      if (kind === "tutorial") openTour();
+      if (kind === "questions") openDocs("game.md", "duvidas");
+      if (kind === "goals") { showPanel("game"); tipsPanel.hidden = true; renderGoals(); goalsPanel.hidden = false; }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(); });
+
+    // ---- Tutorial: steps that show the parts of the editor, with a balloon on each ----
+    // Each step: the parts it shows (a CSS selector; tabs: the bar of its tabs) and the text of each one's balloon (HTML).
+    // tabOrder: the tabs it goes through, one at a time (the first opens when the step begins; "next" opens the following one;
+    // a hand points at the open one).
+    // demo: while the step is open, the editor shows some made-up code being typed (the student's code is not touched).
+    // intro: a first balloon, next to the part, with the step's number (the other one then has only its text and the "next").
+    // introFirst: the first balloon shows alone, with its own "next"; then it goes, and the other one (and the hand) take its place.
+    // openDoc: the student opens this page of the documentation: the Documentação tab can be clicked, and the hand shows
+    // where to click (the tab, then the page's link: in the bar of icons, or in the menu ≡ when the panel is narrow).
+    // noNumber: the second balloon without the step's number. tabsSide "after": that balloon after the tabs (on their right), not before them.
+    // balloonAt "tabs": the balloon next to the tab bar, pointing up at it. text: also a function of the open panel (its text changes with the tab).
+    var TOUR = [
+      [{ target: "#right", tabs: "#rightTabs", tabOrder: ["game", "docs", "stream"], balloonAt: "tabs",
+         intro: "O painel da direita tem tudo o que precisas para trabalhar!", introFirst: true,
+         // a piece of text per tab: "next" opens the following tab, until the last one
+         text: function (panel) {
+           return ({
+             game: "Nesta aba podes ver o teu <strong>jogo</strong> a correr…",
+             docs: "… na <strong>documentação</strong> podes consultar guias e explicações do que tens de fazer…",
+             stream: "… na última aba podes assistir à <strong>projeção da aula</strong> diretamente no teu ecrã."
+           })[panel] || "";
+         } }],
+      [{ target: "#left", tabs: "#tabs", demo: true, balloonAt: "tabs", tabsSide: "after", noNumber: true,
+         intro: "O painel da esquerda é o <strong>editor de código</strong>: é aqui que escreves o teu jogo.", introFirst: true,
+         text: "O teu código fica no ficheiro <strong>game.js</strong>. Antes de mexermos nele, vamos conhecer três conceitos muito importantes em <strong>JavaScript</strong>!" }],
+      [{ target: "#right", tabs: "#rightTabs", openDoc: "students/javascript/javascript.md",
+         text: "Clica na tab <strong>Documentação</strong> e abre a página <strong>JavaScript</strong>." }]
+    ];
+    var tour = document.getElementById("tour");
+    var PIXEL_NEXT = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 9" width="10" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM0 8h1v1h-1z"/></svg>';
+    var tourStep = 0;
+    // The outline of a part: a rectangle, or, for a panel with tabs (part.tabs), the panel below its tab bar
+    // with its tabs sticking up from it (the top bar around them stays dark).
+    function tourShape(part, r) {
+      if (!part.tabs) return "M" + r.left + " " + r.top + "H" + r.right + "V" + r.bottom + "H" + r.left + "Z";
+      var bar = document.querySelector(part.tabs);
+      var top = bar.getBoundingClientRect().bottom - parseFloat(getComputedStyle(bar).borderBottomWidth);   // the panel starts at the line under the tabs
+      var spans = [];
+      bar.querySelectorAll("button").forEach(function (b) {
+        var t = b.getBoundingClientRect();
+        if (!t.width || b.hidden) return;
+        var last = spans[spans.length - 1];
+        if (last && t.left - last.right < 6) { last.right = t.right; last.top = Math.min(last.top, t.top); }   // tabs side by side: one block
+        else spans.push({ left: t.left, right: t.right, top: t.top });
+      });
+      spans.sort(function (a, b) { return a.left - b.left; });
+      var d = "M" + r.left + " " + r.bottom + "V" + top;
+      // the top corners of the tabs in steps, pixel style, like the tabs themselves (--pixelTop), only bigger
+      var u = 4, k = 2;
+      spans.forEach(function (t) {
+        d += "H" + t.left + "V" + (t.top + k * u);
+        for (var i = 1; i <= k; i++) d += "H" + (t.left + i * u) + "V" + (t.top + (k - i) * u);
+        d += "H" + (t.right - k * u);
+        for (i = 1; i <= k; i++) d += "V" + (t.top + i * u) + "H" + (t.right - (k - i) * u);
+        d += "V" + top;
+      });
+      return d + "H" + r.right + "V" + r.bottom + "Z";
+    }
+    // Where to click next to open a page of the documentation: the Documentação tab, then (inside the docs) the page's link
+    // or the menu button that shows it; null once the page is open. Inside the docs, the box is moved to this page's coordinates.
+    function tourDocTarget(page) {
+      var tab = document.querySelector('#rightTabs button[data-panel="docs"]');
+      if (document.getElementById("right").dataset.panel !== "docs") return tab;
+      var doc;
+      try { doc = docsFrame.contentDocument; } catch (e) { return null; }
+      if (!doc || !doc.body) return null;
+      if ((docsFrame.contentWindow.location.search || "").indexOf(page) !== -1) return null;   // done
+      watchDocs(doc);
+      var visible = function (el) { return el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden"; };
+      var el = [doc.querySelector('#rail a[href*="' + page + '"]'), doc.querySelector('#side a[href$="' + page + '"]'), doc.getElementById("menuButton")]
+        .filter(visible)[0];
+      if (!el) return null;
+      var f = docsFrame.getBoundingClientRect(), r = el.getBoundingClientRect();
+      return { left: f.left + r.left, right: f.left + r.right, top: f.top + r.top, bottom: f.top + r.bottom, width: r.width, height: r.height };
+    }
+    // Clicks inside the documentation (a menu opening, a page changing) draw the tutorial again.
+    function watchDocs(doc) {
+      if (doc.tumoTourWatch) return;
+      doc.tumoTourWatch = true;
+      doc.addEventListener("click", function () { if (!tour.hidden) setTimeout(drawTour, 50); }, true);
+    }
+    docsFrame.addEventListener("load", function () { if (!tour.hidden) drawTour(); });
+    // A balloon next to a part (r: its box), outside it, on the side with room, its tail pointing at it.
+    function placeBeside(balloon, r) {
+      var W = window.innerWidth, H = window.innerHeight, gap = 22, bw = balloon.offsetWidth, bh = balloon.offsetHeight;
+      if (W - r.right >= bw + gap + 8) balloon.style.left = (r.right + gap) + "px";   // on its right, pointing left
+      else if (r.left >= bw + gap + 8) { balloon.style.left = (r.left - gap - bw) + "px"; balloon.classList.add("toRight"); }   // on its left, pointing right
+      else balloon.style.left = Math.max(8, r.left + (r.width - bw) / 2) + "px";   // no room at the sides: over it
+      balloon.style.top = Math.max(8, Math.min(H - bh - 90, r.top + r.height * 0.4 - bh / 2)) + "px";
+    }
+    function drawTour() {
+      var parts = tour.querySelector(".parts");
+      parts.textContent = "";
+      var W = window.innerWidth, H = window.innerHeight;
+      var holes = "M0 0H" + W + "V" + H + "H0Z";
+      var NS = "http://www.w3.org/2000/svg";
+      var frames = document.createElementNS(NS, "svg");
+      frames.setAttribute("class", "frames");
+      parts.appendChild(frames);
+      TOUR[tourStep].forEach(function (part) {
+        var el = document.querySelector(part.target);
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        var shape = tourShape(part, r);
+        holes += shape;
+        var frame = document.createElementNS(NS, "path");
+        frame.setAttribute("d", shape);
+        frames.appendChild(frame);
+        // the balloon: next to its part, outside it (on the dark side), its tail pointing at it
+        var balloon = document.createElement("div");
+        balloon.className = "balloon";
+        var text = typeof part.text === "function" ? part.text(document.getElementById("right").dataset.panel) : part.text;
+        var num = '<span class="num">' + (tourStep + 1) + ".</span>";
+        var showIntro = part.intro && !(part.introFirst && tourPhase > 0);   // introFirst: once the next balloon shows, the first one goes
+        balloon.innerHTML = '<span class="text">' + (showIntro || part.noNumber ? "" : num) + text + "</span>";
+        var intro = null;
+        if (showIntro) {
+          // the first balloon: on the side of the part, as for a step without tabs
+          intro = document.createElement("div");
+          intro.className = "balloon";
+          intro.innerHTML = '<span class="text">' + num + part.intro + "</span>";
+          parts.appendChild(intro);
+          placeBeside(intro, r);
+        }
+        var go = document.createElement("button");   // a small "next" next to the text
+        go.type = "button";
+        go.className = "go";
+        go.innerHTML = PIXEL_NEXT;
+        go.title = tourHasNext() ? "Seguinte" : "Fechar";
+        go.setAttribute("aria-label", go.title);
+        go.onclick = tourAdvance;
+        if (part.introFirst && tourPhase === 0) { intro.appendChild(go); return; }   // only the first balloon, for now
+        balloon.appendChild(go);
+        var open = part.tabOrder && document.querySelector(part.tabs + " button.active");
+        if (part.openDoc) open = tourDocTarget(part.openDoc);
+        if (open) {
+          var tr = open.getBoundingClientRect ? open.getBoundingClientRect() : open;
+          var hand = document.createElement("div");
+          hand.className = "hand";
+          hand.style.left = (tr.left + tr.width / 2 - 20) + "px";   // the fingertip (6.5 of 16 pixels across) under the middle of the tab
+          hand.style.top = (tr.bottom + 2) + "px";
+          parts.appendChild(hand);
+        }
+        parts.appendChild(balloon);
+        var gap = 22, bw = balloon.offsetWidth, bh = balloon.offsetHeight;
+        if (part.balloonAt === "tabs") {
+          // on the left of the panel, at the top: its tail going up and right, to the tabs
+          var shown = Array.prototype.filter.call(document.querySelectorAll(part.tabs + " button"), function (t) { return !t.hidden && t.offsetWidth; });
+          var firstTab = shown[0].getBoundingClientRect(), lastTab = shown[shown.length - 1].getBoundingClientRect();
+          balloon.classList.add("up");
+          if (part.tabsSide !== "after" && firstTab.left - 16 - bw >= 8) { balloon.classList.add("toRight"); balloon.style.left = (firstTab.left - 16 - bw) + "px"; }
+          else balloon.style.left = Math.min(W - bw - 8, lastTab.right + 24) + "px";   // no room on the left: after the tabs, the tail going up and left
+          balloon.style.top = (firstTab.bottom + 34) + "px";
+          return;
+        }
+        placeBeside(balloon, r);
+        if (intro) {   // under the first balloon, on the same side
+          balloon.className = intro.className;
+          balloon.appendChild(go);
+          balloon.style.left = intro.style.left;
+          balloon.style.top = (intro.offsetTop + intro.offsetHeight + 46) + "px";
+        }
+      });
+      // in a step that opens a page of the docs, its tab can be clicked
+      var docsTab = document.querySelector('#rightTabs button[data-panel="docs"]');
+      docsTab.classList.toggle("tourClick", TOUR[tourStep].some(function (part) { return part.openDoc; }));
+      tour.querySelector(".shade path").setAttribute("d", holes);
+      tour.querySelector(".count").textContent = (tourStep + 1) + " / " + TOUR.length;
+      tour.querySelector(".back").hidden = tourStep === 0;
+      tour.querySelector(".next").hidden = !tourHasNext();
+      tour.querySelector(".end").classList.toggle("main", !tourHasNext());
+    }
+    // A click on a tab while the tour is open: the step is drawn again once the panel has changed (its text and the hand follow the tab).
+    document.addEventListener("click", function (e) {
+      if (tour.hidden) return;
+      var tab = e.target.closest && e.target.closest("#rightTabs button, #tabs button");
+      if (tab && tab.dataset.panel) setTimeout(drawTour, 0);
+    }, true);
+    // The tab after the open one, in a step that goes through tabs (null: none left).
+    function tourNextTab() {
+      var part = TOUR[tourStep][0];
+      if (!part.tabOrder) return null;
+      var order = part.tabOrder.filter(function (name) { var t = document.querySelector(part.tabs + ' button[data-panel="' + name + '"]'); return t && !t.hidden; });
+      var at = order.indexOf(document.getElementById("right").dataset.panel);
+      return order[at + 1] || null;
+    }
+    function tourHasNext() { return tourWaitsIntro() || !!tourNextTab() || tourStep < TOUR.length - 1; }
+    var tourPhase = 0;   // in a step with introFirst: 0 while only its first balloon shows
+    function tourWaitsIntro() { return !!TOUR[tourStep][0].introFirst && tourPhase === 0; }
+    // "Next" (the balloon's button, Seguinte, Enter, →): the following tab of this step, then the following step, and at the end it closes.
+    function tourAdvance() {
+      var tab = tourNextTab();
+      if (tourWaitsIntro()) { tourPhase = 1; drawTour(); }
+      else if (tab) { showPanel(tab); drawTour(); }
+      else if (tourStep < TOUR.length - 1) tourGo(tourStep + 1);
+      else closeTour();
+    }
+    // Goes to a step: opens the first of its tabs (and starts its demo), then draws it.
+    function tourGo(step) {
+      tourDemo.stop();
+      tourStep = step;
+      tourPhase = 0;
+      TOUR[step].forEach(function (part) {
+        if (part.tabOrder) showPanel(part.tabOrder[0]);
+        if (part.demo) tourDemo.start();
+      });
+      drawTour();
+    }
+
+    // The demo of the editor: made-up code typed letter by letter, in a model of its own (game.js stays as it is),
+    // once (then it stays); when the step ends, the editor shows the student's file again.
+    // Monaco cancels its pending work when the editor changes file; that "Canceled" is not an error (it would only fill the console).
+    window.addEventListener("unhandledrejection", function (e) { if (e.reason && e.reason.name === "Canceled") e.preventDefault(); });
+    var tourDemo = (function () {
+      var CODE = 'let unicorn = {\n  color: "purple"\n};\n\nlet steps = 0;\n\nunicorn.moonwalk = function () {\n  unicorn.slideBackwards();\n  steps = steps + 1;\n};\n';
+      var model = null, before = null, timer = null;
+      function type(i) {
+        if (i > CODE.length) return;   // written once, then it stays
+        if (i > 0) {   // one more letter, at the end
+          var end = model.getPositionAt(model.getValueLength());
+          model.applyEdits([{ range: new monaco.Range(end.lineNumber, end.column, end.lineNumber, end.column), text: CODE.charAt(i - 1) }]);
+          editor.setPosition(model.getPositionAt(model.getValueLength()));
+        }
+        timer = setTimeout(function () { type(i + 1); }, CODE.charAt(i) === "\n" ? 260 : 55);
+      }
+      return {
+        start: function () {
+          if (!editor || before) return;
+          if (!model) model = monaco.editor.createModel("", "javascript", monaco.Uri.parse("file:///tutorial.js"));
+          before = { view: editor.saveViewState() };
+          model.setValue("");
+          editor.setModel(model);
+          editor.updateOptions({ readOnly: true, readOnlyMessage: { value: "É só um exemplo: o teu código volta quando o tutorial acabar." } });
+          type(0);
+        },
+        stop: function () {
+          clearTimeout(timer);
+          if (!before) return;
+          editor.setModel(gameModel);
+          if (before.view) editor.restoreViewState(before.view);
+          editor.updateOptions({ readOnly: false });
+          before = null;
+        }
+      };
+    })();
+    // The tutorial shows every tab in the right panel; they go back to their places when it ends.
+    var tourWhere = null;
+    function openTour() {
+      PANES.forEach(function (name) { if (windows[name]) bringBack(name); });
+      if (tour.hidden) tourWhere = Object.assign({}, where);
+      PANES.forEach(function (name) { where[name] = "right"; });
+      drawPanes();
+      document.body.classList.add("touring"); tour.hidden = false; tourGo(0); tour.querySelector(".balloon .go").focus();
+    }
+    function closeTour() { tourDemo.stop(); tour.hidden = true; document.body.classList.remove("touring"); if (tourWhere) Object.assign(where, tourWhere); tourWhere = null; drawPanes(); }
+    tour.querySelector(".back").onclick = function () { if (tourStep > 0) tourGo(tourStep - 1); };
+    tour.querySelector(".next").onclick = tourAdvance;
+    tour.querySelector(".end").onclick = closeTour;
+    window.addEventListener("resize", function () { if (!tour.hidden) drawTour(); });
+    // Keys while the tour is open: Enter or → next (Enter at the end closes it), ← the step before, Esc closes.
+    // Caught first (capture), so the editor does not also get them (an Enter would add a line to the code).
+    document.addEventListener("keydown", function (e) {
+      if (tour.hidden) return;
+      if (e.key === "Escape") closeTour();
+      else if (e.key === "Enter") tourAdvance();
+      else if (e.key === "ArrowRight") { if (tourHasNext()) tourAdvance(); }
+      else if (e.key === "ArrowLeft") tour.querySelector(".back").click();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+
+
+    function markSaved(code, auto) {
+      var now = new Date();
+      autoSavedAt = auto ? String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") : "";
+      downloaded = code;
+      try { localStorage.setItem(DOWNLOADED_KEY, downloaded); } catch (e) {}
+      updateStatus();
+    }
+
+    function downloadFile(code) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      a.download = "game.js";
+      a.click();
+      markSaved(code);
+    }
+
+    // Chrome and Edge: the student picks a folder once (e.g. Transferências) and every save
+    // writes jszerojogo/game.js (latest) and a numbered copy jszerojogo/versoes/game-vN.js inside it. Other browsers: a normal download of game.js.
+    var gameFolder = null;
+    async function writeFile(folder, name, code) {
+      var file = await folder.getFileHandle(name, { create: true });
+      var out = await file.createWritable();
+      await out.write(code);
+      await out.close();
+    }
+    // Tidies the code (indentation and spaces) with the editor's own "Format Document", before saving.
+    // If it fails for any reason, the code is saved as it is.
+    async function formatCode() {
+      if (!editor) return;
+      try {
+        var action = editor.getAction("editor.action.formatDocument");
+        if (action) await action.run();
+      } catch (e) {}
+    }
+
+    // auto = true: the automatic save (see AUTO_SAVE below). It only writes to the folder chosen in a
+    // manual save, does not tidy the code (the student may be typing), and never downloads or asks anything.
+    async function saveFile(auto) {
+      auto = auto === true;
+      if (auto && (!gameFolder || !editor || getCode() === downloaded)) return;
+      if (!auto) await formatCode();
+      var code = getCode();
+      if (!window.showDirectoryPicker) { downloadFile(code); return; }
+      try {
+        if (!gameFolder) {
+          var chosen = await window.showDirectoryPicker({ id: "jszerojogo", mode: "readwrite", startIn: "downloads" });
+          gameFolder = await chosen.getDirectoryHandle("jszerojogo", { create: true });
+        }
+        // game.js is always the latest; each save also keeps a copy in versoes/: game-v1.js, game-v2.js...
+        var versions = await gameFolder.getDirectoryHandle("versoes", { create: true });
+        var last = 0;
+        for await (var name of versions.keys()) {
+          var m = /^game-v(\d+)\.js$/.exec(name);
+          if (m) last = Math.max(last, parseInt(m[1], 10));
+        }
+        await writeFile(gameFolder, "game.js", code);
+        // No new copy if the code is the same as the last one (Ctrl+S pressed again).
+        var same = false;
+        if (last) {
+          var prev = await (await versions.getFileHandle("game-v" + last + ".js")).getFile();
+          same = (await prev.text()) === code;
+        }
+        if (!same) await writeFile(versions, "game-v" + (last + 1) + ".js", code);
+        markSaved(code, auto);
+      } catch (e) {
+        if (auto) { gameFolder = null; return; }    // e.g. permission lost: the next manual save asks again
+        if (e && e.name === "AbortError") return;   // the student closed the folder window
+        gameFolder = null;
+        downloadFile(code);                          // no permission or other error: normal download
+      }
+    }
+
+    // ---- The menus of the top bar: open on hover, or on click (and stay open); a click outside or Esc closes them ----
+    var groups = document.querySelectorAll("#toolbar .group");
+    function closeMenus(except) {
+      groups.forEach(function (g) {
+        if (g === except) return;
+        g.classList.remove("open");
+        var b = g.querySelector(".groupBtn");
+        if (b) b.setAttribute("aria-expanded", "false");
+      });
+    }
+    groups.forEach(function (g) {
+      var b = g.querySelector(".groupBtn");
+      if (b) b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        closeMenus(g);
+        var open = g.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      // An item of a menu: it does its job (its own onclick), then the menu closes.
+      // Not for the on / off ones, so you see them change.
+      g.querySelectorAll(".menu button").forEach(function (item) {
+        item.addEventListener("click", function () {
+          if (item.id === "leaveWarn" || item.id === "bigger" || item.id === "smaller") return;
+          closeMenus();
+          if (document.activeElement === item) item.blur();
+        });
+      });
+      g.addEventListener("mouseleave", function () { if (document.activeElement && g.contains(document.activeElement)) document.activeElement.blur(); });
+    });
+    document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("#toolbar")) closeMenus(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+
+    // Text menu: hide or show all the blocks of code ({ ... }), and tidy the code.
+    var folded = false;
+    var foldButton = document.getElementById("foldAll");
+    document.getElementById("foldAll").onclick = function () {
+      if (!editor) return;
+      showCode();
+      folded = !folded;
+      editor.getAction(folded ? "editor.foldAll" : "editor.unfoldAll").run();
+      showFold();
+      editor.focus();
+    };
+    // ▾ the blocks are showing (click to hide them), ▸ they are hidden (click to show them).
+    var FOLD_OPEN = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1z"/></svg>';
+    var FOLD_CLOSED = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1z"/></svg>';
+    function showFold() {
+      foldButton.querySelector(".foldIcon").innerHTML = folded ? FOLD_CLOSED : FOLD_OPEN;
+      foldButton.title = folded ? "Mostrar os blocos de código" : "Esconder os blocos de código";
+    }
+    showFold();
+    document.getElementById("format").onclick = function () { showCode(); formatCode(); if (editor) editor.focus(); };
+
+    // Optional warning when closing or reloading the tab with unsaved changes (off by default; the button in the top bar turns it on).
+    var LEAVE_KEY = "jszerojogo-editor-leave-warning";
+    var leaveWarning = false;
+    try { leaveWarning = localStorage.getItem(LEAVE_KEY) === "on"; } catch (e) {}
+    var leaveButton = document.getElementById("leaveWarn");
+    var BELL_ON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1z"/></svg>';
+    var BELL_OFF = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM7 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1z"/></svg>';
+    function showLeaveWarning() {
+      // A bell (on, blue) or a crossed-out bell (off, grey).
+      leaveButton.innerHTML = (leaveWarning ? BELL_ON : BELL_OFF) +
+        '<span class="label">Avisos</span><kbd>' + (leaveWarning ? "ligado" : "desligado") + "</kbd>";
+      leaveButton.setAttribute("aria-checked", leaveWarning ? "true" : "false");
+      leaveButton.title = "Avisar antes de fechar a página com alterações por guardar";
+    }
+    leaveButton.onclick = function () {
+      leaveWarning = !leaveWarning;
+      try { localStorage.setItem(LEAVE_KEY, leaveWarning ? "on" : "off"); } catch (e) {}
+      showLeaveWarning();
+    };
+    showLeaveWarning();
+    window.addEventListener("beforeunload", function (e) {
+      if (leaveWarning && editor && downloaded !== getCode()) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    // Live edit: when on, the game runs again 2 seconds after the last change in the code.
+    var LIVE_KEY = "jszerojogo-editor-live";
+    var LIVE_DELAY = 2000;
+    var live = false, liveTimer = null;
+    try { live = localStorage.getItem(LIVE_KEY) === "on"; } catch (e) {}
+    document.getElementById("run").onclick = run;
+    var liveButton = document.getElementById("live");
+    var BOLT_ON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 14" width="12" height="21" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM2 12h1v1h-1zM1 13h1v1h-1z"/></svg>';
+    var BOLT_OFF = BOLT_ON;   // the same bolt: grey when off (see the CSS)
+    function showLive() {
+      // A lightning bolt: dark on a yellow button when on, solid grey when off.
+      liveButton.innerHTML = live ? BOLT_ON : BOLT_OFF;
+      liveButton.setAttribute("aria-pressed", live ? "true" : "false");
+      liveButton.classList.toggle("on", live);
+      liveButton.title = live ? "Live: o jogo corre 2 s depois de cada alteração (clica para desligar)" : "Live: desligado (clica para o jogo correr sozinho 2 s depois de cada alteração)";
+    }
+    function scheduleLiveRun() {
+      clearTimeout(liveTimer);
+      if (live) liveTimer = setTimeout(function () { run(true); }, LIVE_DELAY);
+    }
+    liveButton.onclick = function () {
+      live = !live;
+      clearTimeout(liveTimer);
+      try { localStorage.setItem(LIVE_KEY, live ? "on" : "off"); } catch (e) {}
+      showLive();
+    };
+    showLive();
+    document.getElementById("download").onclick = function () { saveFile(); };
+
+    // Automatic save: every 10 minutes, if the code changed, into the folder chosen in the first manual save
+    // (Chrome and Edge only: other browsers can't write to a folder without asking).
+    var AUTO_SAVE = 10 * 60 * 1000;
+    setInterval(function () { saveFile(true); }, AUTO_SAVE);
+
+    // Open: loads a game.js saved before (on this or another computer) into the editor.
+    var openInput = document.getElementById("openFile");
+    function openFile() {
+      if (editor && downloaded !== null && getCode() !== downloaded &&
+          !confirm("Tens alterações por guardar. Abrir outro ficheiro e substituir o código?")) return;
+      openInput.value = "";
+      openInput.click();
+    }
+    openInput.onchange = function () {
+      var file = openInput.files && openInput.files[0];
+      if (!file) return;
+      file.text().then(function (text) {
+        setCode(text);
+        markSaved(text);   // what was just opened counts as saved
+        run();
+      }).catch(function () { showErrors("Não foi possível abrir este ficheiro."); });
+    };
+    document.getElementById("open").onclick = openFile;
+
+    // Keyboard shortcuts: Ctrl+S save, Ctrl+O open, Ctrl+R run, Ctrl+J console, Ctrl+T tutorial (Ctrl+C is "copy", so it can't be used).
+    // Ctrl+Y (the finished games) only works in the WL's own copy; elsewhere it stays "redo".
+    function shortcut(key) {
+      if (key === "y") { if (!hasExamples) return false; openVersions(); }
+      else if (key === "o") openFile();
+      else if (key === "s") saveFile();
+      else if (key === "r") run();
+      else if (key === "j") toggleConsole();
+      else if (key === "t") { closeHelp(); openTour(); }   // the tutorial (where the browser lets the page have Ctrl+T)
+      else return false;
+      return true;
+    }
+    function onShortcut(e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcut(e.key.toLowerCase())) {
+        e.preventDefault();
+        e.stopPropagation();   // so the editor does not also use Ctrl+Y as "redo"
+      }
+    }
+    document.addEventListener("keydown", onShortcut, true);
+
+    // The other versions of the game (Ctrl+Y): loads their code into the editor.
+    var versions = document.getElementById("versions");
+    var studentVersions = document.getElementById("studentVersions");
+    var versionList = document.getElementById("versionList");
+    document.getElementById("versionCategories").addEventListener("click", function (e) {
+      var category = e.target.closest("button[data-show-category]");
+      if (category) versionList.setAttribute("data-category", category.getAttribute("data-show-category"));
+    });
+    var hasExamples = false;   // true in the WL's own copy (examples/ next to site/): Ctrl+Y works
+    function openVersions() { versions.classList.add("open"); }
+    function closeVersions() { versions.classList.remove("open"); }
+    versions.addEventListener("click", function (e) {
+      if (e.target === versions) { closeVersions(); return; }
+      var button = e.target.closest("button[data-version]");
+      if (!button) return;
+      var name = button.getAttribute("data-version");
+      if (getCode() !== downloaded && !confirm("Tens alterações por guardar. Continuar e substituir o código?")) return;
+      if (name === "start") { setCode(STARTER); closeVersions(); run(); return; }
+      fetch(EXAMPLES + name + "/game.js")
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) {
+          // The examples live outside site/, two or three folders deep: here img/ is relative to the site root.
+          setCode(text.replace(/^\/\/\/ <reference[^\n]*\n/, "").replace(/(\.\.\/)+(site\/)?img\//g, "img/"));
+          closeVersions();
+          run();
+        })
+        .catch(function () { showErrors("Não foi possível abrir esta versão."); closeVersions(); });
+    });
+
+    // The finished games (examples/) only exist in the WL's own copy, next to site/.
+    // There, their buttons show up; on the public site they stay hidden.
+    var EXAMPLES = new URL("../examples/", root).href;
+    fetch(EXAMPLES + "2_extras/game.js", { method: "HEAD", cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) return;
+        hasExamples = true;
+        versions.querySelectorAll("button.wl").forEach(function (b) { b.hidden = false; });
+      })
+      .catch(function () {});
+    // Student work files are listed by a small manifest so their names remain human-readable.
+    var STUDENT_WORK = new URL("students-works/", root).href;
+    fetch(STUDENT_WORK + "index.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (students) {
+        if (!Array.isArray(students) || !students.length) return;
+        students.forEach(function (student) {
+          var li = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("data-category", "students");
+          button.setAttribute("data-student", student.file);
+          var strong = document.createElement("strong");
+          strong.textContent = student.name;
+          var span = document.createElement("span");
+          span.textContent = "Código de estudante";
+          button.appendChild(strong);
+          button.appendChild(span);
+          li.appendChild(button);
+          studentVersions.appendChild(li);
+        });
+      })
+      .catch(function () {});
+    studentVersions.addEventListener("click", function (e) {
+      var button = e.target.closest("button[data-student]");
+      if (!button) return;
+      if (getCode() !== downloaded && !confirm("Tens alterações por guardar. Continuar e substituir o código?")) return;
+      fetch(new URL(button.getAttribute("data-student"), STUDENT_WORK).href)
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) {
+          setCode(text.replace(/^\/\/\/ <reference[^\n]*\n/, "").replace(/(\.\.\/)+(site\/)?img\//g, "img/"));
+          closeVersions();
+          run();
+        })
+        .catch(function () { showErrors("Não foi possível abrir este código de estudante."); closeVersions(); });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeVersions(); });
+
+    document.getElementById("reset").onclick = function () {
+      if (!confirm("Apagar o teu código e voltar ao ponto de partida?")) return;
+      setCode(STARTER);
+      run();
+    };
+
+    // ---- Load Monaco (the editor used by VS Code): colours and autocomplete come from tumo-monaco.js ----
+    function startEditor(monaco) {
+      TumoMonaco.setup(monaco, { root: root });
+
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+
+      document.getElementById("loading").remove();
+      gameModel = monaco.editor.createModel(saved || STARTER, "javascript", monaco.Uri.parse("file:///game.js"));
+      editor = monaco.editor.create(document.getElementById("editor"), {
+        model: gameModel,
+        theme: "tumo",
+        fontSize: fontSize,
+        tabSize: 2,
+        minimap: { enabled: false },
+        lineNumbers: "on",
+        automaticLayout: true,
+        scrollBeyondLastLine: false,
+        colorDecorators: true,
+        padding: { top: 12, bottom: 12 },   // space above and below the code
+        lineDecorationsWidth: 4,            // a little dark space after the numbers + 14px of code-coloured padding (see the CSS)
+        folding: true,                      // arrows next to the line numbers hide and show blocks (functions, long comments)
+        showFoldingControls: "always",      // always visible, so students find them (the game.js header tells them to use them)
+        lineNumbersMinChars: 3              // a narrow bar: the fold arrows sit where the numbers are
+      });
+      try { downloaded = localStorage.getItem(DOWNLOADED_KEY); } catch (e) {}
+      if (downloaded === null) downloaded = STARTER;
+      editor.onDidChangeModelContent(function () {
+        if (editor.getModel() !== gameModel) return;   // the tutorial's demo
+        saveCode(); updateStatus(); scheduleLiveRun(); lintCode();
+        // The marks of the last error go away as soon as the code changes (the next run marks it again).
+        if (errorMarks.length) errorMarks = gameModel.deltaDecorations(errorMarks, []);
+        recheckErrors();
+        dropWrittenGhosts();
+        scheduleGoals();
+      });
+      editor.onDidScrollChange(keepGhostButtons);
+      editor.onDidLayoutChange(keepGhostButtons);
+      editor.onDidChangeModel(function () { ghosts = []; });   // the tutorial's demo: the drawings go with the file
+      lintCode();
+      renderGoals();
+      renderTips();
+      updateStatus();
+      editor.onDidFocusEditorText(function () { setActive("editor"); });
+      editor.onDidBlurEditorText(function () {
+        setTimeout(function () { var p = panelOf(document.activeElement); if (p) setActive(p); }, 0);
+      });
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
+      foldOnNumbers();
+
+      // Right-click menu: turn word wrap on or off (also Alt+Z).
+      var WRAP_KEY = "jszerojogo-editor-wrap";
+      try { if (localStorage.getItem(WRAP_KEY) === "on") editor.updateOptions({ wordWrap: "on" }); } catch (e) {}
+      editor.addAction({
+        id: "tumo.toggleWordWrap",
+        label: "Quebra de linha (word wrap)",
+        contextMenuGroupId: "navigation",
+        contextMenuOrder: 1.5,
+        keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
+        run: function (ed) {
+          var next = ed.getOption(monaco.editor.EditorOption.wordWrap) === "off" ? "on" : "off";
+          ed.updateOptions({ wordWrap: next });
+          try { localStorage.setItem(WRAP_KEY, next); } catch (e) {}
+        }
+      });
+      run(false, true);   // the game is ready behind its tab; the documentation stays open
+      // ?tutorial in the address (the /ide/start link) opens the tutorial at once; taken off the address, so a reload does not open it again.
+      if (/[?&]tutorial(=|&|$)/.test(location.search)) {
+        history.replaceState(null, "", location.pathname + location.hash);
+        setTimeout(openTour, 300);
+      }
+    }
+
+    TumoMonaco.load(startEditor, function () {
+      document.getElementById("loading").textContent = "Não foi possível carregar o editor. Verifica a ligação à internet e recarrega a página.";
+    });
+  </script>
+</body>
+</html>

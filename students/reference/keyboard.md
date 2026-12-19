@@ -8,7 +8,7 @@
 
 1. Escolhes **quando** a tua função corre:
    - `onHold`: sempre, **enquanto** a tecla está carregada (bom para andar)
-   - `onDown`: **uma vez**, quando carregas (bom para saltar ou recomeçar)
+   - `onDown`: **uma vez**, quando carregas (bom para saltar)
    - `onUp`: **uma vez**, quando largas
 2. Dizes **que tecla** é, pelo [nome](#nomes-das-teclas): `left`, `space`, `a`...
 3. Dás a **função** que corre nessa altura.
@@ -107,7 +107,9 @@ Keyboard.onHold({
 Corre **uma vez** quando carregas na tecla.
 
 ```js
-Keyboard.onDown({ enter: restart });
+Keyboard.onDown({
+  space: function () { player.y = player.y - 60; }
+});
 ```
 
 <div class="note">
@@ -115,9 +117,9 @@ Keyboard.onDown({ enter: restart });
 Como no `onHold`, dás-lhe um objeto entre `{ }`:
 
 - antes dos `:`, o [nome da tecla](#nomes-das-teclas)
-- depois dos `:`, o que fazer quando carregas. Pode ser o nome de uma função tua, sem `( )`, como `restart`
+- depois dos `:`, o que fazer quando carregas. Pode ser também o nome de uma função tua, sem `( )`: `{ space: jump }`
 
-Bom para coisas que só acontecem uma vez por toque, como recomeçar ou saltar. Podes pôr várias teclas no mesmo objeto, separadas por vírgulas.
+Bom para coisas que só acontecem uma vez por toque, como saltar ou disparar. Podes pôr várias teclas no mesmo objeto, separadas por vírgulas.
 
 </div>
 
@@ -215,7 +217,7 @@ A diferença para o `isPressed`: segurar a tecla conta **uma vez**. Bom para sal
 
 Podes escrevê-los em minúsculas ou maiúsculas: `enter` e `Enter` são a mesma tecla. `esc` também se pode escrever `escape`.
 
-No objeto do `onHold`, `onDown` e `onUp` escrevem-se sem aspas: `{ enter: restart }`. No `isPressed`, com aspas: `Keyboard.isPressed("space")`.
+No objeto do `onHold`, `onDown` e `onUp` escrevem-se sem aspas: `{ space: jump }`. No `isPressed`, com aspas: `Keyboard.isPressed("space")`.
 
 <div class="next">
 

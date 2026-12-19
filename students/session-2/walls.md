@@ -19,7 +19,7 @@ As perguntas já vêm prontas em cada objeto: `player.staysOnScreenX` e `player.
 
 </div>
 
-##### Coordenada pretendida
+### Coordenada pretendida
 
 <div class="step">
 
@@ -42,7 +42,7 @@ Primeiro calculamos e perguntamos; só depois mexemos.
 
 </div>
 
-##### Condição
+### Condição
 
 <div class="step" data-title="Condição (if)">
 
@@ -117,6 +117,37 @@ As duas linhas que já tinhas passam cada uma para dentro do seu `if`.
 Assim, o player nunca chega a sair.
 
 </div>
+
+</div>
+
+##### Experimenta
+
+<div class="tryRow">
+
+<div class="pixelHand" aria-hidden="true"></div>
+
+<div class="live side" data-engine data-before="let speed = 6; let player;" data-after="Keyboard.onHold({ up: function () { player.move(0, -speed); }, down: function () { player.move(0, speed); }, left: function () { player.move(-speed, 0); }, right: function () { player.move(speed, 0); } });">
+
+```js
+let start = function () {
+  player = Draw.square({ position: "center" });
+  player.move = function (xSpeed, ySpeed) {
+    if (player.staysOnScreenX(player.x + xSpeed)) {
+      player.x = player.x + xSpeed;
+    }
+    player.y = player.y + ySpeed;
+  };
+};
+```
+
+</div>
+
+</div>
+
+<div class="tryText">
+
+Carrega em ▶, clica no jogo e anda até às paredes: o player pára dos lados, mas sai por cima e por baixo.\
+Escreve a condição que falta, com `staysOnScreenY`. Depois aplica a mesma lógica no teu código.
 
 </div>
 

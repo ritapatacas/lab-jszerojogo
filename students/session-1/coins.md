@@ -1,8 +1,8 @@
-# Moedas
+# Apanhar moedas
 
-<div class="pair" data-default data-title="Moedas">
+<div class="pair" data-default data-title="Apanhar moedas">
 
-Queremos uma moeda que o player pode apanhar: quando lhe toca, a moeda salta para outro sítio.
+A moeda já está no ecrã. Agora queremos que o player a possa apanhar: quando lhe toca, a moeda salta para outro sítio.
 
 ```js
 // esta linha só pode correr quando o player toca na moeda
@@ -17,29 +17,7 @@ O jogo tem de perguntar a toda a hora: o player está a tocar na moeda? Se estiv
 
 </div>
 
-##### Cria uma moeda
-
-<div class="step">
-
-A moeda é um **objeto**, como o player. Cria-a no `start()`.
-
-```js
-coin = Draw.circle({ radius: 10, color: "yellow", position: "random" });
-```
-
-<div class="note">
-
-Declara `let coin;` no topo, ao lado de `let player;`.
-
-Entre `{ }` vão as suas propriedades: um nome, dois pontos e o valor, separadas por vírgulas.
-
-Mais sobre [objetos](../javascript/objects.md).
-
-</div>
-
-</div>
-
-##### Cria uma função para apanhar moedas (`catchCoin`)
+### Cria uma função para apanhar moedas (`catchCoin`)
 
 <div class="step">
 
@@ -140,7 +118,7 @@ Fora do `if`, a moeda saltava 60 vezes por segundo!
 
 </div>
 
-##### Usa a função no jogo
+### Usa a função no jogo
 
 <div class="step">
 
@@ -162,6 +140,33 @@ Sem esta linha, a `catchCoin` existe mas nunca corre: a moeda não faz nada.
 
 </div>
 
+##### Experimenta
+
+<div class="tryRow">
+
+<div class="pixelHand" aria-hidden="true"></div>
+
+<div class="live side" data-engine data-before="let speed = 4; let player; let coin; let start = function () { player = Draw.square({ position: &quot;center&quot;, color: &quot;blue&quot; }); player.move = function (xSpeed, ySpeed) { if (player.staysOnScreenX(player.x + xSpeed)) { player.x = player.x + xSpeed; } if (player.staysOnScreenY(player.y + ySpeed)) { player.y = player.y + ySpeed; } }; player.x = 40; coin = Draw.circle({ radius: 10, color: &quot;yellow&quot;, position: &quot;random&quot; }); };" data-after="let run = function () { catchCoin(); }; Keyboard.onHold({ up: function () { player.move(0, -speed); }, down: function () { player.move(0, speed); }, left: function () { player.move(-speed, 0); }, right: function () { player.move(speed, 0); } });">
+
+```js
+let catchCoin = function () {
+  if (player.isTouching(coin)) {
+    coin.getNewPosition();
+  }
+};
+```
+
+</div>
+
+</div>
+
+<div class="tryText">
+
+Carrega em ▶, clica no jogo e usa as setas para levar o player até à moeda.\
+Aplica a mesma lógica no teu código. Não te esqueças de chamar a `catchCoin` no `run()`!
+
+</div>
+
 <details class="stuck">
 <summary>Não funciona?</summary>
 
@@ -175,7 +180,7 @@ Sem esta linha, a `catchCoin` existe mas nunca corre: a moeda não faz nada.
 
 <div class="next">
 
-[← Mover o player com as setas](arrows.md)
+[← Mover o player](arrows.md)
 
 [Pontos →](points.md)
 

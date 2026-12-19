@@ -1,5 +1,5 @@
-// Type definitions for tumo-jslab: they give editors (VS Code) autocompletion and hints.
-// The library itself is plain JavaScript (see tumo-jslab.js).
+// Type definitions for jszerojogo: they give editors (VS Code) autocompletion and hints.
+// The library itself is plain JavaScript (see jszerojogo.js).
 
 /** A key name: "up", "down", "left", "right", "space", "enter", "shift", "esc", a letter like "a" or a digit like "1" (small or capital letters). */
 type KeyName =
