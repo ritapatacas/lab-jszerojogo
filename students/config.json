@@ -2,8 +2,8 @@
   "openSessions": 3,
   "stream": "https://vdo.ninja/?view=USsHLKA",
   "publish": {
-    "clientId": "",
-    "app": "",
-    "api": ""
+    "clientId": "Iv23liLaQegN3WknbsiK",
+    "app": "jszerojogo-publish",
+    "api": "https://jszerojogo.vercel.app/api/publish-token"
   }
 }
