@@ -91,58 +91,6 @@
 
   function indentOf(text) { return /^[ \t]*/.exec(text)[0].replace(/\t/g, "  ").length; }
 
-  // Where the closing bracket of a block that was never closed should go, from the indentation:
-  // the block ends before the first line that goes back to the indentation of the line that opened it.
-  // -> { line, blank: true } (an empty line, where it can be written) or { line, blank: false } (write it before this line)
-  function closingPlace(code, openLine) {
-    var lines = blank(code).split("\n");
-    var indent = indentOf(lines[openLine - 1] || "");
-    var next = lines.length + 1, lastContent = openLine;
-    for (var j = openLine + 1; j <= lines.length; j++) {
-      var t = lines[j - 1];
-      if (!t.trim()) continue;
-      if (indentOf(t) <= indent) { next = j; break; }
-      lastContent = j;
-    }
-    if (lastContent + 1 < next || next > lines.length) {
-      var at = Math.min(lastContent + 1, lines.length);
-      if (!(lines[at - 1] || "").trim()) return { line: at, blank: true, indent: indent };
-    }
-    return { line: Math.min(next, lines.length), blank: false, indent: indent };
-  }
-
-  // The block that was never closed, read from the indentation: a "{" at the end of a line whose block
-  // goes back to its indentation on a line that doesn't start with "}". -> { open: "{", line, col } | null
-  // (Counting alone would blame the wrong one: the "};" of game.run closes an "if" left open inside it.)
-  function unclosedByIndent(code) { return unclosedAt(code, false) || unclosedAt(code, true); }
-  // strict: the } has to be at the same indentation as the line that opens (the "};" of the function doesn't close the if).
-  function unclosedAt(code, strict) {
-    var lines = blank(code).split("\n");
-    for (var i = 0; i < lines.length; i++) {
-      var t = lines[i], k = t.search(/[{(\[]\s*$/);
-      if (k < 0) continue;
-      var indent = indentOf(t), ok = false;
-      for (var j = i + 1; j < lines.length; j++) {
-        var u = lines[j];
-        if (!u.trim()) continue;
-        if (indentOf(u) <= indent) { ok = /^\s*[}\])]/.test(u) && (!strict || indentOf(u) === indent); break; }
-      }
-      if (j >= lines.length) ok = false;   // the file ends inside the block
-      if (!ok) return { open: t[k], line: i + 1, col: k + 1 };
-    }
-    return null;
-  }
-
-  // brackets(), but for a bracket left open, the one the indentation points at (when there is one).
-  function bracketProblem(code) {
-    var b = brackets(code);
-    if (b && (b.open && !b.extra && !b.wrong || b.wrong)) {
-      var byIndent = unclosedByIndent(code);
-      if (byIndent) return byIndent;
-    }
-    return b;
-  }
-
   /*  Blocks written with [ ] or ( ) instead of { }, after an if, an else, a function...:  if (a) [ ... ]
       Also every step of the way to fix it, one character at a time:  {[ ... ]   {[ ... }   { ... ]   { ... ]}
       text: without strings and comments (blank).
@@ -214,16 +162,6 @@
     }
     return found;
   }
-  function lines_(code) { return code.split("\n"); }
-  // The line of an if / while / for / else if (...) that ends with } instead of {: -> { line, kind, fixed } | null
-  function swappedIf(code) {
-    var lines = code.split("\n"), bare = blank(code).split("\n");
-    for (var i = 0; i < bare.length; i++) {
-      var m = /^\s*(else\s+if|if|while|for)\s*\(.*\)\s*\}\s*$/.exec(bare[i]);
-      if (m) return { line: i + 1, kind: m[1], fixed: lines[i].replace(/\}\s*$/, "{") };
-    }
-    return null;
-  }
   // What is wrong and what to do about it, from where the student is now.
   function blockHint(line, of, edits) {
     var opening = edits[0].char === "[" || edits[0].char === "(", first = edits[0], why, upper = of.charAt(0).toUpperCase() + of.slice(1);
@@ -242,60 +180,6 @@
     return why + "\n→ " + text.charAt(0).toUpperCase() + text.slice(1) + ".";
   }
 
-  // "if (player.isTouching(coin) {": a ( not closed before the { on the same line. -> { line, col } (where the ) goes) | null
-  function parenBeforeBrace(code, b) {
-    if (!b || b.open !== "(" || !(b.wrong || !b.extra)) return null;
-    var line = b.wrong ? b.openLine : b.line, col = b.wrong ? b.openCol : b.col;
-    var t = blank(code).split("\n")[line - 1] || "", k = t.lastIndexOf("{");
-    if (k < col) return null;
-    if ((t.match(/\(/g) || []).length <= (t.match(/\)/g) || []).length) return null;
-    // add(Draw.circle({ ... });   the { is an object inside the ( ): what is missing is a ) at the end.
-    if (/[(,]\s*$/.test(t.slice(0, k)) || /\bfunction\s*\([^()]*\)\s*$/.test(t.slice(0, k))) {
-      if (!/\}/.test(t.slice(k))) return null;
-      var e = t.replace(/\s*;?\s*$/, "").length;
-      return { line: line, col: e + 1, end: true };
-    }
-    var j = k;
-    while (j > 0 && /\s/.test(t[j - 1])) j--;
-    return { line: line, col: j + 1 };
-  }
-
-  // Keyboard.onHold({ ... };   loop(5, function () { ... };   the } closes the block, but the ( of the call is still open.
-  // -> { line, col, name, openLine, openCol, semi } | null
-  function callClose(code) {
-    var b = brackets(code);
-    if (!b || b.extra || b.open !== "(") return null;
-    var lines = blank(code).split("\n"), line = b.wrong ? b.openLine : b.line, col = b.wrong ? b.openCol : b.col, head = lines[line - 1];
-    var name = (/([\w$.]+)\s*$/.exec(head.slice(0, col - 1)) || [])[1];
-    if (!name || !/\{\s*$/.test(head) || !/^\s*(?:\{|[^()]*,\s*\{|[^()]*\bfunction\s*\([^()]*\)\s*\{)\s*$/.test(head.slice(col))) return null;
-    var level = 0;
-    for (var i = line - 1; i < lines.length; i++)
-      for (var k = i === line - 1 ? col : 0; k < lines[i].length; k++) {
-        if (lines[i][k] === "{") level++;
-        else if (lines[i][k] === "}" && --level === 0)
-          return /^\s*\)/.test(lines[i].slice(k + 1)) ? null : { line: i + 1, col: k + 1, name: name, openLine: line, openCol: col, semi: /^\s*;/.test(lines[i].slice(k + 1)) };
-      }
-    return null;
-  }
-
-  // The change that bracketHint asks for.
-  function bracketChange(code, T) {
-    var b = bracketProblem(code), pb = parenBeforeBrace(code, b), swapped = swappedIf(code);
-    if (!b) return null;
-    if (pb) return T.put(T.lineFrom(pb.line) + pb.col - 1, 0, ")");
-    if (swapped) return T.onLine(swapped.line, /\}\s*$/, "{");
-    var at = T.lineFrom(b.line) + b.col - 1;
-    if (b.extra) {
-      var end = /^[ \t]*;/.exec(T.text.slice(at + 1));
-      return T.cut(at, !T.text.slice(T.lineStart(at), at).trim() && end ? at + 1 + end[0].length : at + 1);   // a line with only };
-    }
-    if (b.wrong) return T.put(at, 0, b.expected);
-    var place = closingPlace(code, b.line), close = { "{": "}", "(": ")", "[": "]" }[b.open], from = T.lineFrom(place.line);
-    if (b.open === "{" && /=\s*function\s*\([^()]*\)\s*$/.test(T.text.slice(0, at))) close += ";";
-    if (b.open === "{" && /\(\s*(?:[^(){}]*\bfunction\s*\([^()]*\)\s*)?$/.test(T.text.slice(T.lineStart(at), at))) close += ");";   // loop(5, function () {
-    if (place.blank) return T.put(from, T.lineEnd(from) - from, new Array(place.indent + 1).join(" ") + close);
-    return T.put(from, 0, new Array(indentOf(code.split("\n")[b.line - 1]) + 1).join(" ") + close + "\n");
-  }
   // "GAME OVER   without the other quote: the first place where the code can be read again (or where the next error is another one).
   function quoteChange(code, line, T) {
     var from = T.lineFrom(line), src = code.slice(from, T.lineEnd(from)), left = openQuote(src), k;
@@ -315,28 +199,349 @@
     return null;
   }
 
-  function bracketHint(code) {
-    var b = bracketProblem(code);
-    if (!b) return "";
-    var pb = parenBeforeBrace(code, b);
-    if (pb) {
-      var src = code.split("\n")[pb.line - 1] || "";
-      return "Na linha " + pb.line + " falta um `)` " + (pb.end ? "no fim" : "antes da `{`") + ": cada `(` precisa do seu `)`.\n→ Fica assim: `" +
-             (src.slice(0, pb.col - 1) + ")" + src.slice(pb.col - 1)).trim() + "`";
+  // ---- Repairing blocks: what each function looks like in the guides decides where a bracket goes ----
+  /*  The functions as the guides build them (every step that changes where a line goes). From here comes what each line is
+      usually inside of: "player.x = player.x + xSpeed" in "if (player.staysOnScreenX(...))" or in player.move... */
+  var GUIDE = [
+    "let start = function () {\nplayer = Draw.square();\nplayer.lives = 3;\nplayer.score = 0;\nplayer.speedX = 2;\nplayer.flipX = true;\nspeed = 5;\nplayer.move = function () {\nplayer.x = player.x + xSpeed;\nplayer.y = player.y + ySpeed;\n};\nplayer.move = function () {\nif (player.staysOnScreenX(player.x + xSpeed)) {\nplayer.x = player.x + xSpeed;\n}\nif (player.staysOnScreenY(player.y + ySpeed)) {\nplayer.y = player.y + ySpeed;\n}\n};\nenemy.speedX = 2;\nenemy.speedY = 2;\nif (luck()) {\nenemy.speedX = -enemy.speedX;\n}\nif (luck()) {\nenemy.speedY = -enemy.speedY;\n}\nloop(5, function () {\ncoins.add(Draw.circle());\n});\nenemies.add(enemy);\n};",
+    "let bounceEnemy = function () {\nif (enemy.isOnWallX(enemy.x + enemy.speedX)) {\nenemy.speedX = -enemy.speedX;\n}\nif (enemy.isOnWallY(enemy.y + enemy.speedY)) {\nenemy.speedY = -enemy.speedY;\n}\n};",
+    "let catchCoin = function () {\nif (player.isTouching(coin)) {\nplayer.addScore(1);\nGame.score.add(1);\ncoin.getNewPosition();\ncoin.position = coin.getNewPosition();\nplayer.getTouching(coins).getNewPosition();\ncoins.remove(player.getTouching(coins));\nenemy.speedX = enemy.speedX * 1.1;\nenemy.speedY = enemy.speedY * 1.1;\nif (coins.count() < 1) {\nGame.gameOver(\"\");\n}\nif (player.score > 9) {\nGame.gameOver(\"\");\nenemy.speedX = enemy.speedX * 1.1;\nenemy.speedY = enemy.speedY * 1.1;\nspeed = 5;\n}\n}\n};",
+    "let touchEnemy = function () {\nif (player.isTouching(enemy)) {\nGame.gameOver(\"\");\nspeed = 0;\n}\n};\nlet touchEnemy = function () {\nif (!player.isBlinking()) {\nif (player.isTouching(enemy)) {\nplayer.loseLife();\nplayer.blink(1000);\nif (player.lives < 1) {\nGame.gameOver(\"\");\n}\n}\n}\n};",
+    "let checkWin = function () {\nif (player.score > 9) {\nGame.gameOver(\"\");\n}\n};",
+    "let run = function () {\ncatchCoin();\n};",
+    "Keyboard.onHold({\nup: function () { player.move(0, -speed); },\nleft: function () {\nplayer.flipX = false;\nplayer.animate(\"\");\nplayer.move(-speed, 0);\nplayer.move(speed, 0);\nplayer.move(0, -speed);\nplayer.move(0, speed);\n},\nenter: function () {\nif (!Game.isGameOver) {\nplayer.move(-speed, 0);\nplayer.move(speed, 0);\nplayer.move(0, -speed);\nplayer.move(0, speed);\n}\nif (Game.isGameOver) {\nGame.restart();\n}\nGame.restart();\n}\n});",
+    "Game.createGame();\nlet speed = 4;\nlet player;\nGame.startGame(start);\nGame.onUpdate(run);"
+  ].join("\n");
+  var CLOSER = { "{": "}", "(": ")", "[": "]" }, OPENER = { "}": "{", ")": "(", "]": "[" };
+  // A line as the guides know it: any object is "o", any number 0; a function by what it is for.
+  function lineKey(t) {
+    t = t.replace(/\s+/g, "").replace(/[;,]+$/, "").replace(/"[^"]*"?|'[^']*'?/g, "\"\"");
+    if (!t) return "";
+    var f = /^(?:let|const|var)([\w$]+)=function\b/.exec(t);
+    if (f) return f[1] === "start" || f[1] === "run" ? f[1] : "fn";
+    if (/^[\w$]+\.move=function\b/.test(t)) return "move";
+    if (/^[\w$]+:function\b[^{]*\{?$/.test(t)) return "key";
+    if (/^[\w$]+:function\b/.test(t)) return "keyline";
+    if (/^Keyboard\.\w+\(\{?$/.test(t)) return "keys";
+    if (/^loop\(/.test(t) && /function\(\)\{?$/.test(t)) return "loop";
+    if (/^[\w$]+=function\b/.test(t)) return "fn";
+    if (/^[\w$]+=Draw\./.test(t)) return "draw";
+    if (/^[\w$]+\.add\(Draw\./.test(t)) return "add";
+    if (/^(?:let|const|var)[\w$]+(?:$|=)/.test(t)) return "let";
+    if (/^Game\.(?:startGame|onUpdate|createGame)\b/.test(t)) return "game";
+    if (/^[\w$]+\((?:[\w$]*)\)$/.test(t) && !/^(?:if|while|for)\(/.test(t)) return "call";
+    t = t.replace(/^([\w$.]+)([-+*\/])=(?!=)/, "$1=$1$2");
+    return t.replace(/\{$/, "").replace(/[<>]=?|===?|!==?/g, "~").replace(/(^|[^.\w$])([A-Za-z_$][\w$]*)(?![\w$:(])/g, function (all, before, n) { return before + (/^(?:if|else|Game|Draw|Keyboard|true|false)$/.test(n) ? n : "o"); })
+      .replace(/(^|[^\w$])\d[\d.]*/g, "$10").replace(/:\w+$/, "");
+  }
+  /*  Reads the lines of some code (blank) with what each one is inside of.
+      -> { left: brackets that match nothing, items: [{ key, parent, line, indent, outer }], open: [...still open], empty: blocks with nothing inside } */
+  function outline(text) {
+    var lines = text.split("\n"), stack = [], out = { left: 0, items: [], open: [], empty: 0, crooked: 0 };
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i], body = t.trim(), k = 0, indent = indentOf(t);
+      if (!body) continue;
+      // what the line closes before saying anything
+      var lead = /^[\s})\];,]*/.exec(t)[0].length, first = true;
+      for (; k < t.length; k++) {
+        var c = t[k];
+        if (k === lead || k === 0 && !lead) {
+          var rest = t.slice(lead).trim();
+          if (rest) {
+            var top = stack.filter(function (s) { return s.c === "{"; }).pop() || null, under = stack[stack.length - 1];
+            out.items.push({ key: lineKey(rest), parent: top ? top.key : "", line: i, indent: indent, outer: top ? top.indent : -1, inside: under ? under.line + ":" + under.col : "", bare: /^(?:(?:else\s+)?(?:if|while|for)\s*\(.*\)|else|.*\bfunction\s*\([^()]*\))$/.test(rest) });
+            if (top) top.filled = true;
+          }
+        }
+        if (CLOSER[c]) stack.push({ c: c, key: lineKey(t.slice(lead, k + 1)), line: i, col: k, indent: indent, kind: /\bif\s*\(|\belse\b/.test(t.slice(lead, k)) });
+        else if (OPENER[c]) {
+          var at = stack.length - 1;
+          while (at >= 0 && stack[at].c !== OPENER[c]) at--;
+          if (at < 0) out.left++;
+          else {
+            out.left += stack.length - 1 - at;
+            var o = stack[at]; stack.length = at;
+            if (c === "}" && o.line < i) { if (!o.filled) out.empty += o.kind ? 1 : 0.4; if (first && k < lead && o.indent !== indent) out.crooked++; }
+          }
+          first = false;
+        }
+      }
     }
-    // if (...) } : the block's { was written as } (the braces swapped): it opens with { after the (...).
-    var swapped = swappedIf(code);
-    if (swapped) return "Na linha " + swapped.line + " o `" + swapped.kind + " (...)` tem a chaveta trocada: depois dele vai uma chaveta `{`, não `}`.\n→ Troca o `}` por `{`: `" + swapped.fixed.trim() + "`";
-    if (b.extra) return "Na linha " + b.line + " há um `" + b.extra + "` a mais: fecha alguma coisa que nunca foi aberta.\n→ Apaga esse `" + b.extra + "`.";
-    if (b.wrong) return "Na linha " + b.line + " fechas com `" + b.wrong + "`, mas o último que abriste foi um `" + b.open +
-                        "` (linha " + b.openLine + ").\n→ Escreve um `" + b.expected + "` antes do `" + b.wrong + "`.";
-    var what = b.open === "{" ? "A chaveta `{`" : b.open === "(" ? "O parêntese `(`" : "O parêntese reto `[`";
-    var close = ({ "{": "}", "(": ")", "[": "]" })[b.open];
-    var place = closingPlace(code, b.line);
-    return what + " da linha " + b.line + " nunca foi fechad" + (b.open === "{" ? "a" : "o") + ": cada `" + b.open + "` precisa de um `" +
-           close + "`.\n→ Escreve um `" + close + "` " + (place.blank ? "na linha " + place.line : "antes da linha " + place.line) + ".";
+    out.left += stack.length;
+    out.open = stack;
+    return out;
+  }
+  var HOMES = null;   // what each line of the guides is inside of: { key: { parent: true } }
+  function homes() {
+    if (!HOMES) { HOMES = {}; outline(GUIDE).items.forEach(function (it) { (HOMES[it.key] = HOMES[it.key] || {})[it.parent] = true; }); }
+    return HOMES;
+  }
+  // How far some code is from what it should be (0: nothing strange).
+  function oddness(text) {
+    var o = outline(text), H = homes(), n = o.left * 5 + o.empty * 4 + o.crooked * 0.6, indented = o.items.some(function (it) { return it.indent > 0; });
+    var tops = 0;
+    o.items.forEach(function (it, i) {
+      var home = Object.prototype.hasOwnProperty.call(H, it.key) ? H[it.key] : null;
+      var aside = it.parent === "" && i && indented && it.indent === 0;           // left outside, on purpose or not: another tip is about it
+      if (home && !home[it.parent]) n += aside ? 0.3 : it.parent === "" && i ? 4 : 2.5;
+      else if (!home && i && it.parent === "" && !aside && !/^(?:let|game|call|keys)$/.test(it.key)) n += 2;
+      if (it.bare) n += 3;
+      if (/^if/.test(it.key) && /^(?:run|keys)$/.test(it.parent)) n += 0.5;
+      if (it.parent === "" && i && ++tops) n += 0.5;                              // a piece is one thing: nothing after it closes
+      if (indented && it.outer >= 0 && it.indent <= it.outer) n += 0.8;
+      if (indented && it.parent === "" && it.indent > 0 && i) n += 0.8;
+    });
+    var last = {};
+    o.items.forEach(function (it) {
+      var before = last[it.inside];
+      if (before) {
+        if (indented && before.indent !== it.indent) n += 0.6;                     // side by side, with another indentation
+        if (it.key === "if(o.score~0)" && /isTouching/.test(before.key)) n += 0.1;   // the score is checked where it goes up
+      }
+      last[it.inside] = it;
+    });
+    return { n: n, left: o.left };
   }
 
+  /*  The pieces of a file: each function, each Keyboard.onHold(...), each line of its own. In this course none of them goes
+      inside another, so a bracket that is missing in one is never to be written in the next one.
+      -> [{ from, to }] (places in the code) */
+  function pieces(code, text) {
+    var lines = text.split("\n"), real = code.split("\n"), starts = [], at = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (HEADING.test(real[i]) || /^\s*(?:let|const|var)\s+[\w$]+\s*(?:=\s*(?:function\b|\([^)]*\)\s*(?:=>\s*)?\{|newList\b|-?\d|["'])|;|$)/i.test(lines[i]) || /^\s*(?:game\.)?[\w$]+\s*=\s*function\b/.test(lines[i]) || /^\s*function\s+[\w$]+/.test(lines[i]) || /^\s*Keyboard\s*\.\s*on\w+\s*\(/.test(lines[i]) || /^\s*Game\s*\.\s*(?:startGame|onUpdate|createGame)\s*\(/.test(lines[i])) starts.push(at);
+      at += lines[i].length + 1;
+    }
+    if (starts[0] !== 0) starts.unshift(0);
+    var out = starts.map(function (s, n) { return { from: s, to: n + 1 < starts.length ? starts[n + 1] : text.length }; });
+    function level(p) { return outline(text.slice(p.from, p.to)).left; }
+    for (i = 0; i < out.length; i++) {   // one really written inside another: together they match
+      if (!level(out[i])) continue;
+      for (var j = i + 1; j < Math.min(out.length, i + 5); j++)
+        if (!level({ from: out[i].from, to: out[j].to })) { out.splice(i, j - i + 1, { from: out[i].from, to: out[j].to }); break; }
+    }
+    return out;
+  }
+  // The bracket that closes what is open here, as it is written: "}", "};", "});", "}," -> { text, open } | null
+  function closerFor(text) {
+    var open = outline(text).open, o = open[open.length - 1];
+    if (!o) return null;
+    var head = (text.split("\n")[o.line] || "").slice(0, o.col), before = open[open.length - 2];
+    if (o.c === "{" && before && before.c === "(" && before.line === o.line && (/\(\s*$/.test(head) || /\bfunction\s*\([^()]*\)\s*$/.test(head))) return { text: "});", open: o, both: true };
+    if (o.c === "{" && /^\s*[\w$]+\s*:\s*function\b/.test(head)) return { text: "},", open: o };
+    if (o.c === "{" && /=\s*function\s*\([^()]*\)\s*$/.test(head)) return { text: "};", open: o };
+    return { text: CLOSER[o.c], open: o };
+  }
+  // Every small change worth trying on a piece: [{ from, to, text, kind, line, ... }]
+  function changesFor(text) {
+    var out = [], lines = text.split("\n"), at = 0;
+    function add(from, to, piece, kind, line, more) { var c = { from: from, to: to, text: piece, kind: kind, line: line, cost: 1 }; for (var k in more) c[k] = more[k]; out.push(c); }
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i], body = t.trim(), end = at + t.replace(/\s+$/, "").length, m;
+      if (body) {
+        var ins = closerFor(text.slice(0, end));
+        // a line to close what is open, after this one
+        if (ins && i < lines.length) {
+          var pad = new Array(ins.open.indent + 1).join(" "), next = "";
+          for (var j = i + 1; j < lines.length && !next; j++) next = lines[j].trim();
+          if (ins.text !== "}," || /^[\w$]+\s*:/.test(next)) add(end, end, "\n" + pad + ins.text, "close", i, { open: ins.open, closer: ins.text });
+          else add(end, end, "\n" + pad + "}", "close", i, { open: ins.open, closer: "}" });
+        }
+        // left: function () { ... }   outside: the line that opens the keys was left behind
+        if (/^[\w$]+\s*:\s*function\b/.test(body) && !outline(text.slice(0, at)).open.length) add(at, at, t.slice(0, t.search(/\S/)).slice(2) + "Keyboard.onHold({\n", "openKeys", i, {});
+        var only = /^[})\];,\s]+$/.test(t);
+        if (only) {
+          if (lines[i + 1] !== t) add(at, at + t.length + (i + 1 < lines.length ? 1 : 0), "", "drop", i, { was: body });   // (the same twice: the second one)
+          ["}", "};", "});", "},"].forEach(function (w) { if (w.replace(/[;,]/g, "") !== body.replace(/[;,]/g, "")) add(at + t.search(/\S/), end, w, "swap", i, { was: body, put: w, cost: 1.3 }); });
+        } else {
+          // if (...)      else      let x = function ()      Keyboard.onHold(       without the {, or with another one in its place
+          if ((m = /(?:\b(?:if|while|for)\s*\(.*\)|\belse|\bfunction\s*\([^()]*\)|\bKeyboard\s*\.\s*on\w+\s*\()\s*([}\](\[)])?$/.exec(t.replace(/\s+$/, ""))) ) {
+            if (m[1]) add(at + t.lastIndexOf(m[1]), at + t.lastIndexOf(m[1]) + 1, "{", "swap", i, { was: m[1], put: "{", head: true });
+            if (!m[1] || m[1] === ")") add(end, end, (/\($/.test(body) ? "{" : " {"), "openBlock", i, {});
+          }
+          else if (/\(\s*$/.test(t) && /^\s*[\w$]+\s*:/.test(lines[i + 1] || "")) add(end, end, "{", "openBlock", i, {});
+          var count = function (re) { return (t.match(re) || []).length; };
+          var braceEnd = /\{\s*$/.test(t), a = count(/\(/g) - count(/\)/g), b = count(/\{/g) - count(/\}/g), k;
+          // a ( without its ), on this line
+          if (a > 0 || a === 0 && /\)\s*\)\s*\{\s*$/.test(t)) {
+            if (braceEnd && a > 0) { k = t.replace(/\s*\{\s*$/, "").length; add(at + k, at + k, ")", "paren", i, {}); }
+            k = t.replace(/\s*[;,]?\s*$/, "").length;
+            if (!braceEnd && a > 0) add(at + k, at + k, ")", "paren", i, {});
+            if (!braceEnd && a > 0 && b > 0) add(at + k, at + k, " })", "paren", i, { put: "})" });
+            var close = /\}\s*[;,]?\s*$/.exec(t);   // { player.move(0, speed; }
+            if (close && a > 0) { k = t.slice(0, close.index).replace(/\s*;?\s*$/, "").length; add(at + k, at + k, ")", "paren", i, {}); }
+          }
+          if (b > 0 && !braceEnd && /\)/.test(t)) { k = t.replace(/\s*\)?\s*[;,]?\s*$/, "").length; add(at + k, at + k, " }", "brace", i, {}); }
+          if (b > 0 && !braceEnd) { k = t.replace(/\s*,?\s*$/, "").length; add(at + k, at + k, " }", "brace", i, {}); }
+          if (b > 0 && braceEnd && !/(?:\)|\belse|[(:=,\[])\s*\{\s*$/.test(t)) { k = t.lastIndexOf("{"); add(at + k, at + k + 1, "", "char", i, { was: "{" }); }
+          if (a < 0 || b < 0 || a > 0)   // one too many, on this line
+            for (k = 0; k < t.length; k++) if (a < 0 && t[k] === ")" || b < 0 && t[k] === "}" && t.slice(0, k).trim() || a > 0 && t[k] === "(" && /[\s(]/.test(t[k + 1] || " ")) add(at + k, at + k + 1, "", "char", i, { was: t[k], cost: 1.1 });
+          if (a < 0 && (m = /\bif\s*([^(\s].*)$/.exec(t)) && !/\bif\s*\(/.test(t)) add(at + m.index + m[0].length - m[1].length, at + m.index + m[0].length - m[1].length, "(", "paren", i, { put: "(" });
+          if (/\}\s*\}\s*;?$/.test(t) && b === 0) { k = t.lastIndexOf("}"); add(at + k, at + k + 1, "", "char", i, { was: "}", cost: 1.3 }); }
+          if ((m = /^(\s*)(\})(\s*\S)/.exec(t)) && !/^\s*\}\s*(?:else|\)|,|;)/.test(t)) add(at + m[1].length, at + m[1].length + 1, "", "char", i, { was: "}", cost: 1.1 });
+        }
+      }
+      at += t.length + 1;
+    }
+    return out;
+  }
+  // Some changes, one after the other, as places in the first text.
+  function carried(list, change) {
+    var from = change.from, to = change.to;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var d = list[i], size = d.text.length - (d.to - d.from);
+      if (from >= d.from + d.text.length && !(d.text.length && from === d.from)) { from -= size; to -= size; }
+      else if (from > d.from || to > d.from && d.text.length) return null;   // on top of another change
+    }
+    var out = {}; for (var k in change) out[k] = change[k];
+    out.place = { from: from, to: to }; return out;
+  }
+  /*  The changes that make a piece right: the fewest, and the ones that leave each line where the guides have it.
+      -> { list: [change with .place], text } | null */
+  var STEP = 2;   // a second change has to be worth it
+  function bestRepair(text) {
+    var start = { text: text, list: [], cost: 0 }, beam = [start], seen = {}, done = [], best = Infinity;
+    seen[text] = true;
+    for (var step = 0; step < 4 && beam.length; step++) {
+      var next = [];
+      beam.forEach(function (s) {
+        changesFor(s.text).forEach(function (c) {
+          var t = s.text.slice(0, c.from) + c.text + s.text.slice(c.to);
+          if (seen[t]) return;
+          seen[t] = true;
+          var moved = carried(s.list, c);
+          if (!moved) return;
+          var o = oddness(t), cost = s.cost + c.cost + (step ? STEP : 0), state = { text: t, list: s.list.concat(moved), cost: cost, score: cost + o.n };
+          if (!o.left) done.push(state);
+          next.push(state);
+        });
+      });
+      next.sort(function (a, b) { return a.score - b.score; });
+      done.sort(function (a, b) { return a.score - b.score || a.list.length - b.list.length; });
+      for (var i = 0; i < Math.min(done.length, 25); i++) if (!done[i].checked) { done[i].checked = true; done[i].reads = !syntaxError(done[i].text); if (done[i].reads) best = Math.min(best, done[i].score); }
+      beam = next.filter(function (s) { return s.score < best; }).slice(0, 10);
+    }
+    return done.filter(function (s) { return s.reads; })[0] || done[0] || null;
+  }
+  var LAST = { code: null, found: null };
+  /*  The first piece with brackets that don't match, and how to make it right.
+      -> { from, edits, list: [{ kind, line, ... }], lines: first line of the piece } | null */
+  function repair(code) {
+    if (LAST.code === code) return LAST.found;
+    var text = blank(code), found = null;
+    if (outline(text).left || brackets(code)) pieces(code, text).some(function (p, n, all) {
+      var part = text.slice(p.from, p.to);
+      if (!brackets(part)) return false;
+      var r = bestRepair(part), base = text.slice(0, p.from).split("\n").length;
+      // a function inside another, with a bracket missing: the two together may say it better
+      var near = all.slice(n + 1, n + 4), bad = near.map(function (q) { return !!brackets(text.slice(q.from, q.to)); }), last = bad.lastIndexOf(true);
+      if (last >= 0) {
+        var alone = r ? r.score : 99, joined = text.slice(p.from, near[last].to), both;
+        near.forEach(function (q, k) { if (bad[k]) { var x = bestRepair(text.slice(q.from, q.to)); alone += x ? x.score : 99; } });
+        if (joined.length < 4000 && (both = bestRepair(joined)) && both.reads && both.score + 1 < alone) { r = both; part = joined; p = { from: p.from, to: near[last].to }; }
+      }
+      // ... or a function that opens without its "{" before this one
+      for (var before = n - 1; before >= Math.max(0, n - 4); before--) {
+        var piece = text.slice(all[before].from, all[before].to);
+        if (!outline(piece).items.some(function (it) { return it.bare; })) continue;
+        var whole = text.slice(all[before].from, p.to), w = whole.length < 4000 ? bestRepair(whole) : null;
+        if (w && w.reads && w.score < (r ? r.score : 99) + oddness(piece).n) { r = w; part = whole; p = { from: all[before].from, to: p.to }; base = text.slice(0, p.from).split("\n").length; }
+        break;
+      }
+      if (!r) return false;
+      // (a line added and another in the first text: the lines of each change are the ones of the code as it is)
+      found = { from: p.from, to: p.to, text: part, base: base, list: r.list.map(function (c) {
+        var o = {}; for (var k in c) o[k] = c[k];
+        o.from = p.from + c.place.from; o.to = p.from + c.place.to;
+        o.line = text.slice(0, o.from).split("\n").length;
+        return o;
+      }) };
+      found.edits = found.list.map(function (c) { return { from: c.from, to: c.to, text: c.text }; });
+      return true;
+    });
+    LAST = { code: code, found: found };
+    return found;
+  }
+  // A block by its name: "a função `catchCoin`", "o `if (player.isTouching(coin))`"...
+  function blockName(src) {
+    var t = src.trim().replace(/\s*[{(\[}\]]\s*$/, "").trim(), m;
+    if ((m = /^(?:let|const|var)\s+([\w$]+)\s*=\s*function\b/.exec(t)) || (m = /^([\w$]+(?:\.[\w$]+)?)\s*=\s*function\b/.exec(t))) return { a: "a", name: "função `" + m[1] + "`" };
+    if ((m = /^([\w$]+)\s*:\s*function\b/.exec(t))) return { a: "a", name: "função da tecla `" + m[1] + "`" };
+    if ((m = /^\}?\s*(else\s+if|if|while|for)\s*\(/.exec(t))) return { a: "o", name: "`" + t.replace(/^\}\s*/, "") + "`" };
+    if (/^\}?\s*else\b/.test(t)) return { a: "o", name: "`else`" };
+    if ((m = /^([\w$.]+)\s*\(/.exec(t))) return { a: "o", name: "`" + m[1] + "(...)`" };
+    return { a: "o", name: "bloco `" + t.slice(0, 40) + "`" };
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  // What is wrong and what to do, for what repair() found.
+  function repairHint(code, r) {
+    var lines = code.split("\n"), c = r.list[0], src = lines[c.line - 1] || "", why, todo = [];
+    function headOf(change) {   // the line of the block a change is about
+      var t = blank(code).slice(r.from, change.from), o = closerFor(t);
+      return o ? r.base + o.open.line : change.line;
+    }
+    if (c.kind === "close") {
+      var h = headOf(c), n = blockName(lines[h - 1] || "");
+      why = cap(n.a) + " " + n.name + " da linha " + h + " abre com `{`, mas nunca fecha.";
+    } else if (c.kind === "drop") {
+      why = "Na linha " + c.line + " há um `" + c.was + "` a mais: não fecha nada.";
+    } else if (c.kind === "openKeys") {
+      why = "As teclas vão dentro de um `Keyboard.onHold({ ... });`, e aqui falta a linha que o abre.";
+    } else if (c.kind === "openBlock") {
+      var b = blockName(src);
+      why = cap(b.a) + " " + b.name + " da linha " + c.line + " precisa de uma chaveta `{` para abrir o bloco.";
+    } else if (c.kind === "swap" && c.head) {
+      var s = blockName(src);
+      why = cap(s.a) + " " + s.name + " da linha " + c.line + " abre com uma chaveta `{`, não com `" + c.was + "`.";
+    } else if (c.kind === "swap") {
+      var hs = headOf(c), ns = blockName(lines[hs - 1] || "");
+      why = cap(ns.a) + " " + ns.name + " da linha " + hs + " fecha com `" + c.put + "`, não com `" + c.was + "`.";
+    } else if (c.kind === "paren") why = "Na linha " + c.line + " falta um `" + (c.put || ")") + "`" + (/^\s*\{/.test(code.slice(c.to)) ? " antes da `{`" : "") + ": cada `(` precisa do seu `)`.";
+    else if (c.kind === "brace") why = "Na linha " + c.line + " abres uma `{` que não fecha.";
+    else why = "Na linha " + c.line + " há um `" + c.was + "` a mais.";
+    r.list.forEach(function (c) {
+      var t = (lines[c.line - 1] || "");
+      if (c.kind === "close") todo.push("escreve `" + c.closer + "` por baixo da linha " + c.line);
+      else if (c.kind === "drop") todo.push("apaga o `" + c.was + "` da linha " + c.line);
+      else if (c.kind === "openKeys") todo.push("escreve `Keyboard.onHold({` por cima da linha " + c.line);
+      else if (c.kind === "openBlock") todo.push("escreve `{` no fim da linha " + c.line);
+      else if (c.kind === "swap") todo.push("troca o `" + c.was + "` da linha " + c.line + " por `" + c.put + "`");
+      else if (c.kind === "char") todo.push("apaga esse `" + c.was + "`" + (r.list.length > 1 ? " da linha " + c.line : ""));
+      else {
+        var from = code.lastIndexOf("\n", c.from - 1) + 1;
+        todo.push("a linha " + c.line + " fica assim: `" + (code.slice(from, c.from) + c.text + t.slice(c.from - from)).trim() + "`");
+      }
+    });
+    return why + "\n→ " + cap(todo.join(", e ")) + (/`$/.test(todo[todo.length - 1]) && /fica assim/.test(todo[todo.length - 1]) ? "" : ".");
+  }
+  // Brackets that don't match, and no way to tell which: the function to look at.
+  function tangledHint(code) {
+    var text = blank(code), p = pieces(code, text).filter(function (p) { return brackets(text.slice(p.from, p.to)); })[0] || { from: 0, to: code.length };
+    var skip = /^\s*/.exec(text.slice(p.from, p.to))[0].length, a = text.slice(0, p.from + skip).split("\n").length, b = text.slice(0, p.to).replace(/\s+$/, "").split("\n").length;
+    return "Entre as linhas " + a + " e " + b + " há chavetas ou parênteses trocados: cada `{` precisa do seu `}`, e cada `(` do seu `)`.\n→ Compara estas linhas com as do guia.";
+  }
+  // Where to point, for the editor (see marks()).
+  function repairMarks(code, r) {
+    function one(c) {
+      var lines = code.split("\n"), from = code.lastIndexOf("\n", c.from - 1) + 1, col = c.from - from + 1;
+      if (c.kind === "close") {
+        var below = lines[c.line], pad = /^\n( *)/.exec(c.text)[1];
+        if (below === undefined) return { line: c.line, ghost: " " + c.closer, ghostCol: col };
+        return below.trim() ? { line: c.line + 1, ghost: c.closer, ghostBefore: true } : { line: c.line + 1, ghost: pad + c.closer };
+      }
+      if (c.kind === "drop") { var t = lines[c.line - 1], a = t.search(/\S/) + 1; return { line: c.line, col: a, endCol: a + t.trim().length, swap: true }; }
+      if (c.kind === "swap") return { line: c.line, col: col, endCol: col + c.to - c.from, swap: true, ghost: c.put, ghostCol: col };
+      if (c.kind === "char") return { line: c.line, col: col, endCol: col + 1, swap: true };
+      if (c.kind === "openKeys") return { line: c.line, ghost: "Keyboard.onHold({", ghostBefore: true };
+      return { line: c.line, ghost: c.text, ghostCol: col };
+    }
+    var all = r.list.map(one);
+    var first = r.list[0], o = first.kind === "close" ? closerFor(blank(code).slice(r.from, first.from)) : null;
+    return { fix: all[0], open: o ? { line: r.base + o.open.line, col: o.open.col + 1 } : null, more: all.slice(1) };
+  }
+
+  // catchCoin2, when there is a catchCoin: another one, not a mistake.
+  function numbered(a, b) { return a !== b && a.replace(/\d+$/, "") === b.replace(/\d+$/, ""); }
   // Edit distance, to suggest "enemy" for "enmy" or "Draw" for "draw".
   function distance(a, b) {
     var row = [], i, j;
@@ -356,7 +561,7 @@
   function closest(word, names) {
     var best = "", bestD = 99, lower = word.toLowerCase();
     names.forEach(function (n) {
-      if (n === word) return;
+      if (n === word || numbered(n, word)) return;
       var d = n.toLowerCase() === lower ? 0 : distance(word, n);
       if (d < bestD) { best = n; bestD = d; }
     });
@@ -409,6 +614,14 @@
     return ["catchCoin", "bounceEnemy", "touchEnemy"].filter(function (n) { return n.toLowerCase() === name.toLowerCase(); })[0] || "";
   }
 
+  // The same, whatever its name is (catchMoedas, bounceEnemy2...). An anchor of DOCS.
+  function stepOf(name) {
+    if (/coin|moeda/i.test(name)) return "catchCoin";
+    if (/bounce|wall|parede/i.test(name)) return "bounceEnemy";
+    if (/enemy|inimigo/i.test(name)) return "touchEnemy";
+    return "regras";
+  }
+
   // The quote of a line that is never closed: { at, quote } | null
   function openQuote(src) {
     var quote = "", at = -1;
@@ -432,8 +645,49 @@
     return hint;
   }
 
+  // up: function () { ... }, outside of a Keyboard.onHold({ ... }): to the one there is, or to a new one. -> { hint, edits } | null
+  function looseKeys(code, T, line) {
+    var from = T.lineFrom(line), re = /^\s*([\w$]+)\s*:\s*function\b/, text = T.text, names = [], pieces = [], at, end;
+    from += /^[ \t]*/.exec(text.slice(from))[0].length;
+    if (!re.test(text.slice(from)) || brackets(code)) return null;
+    var open = T.opener(from);
+    if (open >= 0 && /[(=,:\[]\s*$/.test(text.slice(0, open))) return null;   // inside an object: something else is wrong
+    for (at = from; re.test(text.slice(at)); ) {
+      end = T.close(text.indexOf("{", at)) + 1;   // (the last one has nothing after it)
+      if (end <= 0) return null;
+      var name = re.exec(text.slice(at));
+      at += name[0].search(/\S/);
+      names.push(name[1]); pieces.push(code.slice(at, end));
+      var next = /^\s*,?\s*/.exec(text.slice(end))[0];
+      if (next.indexOf(",") >= 0) end += next.indexOf(",") + 1;
+      at += next.length + end - at - (next.indexOf(",") >= 0 ? next.indexOf(",") + 1 : 0);
+    }
+    var board = /\bKeyboard\s*\.\s*onHold\s*\(\s*\{/.exec(text), list = names.slice(0, 4).map(function (n) { return "`" + n + "`"; }).join(", ") + (names.length > 4 ? "..." : "");
+    var said = (names.length > 1 ? "As teclas " : "A tecla ") + list + (names.length > 1 ? " estão" : " está") + " fora do `Keyboard.onHold({ ... });`.", was = T.indent(from);
+    if (!board) return { hint: said + "\n→ Põe à volta " + (names.length > 1 ? "delas" : "dela") + ": `Keyboard.onHold({ ... });`", edits: [{ from: from, to: end, text: "Keyboard.onHold({\n" + pieces.map(function (p) { return T.shifted(p, was, was + "  "); }).join(",\n") + "\n" + was + "});" }] };
+    var bOpen = board.index + board[0].length - 1, inside = text.slice(bOpen, T.close(bOpen)), where = text.slice(0, bOpen).split("\n").length;
+    var more = pieces.filter(function (p, n) { return !new RegExp("[{,]\\s*" + T.esc(names[n]) + "\\s*:").test(inside); });
+    if (!more.length) return { hint: said + "\n→ Apaga estas linhas: o da linha " + where + " já tem " + (names.length > 1 ? "essas teclas." : "essa tecla."), edits: T.cut(from, end) };
+    return { hint: said + "\n→ Passa-" + (names.length > 1 ? "as" : "a") + " para dentro do que está na linha " + where + ".", edits: T.all(T.cut(from, end), T.addKey(more.map(function (p) { return T.shifted(p, was, ""); }).join(",\n"))) };
+  }
+
   // ---- Syntax errors: the code doesn't even start ----
+  /*  Two ways to read one: the words of the line (wording), and the brackets of the function it is in (repair).
+      With brackets that don't match, the one that gives code that can be read wins: the browser often complains
+      far from the mistake, and the words of that line are fine. */
   function syntax(message, code, line) {
+    var hint = wording(message, code, line), change = hintChange, r = brackets(code) && repair(code);
+    if (!r) return hint;
+    if (change === r.edits) return repairHint(code, r);
+    if (/Invalid or unexpected token|unterminated string/i.test(message) && openQuote(code.split("\n")[line - 1] || "")) return hint;   // a text left open hides what is after it
+    var now = syntaxError(code), after = change.length ? syntaxError(applied(code, change)) : now;
+    if (!after || after !== now && syntaxError(applied(code, r.edits))) return hint;
+    hintChange = r.edits;
+    return repairHint(code, r);
+  }
+  // The repair that explain() has just chosen for this code, if it was one.
+  function repaired(code) { return LAST.code === code && LAST.found && hintChange === LAST.found.edits ? LAST.found : null; }
+  function wording(message, code, line) {
     var src = lineOf(code, line), own = code.split("\n")[line - 1] || "", s, T = tools(code);
     // what to write on this line instead of what is there
     function here(re, to) { return function () { return T.onLine(line, re, to); }; }
@@ -441,6 +695,12 @@
 
     // Curly quotes copied from a document.
     if (/[“”‘’]/.test(src)) return withChange("Esta linha tem aspas curvas (“ ” ou ‘ ’), que vêm de copiar texto de outro sítio.\n→ Troca-as por aspas normais: `\"`", function () { return T.onLine(line, /[“”]/g, "\"") || T.onLine(line, /[‘’]/g, "'"); });
+
+    // et catchCoin = function () {   f (player.isTouching(coin)) {     the first letter was left behind
+    if ((s = /^\s*([a-z]{1,4})\s+[\w$]+\s*(?:=(?!=)|;|$)/i.exec(src)) && !isKeyword(s[1]) && /^(?:et|lt|le|t|lett|leet|elt|lte)$/i.test(s[1]))
+      return withChange("Não existe `" + s[1] + "`: para criar uma variável ou uma função, escreve-se `let`.\n→ Escreve `let`.", here(/[a-z]+/i, "let"));
+    if ((s = /^\s*(f|fi|i|iff)\s*\(.*\)\s*\{\s*$/.exec(src)))
+      return withChange("Não existe `" + s[1] + "`: para perguntar, escreve-se `if`.\n→ Escreve `if`.", here(/[a-z]+/, "if"));
 
     // let catchCoin = funcion () {
     if ((s = /(?:=|:)\s*([A-Za-z]{5,})\s*\([^()]*\)\s*\{\s*$/.exec(src)) && s[1] !== "function" && closest(s[1], ["function"]))
@@ -493,14 +753,13 @@
     // Between keys: "};" or "}" where "}," goes.
     if (/^\s*[A-Za-z_$][\w$]*\s*:\s*function\b.*\}\s*;\s*$/.test(src))
       return withChange("Entre as teclas vai uma vírgula, não um `;`.\n→ No fim da linha " + line + ", troca o `;` por `,`", function () { return T.put(at(src.lastIndexOf(";")), 1, ","); });
-    if (/^\s*[A-Za-z_$][\w$]*\s*:\s*function\b/.test(src) && line > 1) {
+    if (/^\s*[A-Za-z_$][\w$]*\s*:\s*function\b/.test(src) && line > 1 && T.opener(at(0)) >= 0) {
       var up = blank(code).split("\n"), q = line - 2;
       while (q > 0 && !up[q].trim()) q--;
       if (/\}\s*;\s*$/.test(up[q])) return withChange("Entre as teclas vai uma vírgula, não um `;`.\n→ Na linha " + (q + 1) + ", troca o `;` por `,`", function () { return T.put(T.lineFrom(q + 1) + up[q].lastIndexOf(";"), 1, ","); });
     }
-    var cf = callClose(code);
-    if (cf && (isBracketMessage(message) || /missing \)/.test(message)))
-      return withChange("Na linha " + cf.line + " fechas a `{`, mas falta fechar o `(` do `" + cf.name + "(` da linha " + cf.openLine + ".\n→ Escreve `});` em vez de `}" + (cf.semi ? ";" : "") + "`.", function () { return T.put(T.lineFrom(cf.line) + cf.col, 0, cf.semi ? ")" : ");"); });
+    var keys = looseKeys(code, T, line);
+    if (keys) return withChange(keys.hint, function () { return keys.edits; });
 
     // "{ color: "red" size: 40 }": a property without a comma before it.
     var comma = /([\w$"'`)\]}])\s+([A-Za-z_$][\w$]*)\s*:/.exec(src);
@@ -540,8 +799,8 @@
     }
     if (/\belse\s*\(/.test(src)) return withChange("O `else` não tem pergunta.\n→ Se queres outra pergunta, usa `else if (...) { ... }`", here(/\belse\s*\(/, "else if ("));
 
-    var bh = bracketHint(code);
-    if (bh) withChange(bh, function () { return bracketChange(code, T); });
+    var r = brackets(code) ? repair(code) : null, bh = r ? repairHint(code, r) : brackets(code) ? tangledHint(code) : "";
+    if (r) hintChange = r.edits;
 
     // A string that is not closed: the quote goes where the line can be read again.
     if (/Invalid or unexpected token|unterminated string|string literal contains/i.test(message)) withChange("", function () { return quoteChange(code, line, T); });
@@ -579,7 +838,13 @@
       var name = (/'([^']+)'/.exec(message) || [])[1] || "esta variável";
       var firsts = blank(code).split("\n"), isFn = new RegExp("\\blet\\s+" + name.replace(/\$/g, "\\$") + "\\s*=\\s*function\\b"), isLet = new RegExp("\\blet\\s+" + name.replace(/\$/g, "\\$") + "(?![\\w$])");
       var firstAt = firsts.findIndex(function (l) { return isLet.test(l); }) + 1, again = firstAt && firstAt !== line ? " (linha " + firstAt + ")" : "";
+      var two = twice(code).filter(function (d) { return d.name === name; })[0];
+      if (two) return withChange(twiceHint(two), function () { return two.join && two.join.edits; });
       if (isFn.test(src)) return "Já há outra função chamada `" + name + "`" + again + ": cada uma precisa do seu nome.\n→ Muda o nome desta, ou apaga a que está a mais.";
+      // the same line twice (let coins = newList();): the second one goes
+      var same = again && firsts[firstAt - 1].replace(/[\s;]/g, "") === src.replace(/[\s;]/g, "") && src.replace(/[\s;]/g, "");
+      if (same && T.opener(at(0)) < 0)
+        return withChange("A variável `" + name + "` já foi criada com a mesma linha" + again + ".\n→ Apaga esta linha (" + line + ").", function () { return T.cut(at(/\S/.exec(src).index), at(src.replace(/\s+$/, "").length)); });
       return withChange("A variável `" + name + "` já foi criada antes com `let`" + again + ".\n→ Para mudar o valor dela, não repitas o `let`: escreve só `" + name + " = ...`", function () {
         var d = new RegExp("\\b(?:let|const|var)\\s+" + T.esc(name) + "(?![\\w$])").exec(src), from = at(d.index), end = T.endOf(from);
         return /^\s*=/.test(src.slice(d.index + d[0].length)) ? T.put(from, d[0].length, name) : T.cut(from, end);   // let enemy; twice: the second one goes
@@ -798,6 +1063,8 @@
     if (/jszerojogo: add\(\) recebe/.test(message))
       return "O `add` recebe um objeto criado com `Draw`.\n→ Escreve por exemplo `coins.add(Draw.circle());`";
     if ((m = /não consegui carregar a imagem "([^"]*)"/.exec(message))) {
+      allPictures();
+      if (PICTURES.indexOf(m[1].replace(/^(?:\.\/)?(?:img\/)?sprites\//, "")) >= 0) return "A imagem `" + m[1] + "` existe, mas não chegou a carregar.\n→ Confirma a ligação à internet, e corre o jogo outra vez.";
       // There is no right/ folder: the left/ one, turned.
       var other = m[1].replace(/^(?:.*\/)?sprites\//, "").replace(/\/right(?=\/|$)/, "/left").replace(/\/$/, "");
       if (/\/right(\/|$)/.test(m[1]) && SPRITES[other.replace(/\/[^\/]+\.png$/, "")]) {
@@ -827,6 +1094,8 @@
     if (/Cannot read|is undefined/.test(message) && (m = /^\s*(up|down|left|right|enter|space|[a-z])\s*:\s*(?!function\b)([\w$.]+\s*\(.*\))/.exec(lineOf(code, line))))
       return withChange("A tecla `" + m[1] + "` precisa de uma função à volta: assim a linha corre logo, sem carregares em nada.\n→ Escreve `" + m[1] + ": function () { " + m[2] + "; }`", function () { return keyChange(new RegExp("(^|[{,\\s])" + T.esc(m[1]) + "\\s*:")); });
 
+    if ((m = /^(?:ReferenceError: )?(someConditionIsTrue|doSomething) is not defined/.exec(message)))
+      return "`" + m[1] + "` é só um exemplo do guia, não existe no jogo.\n→ Troca-o " + (m[1] === "doSomething" ? "pelo código que deve correr." : "pela tua pergunta, como `player.isTouching(coin)`.");
     // "enmy is not defined", "x is not defined", "game is not defined"
     if ((m = /^(?:ReferenceError: )?([\w$]+) is not defined/.exec(message))) {
       var name = m[1];
@@ -882,10 +1151,10 @@
         return "Estás a chamar `" + name + "()`, mas ainda não escreveste essa função.\n→ Cria-a " + inSection(code, "functions", "ao lado das outras") + ": `let " + name + " = function () { ... };`";
       }
       // enemy, coin... used but never declared.
-      if (/^(enemy|enemies|coin|coins|player)\d*$/i.test(name))
+      var near = closest(name, names);
+      if (/^(enemy|enemies|coin|coins|player)\d*$/i.test(name) || !near && /(enemy|coin|player)\d*$/i.test(name))
         return "Ainda não existe nenhuma variável `" + name + "`.\n→ Declara `let " + name + ";` " + inSection(code, "variables", "no topo, ao lado de `let player;`") + ", e cria-o no `start`: `" +
                name + " = Draw." + (/coin/i.test(name) ? "circle" : "square") + "(...)`.";
-      var near = closest(name, names);
       if (near) return withChange("Não existe nada chamado `" + name + "` (maiúsculas e minúsculas contam).\n→ Querias dizer `" + near + "`?", function () { return T.rename(name, near); });
       return "Não existe nada chamado `" + name + "`.\n→ Confirma o nome (maiúsculas contam), ou cria a variável com `let " + name + ";` no início do código.";
     }
@@ -1047,26 +1316,10 @@
     var code = options.code || "", line = options.line || 0;
     try {
       var isSyntax = /SyntaxError|Unexpected|missing .* (after|before)|Invalid or unexpected|has already been declared|unterminated|Illegal/i.test(message);
-      var src = lineOf(code, line);
-      var spot = isSyntax && line ? spotIn(src) : null;
-      if (isSyntax && !spot && isBracketMessage(message)) {
-        var b = bracketProblem(code), cf = callClose(code);
-        if (cf) return { fix: { line: cf.line, ghost: ")", ghostCol: cf.col + 1 }, open: { line: cf.openLine, col: cf.openCol } };
-        var pb = parenBeforeBrace(code, b);
-        if (pb) return { fix: { line: pb.line, ghost: ")", ghostCol: pb.col }, open: { line: b.wrong ? b.openLine : b.line, col: b.wrong ? b.openCol : b.col } };
-        var sw = swappedIf(code);   // the if's } (the swapped brace) is where the fix is, not the extra one later
-        if (sw) { var at = (lines_(code)[sw.line - 1] || "").lastIndexOf("}") + 1; return { fix: { line: sw.line, col: at, endCol: at + 1 }, open: null }; }
-        if (b && b.extra) return { fix: { line: b.line, col: b.col, endCol: b.col + 1 }, open: null };
-        if (b && b.wrong) return { fix: { line: b.line, col: b.col, endCol: b.col + 1 }, open: { line: b.openLine, col: b.openCol } };
-        if (b && b.open) {
-          var place = closingPlace(code, b.line);
-          var close = ({ "{": "}", "(": ")", "[": "]" })[b.open];
-          return {
-            fix: { line: place.line, ghost: (place.blank ? new Array(place.indent + 1).join(" ") : "") + close, ghostBefore: !place.blank },
-            open: { line: b.line, col: b.col }
-          };
-        }
-      }
+      explain(message, options);
+      var r = isSyntax && repaired(code);
+      if (r) return repairMarks(code, r);
+      var spot = isSyntax && line ? spotIn(lineOf(code, line)) : null;
       if (!line) return null;
       return { fix: spot ? { line: line, col: spot.col, endCol: spot.endCol } : { line: line }, open: null };
     } catch (e) {
@@ -1149,6 +1402,7 @@
       return times(b, same) < times(a, same) && times(b, stops) <= times(a, stops);
     }
     if (was) return !is || is !== was || !problems(after, [{ text: "Uncaught " + is, line: 0 }]).some(function (p) { return p.key === item.key && p.hint === item.hint; });
+    if (/^place:/.test(item.key)) return misplaced(after).length < misplaced(code).length;
     var name = missingName(item.text);
     return !name || !problems(after, []).some(function (p) { return p.key === item.key; }) && (isFixed(item.text, after) || missingFunctions(code).length > missingFunctions(after).length);
   }
@@ -1314,6 +1568,414 @@
     return T;
   }
 
+  // ---- The same function twice: pasted from the guides when there was already one ----
+  /*  The statements of some code (a place in T.text), each with what is inside it.
+      object: the keys of a Keyboard.onHold({ ... }).
+      -> [{ from, to, key, body: { open, shut, items, object } | null, params }] */
+  function statements(T, from, to, object) {
+    var out = [], text = T.text, i = from;
+    while (i < to) {
+      if (/[\s;,]/.test(text[i])) { i++; continue; }
+      var end = object ? T.entryEnd(i) : T.endOf(i);
+      end = Math.min(end, to);
+      if (end <= i) { i++; continue; }
+      out.push(statement(T, i, end));
+      i = end;
+    }
+    return out;
+  }
+  function statement(T, from, to) {
+    var src = T.text.slice(from, to), s = { from: from, to: to, body: null, params: [] };
+    var m = /^(?:if\s*\(.*\)|(?:(?:let|const|var)\s+)?[\w$.]+\s*=\s*function\s*\(([^()]*)\)|loop\s*\([^{}]*\bfunction\s*\([^()]*\)|[\w$]+\s*:\s*function\s*\([^()]*\)|Keyboard\s*\.\s*on\w+\s*\()\s*\{/.exec(src);
+    if (m) {
+      var open = from + m[0].length - 1, shut = T.close(open);
+      if (shut >= 0 && /^[\s);,]*$/.test(text_(T, shut + 1, to)))
+        s.body = { open: open, shut: shut, object: /^Keyboard/.test(m[0]), items: statements(T, open + 1, shut, /^Keyboard/.test(m[0])) };
+      if (m[1]) s.params = m[1].split(",").map(function (p) { return p.trim(); }).filter(Boolean);
+      s.head = m[0].slice(0, -1);
+    }
+    s.key = statementKey(src, s);
+    return s;
+  }
+  function text_(T, a, b) { return T.text.slice(a, b); }
+  // What a statement is about, whatever the numbers, the texts and the names of its ( ): the same in the student's function and in the one of the guide.
+  function plain(s) { return s.replace(/\s+/g, "").replace(/[;,]+$/, "").replace(/(^|[^\w$])coins(?![\w$])/g, "$1coin").replace(/(^|[^\w$])enemies(?![\w$])/g, "$1enemy"); }
+  function condition(c) {
+    var m = /^(!?[\w$]+\.(?:isOnWall|staysOnScreen)\w*)\(/.exec(c = plain(c));
+    return m ? m[1] : c.replace(/[<>]=?|===?/g, "~").replace(/(^|[^\w$])\d[\d.]*/g, "$10");
+  }
+  function statementKey(src, s) {
+    var t = plain(src), m;
+    if ((m = /^if\(/.exec(t))) return "if:" + questions(src).join("&&");
+    if ((m = /^(?:let|const|var)([\w$]+)=function\b/.exec(t))) return "fn:" + m[1];
+    if ((m = /^(?:let|const|var)([\w$]+)/.exec(t.replace(/^(let|const|var)/, "$1")))) return "let:" + m[1];
+    if ((m = /^Keyboard\.(on\w+)\(\{/.exec(t))) return "keys:" + m[1];
+    if ((m = /^([\w$]+):/.exec(t))) return "key:" + m[1];
+    if (/^loop\(/.test(t)) return "loop:" + ((/([\w$]+)\.add\(/.exec(t) || [])[1] || "");
+    if (/^(?:(?:player\d?\.getTouching\(coin\)|coin)\.getNewPosition\(\)|coin\.remove\(player\d?\.getTouching\(coin\)\)|coin\.position=(?:coin\.)?getNewPosition\(\))$/.test(t)) return "newplace";
+    if (/^(?:player\.addScore|Game\.score\.add)\(/.test(t)) return "score";
+    if ((m = /^([\w$.]+)[-+*\/]?=(?!=)/.exec(t))) return m[1] + "=";
+    if ((m = /^([\w$.]+)\(Draw\./.exec(t))) return m[1] + "(Draw";
+    return t.replace(/(["'`])[^"'`]*\1/g, "\"\"").replace(/(^|[^\w$])\d[\d.]*/g, "$10");
+  }
+  // if (a && b) -> ["a", "b"]
+  function questions(src) {
+    var at = src.indexOf("("), level = 0, parts = [], begin = at + 1;
+    for (var k = at; k < src.length; k++) {
+      if (src[k] === "(") level++;
+      else if (src[k] === ")" && --level === 0) { parts.push(src.slice(begin, k)); break; }
+      else if (level === 1 && src.substr(k, 2) === "&&") { parts.push(src.slice(begin, k)); begin = k + 2; k++; }
+    }
+    return parts.map(condition);
+  }
+  // Everything inside a statement, with the questions it is inside of: [{ s, when: ["player.isTouching(coin)"] }]
+  function everything(s, when, out) {
+    out = out || [];
+    (s.body ? s.body.items : []).forEach(function (it) {
+      out.push({ s: it, when: when || [] });
+      everything(it, (when || []).concat(/^if:/.test(it.key) ? it.key.slice(3).split("&&") : []), out);
+    });
+    return out;
+  }
+  // A statement with the numbers, the colours and the texts of the guides: between this one and another, the other one is the student's.
+  var AS_IN_GUIDE = /\.addScore\(1\)|\* 1\.1$|\.blink\(1000\)|\.lives = 3$|\.speed[XY] = [123]$|"GAME OVER"|"GANHASTE!"|^speed = [458]$|\{ position: "center", color: "blue" \}|\{ position: "center" \}|Game\.width - 80, y: 50|radius: 10|"sprites\/(?:characters\/(?:pacman|ghosts\/blinky|robot\/blue)|items\/(?:apple|fruits\/cherries))/;
+  /*  Two functions (or Keyboard.onHold, or player.move) that are the same one: the first with what only the other has.
+      The structure is the one of the version with more questions (the newer step of the guide); the values are the student's.
+      -> { edits, added: ["player.addScore(1);"], base: 1 | 2 (the version that gives the structure) } | null: they are two different things */
+  function joined(code, T, A, B) {
+    if (!A.body || !B.body) return null;
+    var within = B.from > A.from && B.to < A.to;      // pasted inside the first one
+    if (within) A = without(A, B);
+    var a = everything(A), b = everything(B), deeperA = 0, deeperB = 0, same = 0;
+    function leaf(x) { return !/^if:/.test(x.s.key); }
+    function inAll(x, y) { return x.every(function (q) { return y.indexOf(q) >= 0; }); }
+    a.filter(leaf).forEach(function (x) {
+      var twin = b.filter(function (y) { return y.s.key === x.s.key; })[0];
+      if (!twin) return;
+      same++;
+      var up = inAll(x.when, twin.when), down = inAll(twin.when, x.when);
+      if (up && !down) deeperB++;
+      else if (down && !up) deeperA++;
+      else if (!up) { deeperA++; deeperB++; }
+    });
+    a.forEach(function (x) {
+      var twin = !leaf(x) && b.filter(function (y) { return y.s.key === x.s.key; })[0];
+      if (!twin) return;
+      same++;
+      if (!deeperA && !deeperB && twin.when.length !== x.when.length) { if (twin.when.length > x.when.length) deeperB++; else deeperA++; }
+    });
+    if (deeperA && deeperB) return null;
+    if (!same && a.length && b.length && !/^(?:fn:(?:run|start)|keys:\w+)$/.test(A.key)) return null;
+    function locals(list) { return list.filter(function (x) { return /^let:/.test(x.s.key); }).length; }
+    var base = deeperB || !deeperA && locals(b) > locals(a) ? B : A, other = base === A ? B : A, edits = [], added = [], slots = [], bad = false;
+    var all = base === A ? a : b, rest = base === A ? b : a;
+    function find(key, body) {
+      return body && body.items.filter(function (it) { return it.key === key; })[0] || (all.filter(function (x) { return x.s.key === key; })[0] || {}).s;
+    }
+    // (x, y) in one and (xSpeed, ySpeed) in the other
+    function renamed(src, from, to) {
+      from.forEach(function (p, i) { if (to[i] && to[i] !== p) src = src.replace(new RegExp("(^|[^.\\w$])" + T.esc(p) + "(?![\\w$])", "g"), "$1" + to[i]); });
+      return src;
+    }
+    function words(s) { return code.slice(s.from, s.to).replace(/\s+/g, " ").replace(/;$/, ""); }
+    // The same statement in the two: which one stays?
+    function choose(mine, its, params) {
+      var m = words(mine), i = renamed(words(its), params.its, params.mine), list = "";
+      if (m === i) return;
+      ["coins", "enemies"].forEach(function (l) { var re = new RegExp("\\b" + l + "\\b"); if (re.test(m) !== re.test(i) || (mine.key === "newplace" && l === "coins")) list = l; });
+      var take = false, ask = /^if:/.test(mine.key);
+      if (mine.body && !ask) return;
+      if (list && /^(?:if:|newplace)/.test(mine.key)) {
+        function rank(w) { return /\.remove\(/.test(w) ? 3 : new RegExp("\\b" + list + "\\b").test(w) ? 2 : 1; }   // the list is the next step of the guide
+        var local = all.concat(rest).some(function (x) { return /^let:coin$/.test(x.s.key); });
+        take = !(local && mine.key === "newplace") && rank(i) > rank(m);
+      } else if (/\bDraw\./.test(m)) {
+        var pictures = [m, i].map(function (w) { return /Draw\.image/.test(w); });
+        take = pictures[0] !== pictures[1] ? pictures[1] : AS_IN_GUIDE.test(m) !== AS_IN_GUIDE.test(i) ? AS_IN_GUIDE.test(m) : base === B;
+      }
+      else if (!ask && !params.mine.length) take = AS_IN_GUIDE.test(m) ? !AS_IN_GUIDE.test(i) || base === B : base === B && !AS_IN_GUIDE.test(i);   // the student's numbers and texts
+      if (!take) return;
+      if (ask) {   // only the question
+        var q = /^if\s*\(/.exec(T.text.slice(mine.from)), r = /^if\s*\(/.exec(T.text.slice(its.from));
+        var qe = mine.body ? mine.body.open : -1, re = its.body ? its.body.open : -1;
+        if (qe < 0 || re < 0 || !q || !r) return;
+        edits.push({ from: mine.from, to: qe, text: renamed(code.slice(its.from, re), params.its, params.mine) });
+      } else edits.push({ from: mine.from, to: mine.to, text: T.shifted(renamed(code.slice(its.from, its.to), params.its, params.mine), T.indent(its.from), T.indent(mine.from)).replace(/^\s+/, "") });
+    }
+    function add(body, items, n, params) {   // the statement n of items is missing in body: beside its neighbours
+      var it = items[n], anchor = null, before = false, k;
+      function here(x) { var f = body.items.filter(function (y) { return y.key === x.key; }); return f[f.length - 1]; }
+      for (k = n - 1; k >= 0 && !anchor; k--) anchor = here(items[k]);
+      // (after player = ..., and also after the lines about the player)
+      var about = anchor && (/^([\w$]+)=$/.exec(anchor.key) || [])[1];
+      if (about && it.key.indexOf(about + ".") !== 0) for (k = body.items.indexOf(anchor) + 1; k < body.items.length && body.items[k].key.indexOf(about + ".") === 0; k++) anchor = body.items[k];
+      for (k = n + 1; k < items.length && !anchor; k++) { anchor = here(items[k]); before = !!anchor; }
+      var slot = slots.filter(function (s) { return s.body === body && s.anchor === anchor && s.before === before; })[0];
+      if (!slot) slots.push(slot = { body: body, anchor: anchor, before: before, pieces: [] });
+      var src = renamed(code.slice(it.from, it.to), params.its, params.mine), was = T.indent(it.from);
+      if (!body.object && !/[;}]$/.test(src)) src += ";";
+      slot.pieces.push({ src: src, was: was });
+      var name = words(it);
+      added.push(it.body ? /^key:/.test(it.key) ? it.key.slice(4) + ": ..." : name.slice(0, name.indexOf("{")).trim() + " { ... }" + (/^loop/.test(it.key) ? ")" : "") : name);
+    }
+    function walk(body, items, params) {
+      items.forEach(function (it, n) {
+        var mine = find(it.key, body);
+        if (mine) {
+          choose(mine, it, params);
+          if (it.body && mine.body) walk(mine.body, it.body.items, { mine: params.mine.concat(mine.params), its: params.its.concat(it.params) });
+          else if (it.body && it.body.items.length) bad = true;
+          return;
+        }
+        if (/^if:/.test(it.key)) {
+          var inner = everything(it).filter(leaf), known = inner.filter(function (x) { return find(x.s.key, null); });
+          if (known.length && known.length < inner.length) { bad = true; return; }
+          if (known.length || !inner.length) return;        // (the same thing, asked in another way)
+        }
+        // "toca e acaba" became "toca e perde uma vida"
+        if (/^Game\.gameOver\(/.test(it.key) && all.some(function (x) { return /\.(?:loseLife|setPosition)\(/.test(x.s.key); })) return;
+        if (/\.loseLife\(/.test(it.key) && all.some(function (x) { return /\.setPosition\(/.test(x.s.key); })) { bad = true; return; }
+        if (/\.loseLife\(/.test(it.key) && all.some(function (x) { return /^Game\.gameOver\(/.test(x.s.key) && !x.when.some(function (w) { return /\.lives/.test(w); }); })) { bad = true; return; }
+        add(body, items, n, params);
+      });
+    }
+    walk(base.body, other.body.items, { mine: base.params, its: other.params });
+    if (bad) return null;
+    slots.forEach(function (s) {
+      var shut = s.body.shut, open = s.body.open, one = code.slice(open, shut).indexOf("\n") < 0;
+      var pad = s.anchor ? T.indent(s.anchor.from) : T.indent(open) + "  ";
+      function lines(end) { return s.pieces.map(function (p) { return T.shifted(p.src, p.was, pad) + end; }); }
+      if (!s.anchor) {   // nothing in common: at the end
+        var empty = !s.body.items.length, last = s.body.items[s.body.items.length - 1];
+        if (empty) {
+          var keep = /^[ \t]*\/\/(?! \.\.\.| the rule)/m.test(code.slice(open + 1, shut)) ? code.slice(open + 1, shut).replace(/\s+$/, "") : "";
+          edits.push({ from: open + 1, to: shut, text: keep + "\n" + lines(s.body.object ? "," : "").join("\n").replace(/,$/, s.body.object ? "" : ",") + "\n" + T.indent(open) });
+          return;
+        }
+        s.anchor = last; pad = T.indent(last.from);
+        if (one) pad = T.indent(open) + "  ";
+      }
+      var at = s.before ? s.anchor.from : s.anchor.to, text;
+      if (one && !s.body.object) {   // { player.move(speed, 0); }
+        text = s.pieces.map(function (p) { return p.src; }).join(" ");
+        if (text.indexOf("\n") >= 0) { bad = true; return; }
+        if (s.before) edits.push({ from: at, to: at, text: text + " " });
+        else edits.push({ from: at, to: at, text: (/[;}]/.test(T.text[at - 1]) ? " " : "; ") + text });
+        return;
+      }
+      if (s.before) { edits.push({ from: at, to: at, text: lines(s.body.object ? "," : "").join("\n").replace(/^[ \t]+/, "") + "\n" + pad }); return; }
+      if (s.body.object) {
+        var comma = /^\s*,/.exec(T.text.slice(at, shut));
+        if (comma) { at += comma[0].length; edits.push({ from: T.lineEnd(at), to: T.lineEnd(at), text: "\n" + lines(",").join("\n") }); }
+        else { edits.push({ from: at, to: at, text: "," }); var e = Math.min(T.lineEnd(at), shut); if (e === shut) e = at; edits.push({ from: e, to: e, text: "\n" + lines(",").join("\n").replace(/,$/, "") }); }
+        return;
+      }
+      if (!/[;}]/.test(T.text[at - 1])) edits.push({ from: at, to: at, text: ";" });
+      var le = T.text.slice(at, T.lineEnd(at)).trim() ? at : T.lineEnd(at);
+      edits.push({ from: le, to: le, text: "\n" + lines("").join("\n") });
+    });
+    if (bad) return null;
+    // "// ... up, down, enter ...": the guide's way to say "the rest of yours"
+    if (base === A) code.slice(A.from, A.to).replace(/^[ \t]*\/\/ \.\.\.[^\n]*\n/gm, function (l, at) { if (!(within && A.from + at >= B.from && A.from + at < B.to) && !edits.some(function (e) { return e.from < A.from + at + l.length && e.to >= A.from + at; })) edits.push({ from: A.from + at, to: A.from + at + l.length, text: "" }); });
+    var gone = within && base === A && edits.some(function (e) { return e.from <= B.from && e.to >= B.to; }) ? [] : T.cut(B.from, B.to);   // (the first one was empty: what was inside it goes)
+    if (within && base === B) edits = edits.filter(function (e) { return e.to <= B.to; });
+    if (base === A) return { edits: edits.concat(gone), added: added, base: 1, changed: edits.length };
+    var piece = applied(code.slice(B.from, B.to), edits.map(function (e) { return { from: e.from - B.from, to: e.to - B.from, text: e.text }; }));
+    piece = piece.split("\n").filter(function (l) { return !/^\s*\/\/ \.\.\./.test(l); }).join("\n");
+    return { edits: [{ from: A.from, to: A.to, text: T.shifted(piece, T.indent(B.from), T.indent(A.from)).replace(/^\s+/, "") }].concat(within ? [] : T.cut(B.from, B.to)), added: added, base: 2, changed: 1 };
+  }
+  // A statement as it would be without another one that is inside it.
+  function without(s, gone) {
+    var out = {}; for (var k in s) out[k] = s[k];
+    if (s.body) { out.body = {}; for (k in s.body) out.body[k] = s.body[k]; out.body.items = s.body.items.filter(function (it) { return it.from !== gone.from; }).map(function (it) { return without(it, gone); }); }
+    return out;
+  }
+  /*  The functions written twice (or more) outside the others, and a Keyboard.onHold with the same keys as another one.
+      inside: the second one is inside another function (the same one, or run()...): no error, but it never runs.
+      -> [{ name, what: "fn" | "keys", inside, first, again (lines), join }] */
+  function twice(code) {
+    var T = tools(code), seen = {}, out = [];
+    if (brackets(code)) return out;
+    var all = statements(T, 0, T.text.length, false);
+    all.forEach(function (s) {
+      if (!/^(?:fn|keys):/.test(s.key) || !s.body) return;
+      var before = seen[s.key];
+      if (!before) { seen[s.key] = s; return; }
+      var keys = /^keys:/.test(s.key);
+      if (keys && !s.body.items.some(function (k) { return before.body.items.some(function (x) { return x.key === k.key; }); })) return;
+      out.push({ name: keys ? "Keyboard." + s.key.slice(5) : s.key.slice(3), what: keys ? "keys" : "fn", first: before, again: s,
+                 firstLine: T.text.slice(0, before.from).split("\n").length, line: T.text.slice(0, s.from).split("\n").length, join: joined(code, T, before, s) });
+    });
+    all.forEach(function (top) {
+      everything(top).forEach(function (x) {
+        var first = /^fn:/.test(x.s.key) && x.s.body && seen[x.s.key];
+        if (first) out.push({ name: x.s.key.slice(3), what: "fn", inside: (/^fn:(.*)/.exec(top.key) || [])[1] || "outra", first: first, again: x.s,
+                              firstLine: T.text.slice(0, first.from).split("\n").length, line: T.text.slice(0, x.s.from).split("\n").length, join: joined(code, T, first, x.s) });
+      });
+    });
+    return out;
+  }
+  // What to do with the two: j from joined(), the lines of each one; a: "a" função, "o" Keyboard.onHold
+  function joinSays(j, first, again, a) {
+    var A = a.toUpperCase(), list = j.added.slice(0, 3).map(function (x) { return "`" + x + "`"; }).join(", ") + (j.added.length > 3 ? "..." : "");
+    if (j.base === 2) return A + " da linha " + again + " é " + a + " mais complet" + a + ": põe-n" + a + " no lugar d" + a + " outr" + a + " (linha " + first + ")" + (list ? ", com o que já tinhas (" + list + ")" : "") + ".";
+    if (!j.changed) return A + " da linha " + first + " já tem tudo: apaga " + a + " da linha " + again + ".";
+    return (list ? "Junta " + (a === "a" ? "à" : "ao") + " da linha " + first + " só o que falta (" + list + ")" : "Atualiza " + a + " da linha " + first) + ", e apaga " + a + " da linha " + again + ".";
+  }
+  function twiceHint(d) {
+    var why = d.what === "keys" ? "Tens dois `" + d.name + "` com as mesmas teclas (linhas " + d.firstLine + " e " + d.line + "): cada tecla faz tudo duas vezes."
+      : d.inside ? "Na linha " + d.line + " há outra função `" + d.name + "`, dentro da `" + d.inside + "`: essa nunca corre."
+      : "A função `" + d.name + "` está escrita duas vezes: na linha " + d.firstLine + " e na linha " + d.line + ".";
+    return why + "\n→ " + (d.join ? joinSays(d.join, d.firstLine, d.line, d.what === "keys" ? "o" : "a")
+      : "Se são a mesma, fica só com uma. Se são duas coisas diferentes, muda o nome " + (d.what === "keys" ? "das teclas" : "da segunda") + ".");
+  }
+  /*  Pieces of the guide pasted loose (outside the functions, or directly in start() and run()) when the function they are
+      from is already there: to take out, or to put in that function; not to write that function again.
+      -> [{ key, at, to (places), line, last (lines), why, todo, edits, anchor, calls? }]   calls: the function that is called outside */
+  function misplaced(code) {
+    if (MISPLACED.code === code) return MISPLACED.list;
+    var T = tools(code), text = T.text, out = [], fns = {}, handled = {};
+    MISPLACED = { code: code, list: out };
+    if (brackets(code)) return out;
+    var tops = statements(T, 0, text.length, false);
+    tops.forEach(function (s) { if (/^fn:/.test(s.key) && s.body && !fns[s.key.slice(3)]) fns[s.key.slice(3)] = s; });
+    var start = fns.start, run = fns.run, rules = [];   // the functions of the game rules
+    Object.keys(fns).forEach(function (n) { if (n !== "start" && n !== "run") rules.push({ name: n, s: fns[n], all: everything(fns[n]) }); });
+    if (!start) return out;
+    function lineAt(i) { return text.slice(0, i).split("\n").length; }
+    function words(s) { return code.slice(s.from, s.to).replace(/\s+/g, " ").replace(/;$/, ""); }
+    function short(s) { var w = words(s); return s.body ? w.slice(0, w.indexOf("{")).trim() + " { ... }" : w; }
+    function say(s, why, todo, edits, anchor, more) {
+      if (handled[s.from]) return;
+      handled[s.from] = true;
+      var w = { key: "place:" + s.key, at: s.from, to: s.to, line: lineAt(s.from), last: lineAt(s.to), why: why, todo: todo, edits: edits || [], anchor: anchor };
+      for (var k in more) w[k] = more[k];
+      out.push(w);
+    }
+    // the two are the same statement: in the place of the first one, the one that is the student's
+    function better(first, again) {
+      var a = words(first), b = words(again), pa = /Draw\.image/.test(a), pb = /Draw\.image/.test(b);
+      return pa !== pb ? pb : AS_IN_GUIDE.test(a) !== AS_IN_GUIDE.test(b) ? AS_IN_GUIDE.test(a) : true;
+    }
+    function one(first, again) {
+      if (words(first) === words(again) || !better(first, again)) return T.cut(again.from, again.to);
+      var src = T.shifted(code.slice(again.from, again.to), T.indent(again.from), T.indent(first.from)).replace(/^\s+/, "");
+      return T.put(first.from, first.to - first.from, /;$/.test(src) ? src : src + ";").concat(T.cut(again.from, again.to));
+    }
+    function oneSays(first, again) {
+      return words(first) === words(again) || !better(first, again) ? "Apaga a linha " + lineAt(again.from) + "." : "Fica só com a linha " + lineAt(again.from) + ", no lugar da linha " + lineAt(first.from) + ".";
+    }
+    var made = {};
+    start.body.items.forEach(function (it) { if (!made[it.key]) made[it.key] = it; });
+    function look(s, where) {
+      var m, w = short(s), line, twin;
+      // player.move = function ... again
+      if (/\.move=$/.test(s.key) && s.body) {
+        twin = made[s.key];
+        if (!twin || twin.from === s.from || !twin.body) return;
+        var j = joined(code, T, twin, s), name = s.key.slice(0, -1);
+        say(s, "A função `" + name + "` está escrita duas vezes: na linha " + lineAt(twin.from) + " e na linha " + lineAt(s.from) + ".",
+            j ? joinSays(j, lineAt(twin.from), lineAt(s.from), "a") : "Fica só com uma, dentro do `start()`.", j && j.edits, "move-walls");
+        return;
+      }
+      // player = Draw...;   enemy.speedX = 2;   again
+      if ((m = /^([\w$]+)=$/.exec(s.key)) && /=\s*Draw\s*\./.test(text.slice(s.from, s.to)) || (m = /^([\w$]+)\.(?:speed[XY]|lives|score)=$/.exec(s.key)) && where !== "run" && /=\s*-?\d/.test(text.slice(s.from, s.to))) {
+        twin = made[s.key];
+        if (!twin || twin.from === s.from) return;
+        var draw = /^[\w$]+=$/.test(s.key);
+        if (draw && !/=\s*Draw\s*\./.test(text.slice(twin.from, twin.to))) return;
+        if (!draw && where === "start" && words(twin) !== words(s)) return;      // (speedX twice: the other tip asks if it was speedY)
+        if (draw) {   // with the lines about it that come after:   enemy.speedX = 2;
+          var group = [s], list = where === "outside" ? tops : where === "start" ? start.body.items : run.body.items;
+          for (var g = list.indexOf(s) + 1; g < list.length && list[g].key.indexOf(m[1] + ".") === 0 && !list[g].body; g++) if (!made[list[g].key] || made[list[g].key].from < s.from || where !== "start") group.push(list[g]);
+          var keep = words(twin) !== words(s) && better(twin, s), all = [], a0 = lineAt(s.from), b0 = lineAt(group[group.length - 1].from), these = a0 === b0 ? "a linha " + a0 : "as linhas " + a0 + " a " + b0;
+          if (group.length > 1) {
+            group.forEach(function (x) {
+              var first = x === s ? twin : made[x.key];
+              if (!first || first.from === x.from) all = all && (where === "start" ? all : (T.moved(x.from, x.to, T.after(twin.from, words(x) + ";")) || []).concat(all));
+              else all = all.concat(keep ? T.put(first.from, first.to - first.from, T.shifted(code.slice(x.from, x.to), T.indent(x.from), T.indent(first.from)).replace(/^\s+/, "").replace(/;?$/, ";")) : [], T.cut(x.from, x.to));
+            });
+            say(s, "O `" + m[1] + "` é criado duas vezes (linhas " + lineAt(twin.from) + " e " + a0 + ")" + (where === "run" ? ", e a `run` cria sempre mais." : ": um deles fica parado no ecrã, ou desaparece."),
+                keep ? "Fica só com " + these + ", no lugar das do `start()`." : "Apaga " + these + ".", all, "objetos-criar", { last: b0 });
+            group.forEach(function (x) { handled[x.from] = true; });
+            return;
+          }
+        }
+        say(s, draw ? "O `" + m[1] + "` é criado duas vezes (linhas " + lineAt(twin.from) + " e " + lineAt(s.from) + ")" + (where === "run" ? ", e a `run` cria sempre mais." : ": um deles fica parado no ecrã, ou desaparece.")
+            : "Já dás um valor a `" + s.key.slice(0, -1) + "` no `start()`, na linha " + lineAt(twin.from) + (where === "outside" ? ", e esta linha está fora das funções." : "."), oneSays(twin, s), one(twin, s), draw ? "objetos-criar" : "enemy");
+        return;
+      }
+      // if (player.isTouching(coin)) { ... }   that is already in catchCoin
+      if (/^if:/.test(s.key) && s.body && /\.(?:isTouching|isOnWall[XY]?)\b/.test(s.key)) {
+        var found = null;
+        rules.forEach(function (r) { r.all.forEach(function (x) { if (!found && x.s.key === s.key && x.s.body) found = { r: r, s: x.s }; }); });
+        if (!found) return;
+        var k = joined(code, T, found.s, s), L = lineAt(found.s.from);
+        say(s, (where === "outside" ? "Este `if` está fora das funções" : where === "run" ? "Este `if` corre duas vezes" : "No `start()`, este `if` só corre uma vez") + ": já o tens na função `" + found.r.name + "` (linha " + L + ").",
+            !k ? "Passa para lá o que falta, e apaga este." : !k.changed ? "Apaga este." : k.added.length ? "Junta lá só o que falta (" + k.added.slice(0, 3).map(function (a) { return "`" + a + "`"; }).join(", ") + (k.added.length > 3 ? "..." : "") + "), e apaga este." : "Atualiza o da linha " + L + ", e apaga este.",
+            k && k.edits, stepOf(found.r.name));
+        return;
+      }
+      // coin.getNewPosition();   player.addScore(1);   Game.gameOver("GAME OVER");
+      if (!s.body && (s.key === "newplace" || s.key === "score" || /^(?:player\.(?:loseLife|blink)|Game\.gameOver)\(/.test(s.key))) {
+        var touch = null, who = /^(?:newplace|score)$/.test(s.key) ? /isTouching\(coin\)/ : /isTouching\(enemy\)/, has = null;
+        rules.forEach(function (r) { r.all.forEach(function (x) { if (!touch && /^if:/.test(x.s.key) && who.test(x.s.key) && x.s.body) touch = { r: r, s: x.s }; }); });
+        if (!touch) return;
+        has = everything(touch.s).filter(function (x) { return x.s.key === s.key || /^Game\.gameOver/.test(s.key) && /\.loseLife\(/.test(x.s.key); })[0];
+        say(s, where === "outside" ? "`" + w + "` está fora das funções: corre uma vez, antes de o jogo começar." : where === "run" ? "No `run()`, `" + w + "` corre 60 vezes por segundo, sem perguntar nada." : "No `start()`, `" + w + "` só corre uma vez, quando o jogo começa.",
+            has ? "A tua `" + touch.r.name + "` já trata disso (linha " + lineAt(has.s.from) + "): apaga esta linha." : "Passa esta linha para a tua `" + touch.r.name + "`, dentro do `if` da linha " + lineAt(touch.s.from) + ".",
+            has ? T.cut(s.from, s.to) : T.moved(s.from, s.to, T.inside(touch.s.body.open, words(s) + ";")), stepOf(touch.r.name));
+        return;
+      }
+      // catchCoin();   outside of run()
+      if (where !== "run" && run && !s.body && (m = /^([\w$]+)\([\w$]*\)$/.exec(plain(text.slice(s.from, s.to)))) && fns[m[1]] && !/^(?:start|run)$/.test(m[1]) &&
+          (where === "outside" || everything(fns[m[1]]).some(function (x) { return /\.(?:isTouching|isOnWall)/.test(x.s.key); }))) {
+        var there = run.body.items.some(function (x) { return x.key === s.key; });
+        if (where === "start" && !there) return;
+        say(s, where === "outside" ? "Chamas `" + w + "` fora das funções: corre uma vez, antes de o `start()` criar os objetos." : "No `start()`, `" + w + "` só corre uma vez, quando o jogo começa.",
+            there ? "Já a chamas no `run()`: apaga a linha " + lineAt(s.from) + "." : "Passa a linha " + lineAt(s.from) + " para dentro do `run()`.", there ? T.cut(s.from, s.to) : T.moved(s.from, s.to, T.inRun(words(s) + ";")), "game-run", { calls: fns[m[1]] });
+        return;
+      }
+      // player.x = player.x + xSpeed;   xSpeed is only in player.move
+      var inner = null;
+      [].concat(start.body.items, rules.map(function (r) { return r.s; })).forEach(function (f) {
+        if (!inner && f.body && f.from !== s.from) f.params.forEach(function (p) { if (!inner && new RegExp("(^|[^.\\w$])" + T.esc(p) + "(?![\\w$])").test(text.slice(s.from, s.to)) && !new RegExp("\\b(?:let|const|var)\\s+" + T.esc(p) + "\\b").test(text)) inner = { f: f, p: p }; });
+      });
+      if (inner && !/^(?:fn:|keys:)/.test(s.key) && !/\.move=$/.test(s.key)) {
+        var fname = /^fn:/.test(inner.f.key) ? inner.f.key.slice(3) : inner.f.key.slice(0, -1);
+        twin = everything(inner.f).filter(function (x) { return x.s.key === s.key; })[0];
+        line = lineAt(inner.f.from);
+        say(s, "`" + inner.p + "` só existe dentro da `" + fname + "` (linha " + line + ").", twin ? "Já tens lá esta linha (" + lineAt(twin.s.from) + "): apaga esta." : "Esta linha é para pôr lá dentro.",
+            twin ? twin.s.body && s.body ? (joined(code, T, twin.s, s) || { edits: T.cut(s.from, s.to) }).edits : T.cut(s.from, s.to) : null, /\.move$/.test(fname) ? "move-walls" : "funcoes", { missing: inner.p });
+        return;
+      }
+      // player.score = 0;   in run()
+      if (where === "run" && (m = /^([\w$]+)\.score=$/.exec(s.key)) && /=\s*\d/.test(text.slice(s.from, s.to)))
+        say(s, "A `run` corre 60 vezes por segundo: os pontos voltam sempre ao mesmo número.", made[s.key] ? "Já tens esta linha no `start()` (" + lineAt(made[s.key].from) + "): apaga esta." : "Põe esta linha no `start()`.", made[s.key] ? T.cut(s.from, s.to) : T.moved(s.from, s.to, T.afterCreated(m[1], words(s) + ";")), "points");
+      // enemies.add(enemy);   outside: enemy is created in start()
+      if (where === "outside" && (m = /^([\w$]+)\.add\(([\w$]+)\)$/.exec(text.slice(s.from, s.to).replace(/[\s;]/g, ""))) && made[m[2] + "="])
+        say(s, "`" + w + "` está fora das funções: o `" + m[2] + "` só é criado no `start()`.", "Põe esta linha no `start()`, depois de criares o `" + m[2] + "`.", T.moved(s.from, s.to, T.afterCreated(m[2], words(s) + ";")), "list");
+      // player.move(0, -speed);   outside: it is what a key does
+      if (where === "outside" && /^[\w$]+\.move\(/.test(s.key))
+        say(s, "`" + w + "` está fora das funções: corre uma vez, antes de o jogo começar.", "Esta linha é o que uma tecla faz: põe-na no `Keyboard.onHold`, dentro da tecla que queres.", null, "keys");
+      if (where === "outside" && made.hasOwnProperty((/^([\w$]+)\./.exec(s.key) || [])[1] + "=") && /\.(?:animate|setPosition|setColor|stopAnimation|hide|show)\(/.test(s.key))
+        say(s, "`" + w + "` está fora das funções: corre antes de o `start()` criar o objeto.", "Põe esta linha no `start()`, depois de criares o `" + s.key.split(".")[0] + "`.", T.moved(s.from, s.to, T.afterCreated(s.key.split(".")[0], words(s) + ";")), "objeto-funcoes");
+    }
+    tops.forEach(function (s) { if (!/^(?:fn|let|keys|loop):/.test(s.key)) look(s, "outside"); });
+    start.body.items.forEach(function (s) { look(s, "start"); });
+    if (run) run.body.items.forEach(function (s) { look(s, "run"); });
+    // let coin;   again, inside a function
+    [start].concat(run ? [run] : []).forEach(function (f) {
+      f.body.items.forEach(function (s) {
+        var m = /^let:([\w$]+)$/.exec(s.key), top = m && tops.filter(function (t) { return t.key === s.key; })[0], src = text.slice(s.from, s.to);
+        if (top && (!/=/.test(src) || /=\s*newList\s*\(\s*\)/.test(src) && /=\s*newList/.test(text.slice(top.from, top.to))))
+          say(s, "Já criaste `" + m[1] + "` no topo, na linha " + lineAt(top.from) + ". Aqui dentro crias outra, só desta função.", "Apaga a linha " + lineAt(s.from) + ".", T.cut(s.from, s.to), "variaveis-topo");
+      });
+    });
+    return out;
+  }
+  var MISPLACED = { code: null, list: [] };
+
   /*  Things to look at while typing (not errors: the code may run), underlined in yellow:
         - spaces around the dot ("player .x", "player. x")
         - a function declared but never called (catchCoin, without catchCoin() in run)
@@ -1364,13 +2026,6 @@
       function pick(list, re) { return list.filter(function (n) { return re.test(n) && n !== who && new RegExp("(^|[^.\\w$])" + T.esc(n) + "\\s*=(?!=)|\\blet\\s+" + T.esc(n) + "\\b").test(text); })[0] || ""; }
       if (who === "enemy") return "player";
       return /coin|moeda/i.test(name) ? pick(coins, /coin|moeda/i) : pick(enemies, /enem|inimig/i) || pick(coins, /coin|moeda/i);
-    }
-    // The step that creates a function of the game rules, from its name (catchCoin, bounceEnemy...).
-    function stepOf(name) {
-      if (/coin|moeda/i.test(name)) return "catchCoin";
-      if (/bounce|wall|parede/i.test(name)) return "bounceEnemy";
-      if (/enemy|inimigo/i.test(name)) return "touchEnemy";
-      return "regras";
     }
     // What a function is for, from its name: to finish "Escreve catchCoin(); dentro do run() para o jogo ..."
     function purpose(name) {
@@ -1489,6 +2144,12 @@
       if (v.typoFn || /^[ \t]*[^\s;,=]/.test(text.slice(v.at + v.name.length))) return;   // "funcion" already says what is wrong; "let speed 4": the error does
       var uses = count(new RegExp("(^|[^.\\w$])" + v.name.replace(/\$/g, "\\$") + "\\b(?!\\s*:)", "g")) - 1;
       var assigned = count(new RegExp("(^|[^.\\w$])" + v.name.replace(/\$/g, "\\$") + "\\s*=(?!=)", "g")) > 0;
+      var two = v.fn && v.depth > 0 && twice(code).filter(function (t) { return t.inside && t.again.from === v.from; })[0];
+      if (two) {
+        var says = twiceHint(two).split("\n→ ");
+        add(v.at, v.name.length, says[0] + " " + says[1], says[0] + "\n" + says[1], stepOf(v.name), null, two.join && two.join.edits);
+        return;
+      }
       if (v.fn && v.depth > 0 && uses > 0 && calledOutside(v)) {
         add(v.at, v.name.length, "`" + v.name + "` está dentro de outra função: fora dela não existe. Tira-a de lá e põe-na " + inSection(code, "functions", "ao lado das outras") + ".",
             "A função `" + v.name + "` (linha {line}) está dentro de outra função, e fora dela não existe.\nTira-a de lá e põe-na " + inSection(code, "functions", "ao lado das outras") + ".", "funcoes", { key: "fn:" + v.name, name: v.name });
@@ -1903,11 +2564,10 @@
       for (var mk in mine) if (!keysSeen[kind + mk]) { keysSeen[kind + mk] = mine[mk]; keysAt[kind + mk] = keyAt[mk]; }
       if (again.length)
         add(m.index, m[0].length, (again.length > 1 ? "As teclas " : "A tecla ") + again.join(", ") + " já " + (again.length > 1 ? "estão" : "está") + " noutro `Keyboard." + m[1] + "` (linha " + firstLine +
-            "): correm os dois, e o player anda ao dobro da velocidade. Fica só com um.",
-            "Tens dois `Keyboard." + m[1] + "` com " + (again.length > 1 ? "as mesmas teclas" : "a mesma tecla") + ": linhas " + firstLine + " e {line}.\nCorrem os dois, por isso o player anda ao dobro da velocidade. Apaga um deles.", "ref-keyboard", null, function () {   // the second one goes away: all of it, or only the keys that are already in the first
-              function entry(at) { return squeezed(code.slice(text.indexOf(":", at), T.entryEnd(at))); }
-              if (againAt.some(function (t) { return entry(t.at) !== entry(t.first); })) return null;   // they do different things: the student chooses
-              return names === againAt.length ? T.cut(m.index, T.endOf(m.index)) : T.all.apply(null, againAt.map(function (t) { return T.cutEntry(t.at); }));
+            "): correm os dois, e o player anda ao dobro da velocidade. Junta tudo num só.",
+            "Tens dois `Keyboard." + m[1] + "` com " + (again.length > 1 ? "as mesmas teclas" : "a mesma tecla") + ": linhas " + firstLine + " e {line}.\nCorrem os dois, por isso o player anda ao dobro da velocidade. Junta tudo no primeiro, e apaga o segundo.", "ref-keyboard", null, function () {   // the second one goes away, and what only it has goes to the first
+              var d = twice(code).filter(function (d) { return d.what === "keys" && d.again.from === m.index; })[0];
+              return d && d.join && d.join.edits;
             });
     }
 
@@ -2478,6 +3138,11 @@
       });
     }
 
+    // A piece of the guide in the wrong place, when its function is already there: that says it better than the general tips.
+    misplaced(code).forEach(function (w) {
+      out = out.filter(function (o) { return o.breaks || o.line < w.line || o.line > w.last || !/fora das funções|duas vezes|é criado fora|fora do `|corre 60 vezes por segundo|só conta o último|está vazio|nunca a usas/.test(o.message); });
+      out.push({ line: w.line, col: place(w.at).col, endCol: place(w.at).col + Math.max(1, (code.slice(w.at, w.to).split("\n")[0]).length), message: w.why + " " + w.todo, tip: w.why + "\n" + w.todo, doc: docOf(w.anchor), breaks: null, edits: w.edits });
+    });
     // With brackets that don't match, what is inside what is only a guess: only the changes inside a line.
     if (brackets(code)) out.forEach(function (w) { if (!w.breaks && w.edits.some(function (e) { return /\n/.test(e.text + code.slice(e.from, e.to)); })) w.edits = []; });
     // A function that is inside another one: out of there.
@@ -2606,13 +3271,12 @@
          ghosts: the code that is missing and where, [{ after: line, text, cut? }] (or [])
          edits: the change that solves it, to draw in the editor (see applied), or [] when it is the student who decides */
   function problems(code, reported, win) {
-    var syntaxList = [], stopped = [], next = [], seen = {}, nested = {}, tips = lint(code);
+    var syntaxList = [], stopped = [], next = [], seen = {}, nested = {}, tips = safely(lint, function () { return []; })(code);
     function build(key, text, line) {
       line = quoteLine(text, code, line);
-      var o = { code: code, line: line, win: win }, where = marks(text, o);
-      // A bracket never closed: the browser only notices at the end of the code; the line is the one where it goes.
-      if (line && where && where.fix && (where.fix.ghost || where.open)) line = where.fix.line;
-      var hint = explain(text, { code: code, line: line, win: win }), edits = hintChange, ghosts = ghostsOf(text, line);
+      var o = { code: code, line: line, win: win }, where = marks(text, o), hint = explain(text, o), edits = hintChange, ghosts = ghostsOf(text, line);
+      // A bracket: the browser only notices later (at the end of the code); the line is the one where it goes.
+      if (/SyntaxError/.test(text) && repaired(code)) line = where.fix.line;
       if (ghosts.length) edits = editsFor(code, ghosts);
       // The tip about the same line knows how to solve it.
       if (!edits.length && /not a function|undefined|null|not defined|precisa de uma função/.test(text))
@@ -2629,10 +3293,16 @@
       if (/nenhuma lista/.test(hint)) return [{ after: placeFor(code, "variables"), text: "let " + name + " = newList();" }];
       if (/nenhuma variável/.test(hint)) {
         var start = placeInStart(code), out = [{ after: placeFor(code, "variables"), text: "let " + name + ";" }];
-        if (start) out.push({ after: start, text: "  " + name + " = " + drawOf(name) + ";" });
+        if (start) out.push({ after: firstUse(name) || start, text: "  " + name + " = " + drawOf(name) + ";" });
         return out;
       }
       return [];
+    }
+    // In start(), the line before the first one about an object (0: none): it has to be created there.
+    function firstUse(name) {
+      var bare = blank(code).split("\n"), from = bare.findIndex(function (l) { return /^\s*(?:let|const|var)\s+start\s*=\s*function\b/.test(l); }), to = placeInStart(code);
+      for (var n = from + 1; from >= 0 && n < to; n++) if (new RegExp("^\\s*" + escName(name) + "\\s*\\.").test(bare[n])) return n;
+      return 0;
     }
     function push(list, p) { if (!seen[p.key]) { seen[p.key] = true; list.push(p); } }
 
@@ -2642,8 +3312,25 @@
         return w.line === line && /getTouching/.test(w.message) || w.line < line && w.line > line - 5 && /^Tira o `;`/.test(w.message) || /deixa de ser a lista/.test(w.message);
       })[0];
     }
+    // The line of the error is a piece in the wrong place, or it is in a function that was called outside.
+    function placed(line, text) {
+      if (!line && !/add\(\) recebe/.test(text) || !/undefined|is not defined|before initialization|add\(\) recebe/.test(text)) return null;
+      return misplaced(code).filter(function (w) {
+        var name = missingName(text), early = (/Cannot access '([\w$]+)' before/.exec(text) || [])[1];
+        if (early) return w.key === "place:let:" + early;
+        if (name) return w.missing === name && line >= w.line && line <= w.last;
+        if (!line) return /\.add\(/.test(w.key);
+        return line >= w.line && line <= w.last || w.calls && line >= lineFor(w.calls.from) && line <= lineFor(w.calls.to);
+      })[0] || null;
+    }
+    function lineFor(at) { return code.slice(0, at).split("\n").length; }
     var breaking = tips.filter(function (w) { return w.breaks; });
     var squares = breaking.filter(function (w) { return w.breaks.edits; });
+    // (a [ that is one mistake, and the rest of the function says it was another one)
+    if (squares.length && syntaxError(applied(code, squares.reduce(function (all, w) { return all.concat(w.edits); }, [])))) {
+      var whole = repair(code);
+      if (whole && !syntaxError(applied(code, whole.edits))) squares = [];
+    }
     squares.forEach(function (w) {
       var places = w.breaks.edits.map(function (e) {
         var p = { line: e.line, col: e.col, endCol: e.col + 1, swap: true };
@@ -2652,6 +3339,12 @@
       });
       push(syntaxList, { key: w.breaks.key, brackets: true, text: "", line: places[0].line, doc: w.doc, ghosts: [], edits: w.edits,
                          hint: blockHint(w.line, w.breaks.of, w.breaks.edits), marks: { fix: places[0], open: null, more: places.slice(1) } });
+    });
+    // The same function twice, pasted from the guide: what to keep of each one.
+    var doubles = twice(code).filter(function (d) { return d.what === "fn" && !d.inside; });
+    doubles.forEach(function (d) {
+      push(syntaxList, { key: "twice:" + d.name, text: "SyntaxError: Identifier '" + d.name + "' has already been declared", line: d.line, doc: docOf(stepOf(d.name)), ghosts: [],
+                         edits: d.join ? d.join.edits : [], hint: twiceHint(d), marks: { fix: { line: d.line }, open: null } });
     });
     // With brackets that don't match, what is inside what is only a guess.
     if (!brackets(code)) {
@@ -2672,14 +3365,18 @@
       if (/SyntaxError/.test(text)) {
         // The [ of the if explains it better than what the browser found after it.
         if (squares.some(function (w) { return !r.line || w.line <= r.line; })) return;
+        if (doubles.some(function (d) { return text.indexOf("'" + d.name + "' has already") > 0; })) return;
         push(syntaxList, build("syntax", text, r.line));
       } else if (/of null|is null/.test(text) && causeOf(r.line)) {
         var w = causeOf(r.line);
-        push(stopped, { key: "cause:" + w.message, text: text, line: w.line, doc: w.doc, ghosts: [], edits: w.edits, hint: w.tip.replace("\n", "\n→ "),
+        push(stopped, { key: "cause:" + w.message.replace(/\d+/g, ""), text: text, line: w.line, doc: w.doc, ghosts: [], edits: w.edits, hint: w.tip.replace("\n", "\n→ "),
                         marks: { fix: { line: w.line, col: w.col, endCol: w.endCol }, open: null } });
+      } else if (placed(r.line, text)) {
+        var pl = placed(r.line, text);
+        push(stopped, { key: pl.key, text: text, line: pl.line, doc: docOf(pl.anchor), ghosts: [], edits: pl.edits, hint: pl.why + "\n→ " + pl.todo, marks: { fix: { line: pl.line }, open: null } });
       } else if (stopped.length && /of undefined|is undefined/.test(text)) return;   // start() stopped halfway: what is empty after that is not another mistake
       else if (name) push(stopped, nested["fn:" + name] || build("fn:" + name, text, r.line));
-      else push(stopped, build(text + ":" + (r.line || 0), text, r.line));
+      else push(stopped, build(text + ":" + (r.first || r.line || 0), text, r.line));   // (first: the line it had when the game ran)
     });
     if (!brackets(code)) {
       Object.keys(nested).forEach(function (k) { push(next, nested[k]); });
@@ -2757,6 +3454,9 @@
     catchCoin: ["session-1/coins.md", "cria-uma-função-para-apanhar-moedas-catchcoin", "Cria uma função para apanhar moedas"],
     bounceEnemy: ["session-2/bounce.md", "cria-uma-função-para-o-inimigo-ressaltar-bounceenemy", "Cria uma função para o inimigo ressaltar"],
     touchEnemy: ["session-2/game-over.md", "cria-uma-função-para-o-inimigo-apanhar-o-player-touchenemy", "Cria uma função para o inimigo apanhar o player"],
+    move: ["session-1/arrows.md", "a-função-move", "A função move"],
+    "move-walls": ["session-2/walls.md", "o-que-tens-de-fazer", "Limites do ecrã"],
+    keys: ["session-1/arrows.md", "as-setas", "As setas"],
     regras: ["javascript/functions.md", "uma-função-para-cada-regra", "Uma função para cada regra"],
     coin: ["session-1/create-coin.md", "cria-uma-moeda", "Cria uma moeda"],
     enemy: ["session-2/bounce.md", "cria-um-inimigo", "Cria um inimigo"],
@@ -2789,6 +3489,15 @@
     var d = anchor && DOCS[anchor];
     return d ? { anchor: anchor, page: d[0], hash: d[1], label: d[2] } : null;
   }
+  // For brackets: the step of the guide with the function they are in, to compare.
+  function stepIn(code, r) {
+    var before = blank(code).slice(r.from, r.list[0].from), name = "", m, re = /(?:\b(?:let|const|var)\s+|^[ \t]*)([\w$]+(?:\.move)?)\s*=\s*function\b|\b(Keyboard)\s*\.\s*on/gm;
+    before += (blank(code).slice(r.list[0].from).split("\n")[0] || "");
+    while ((m = re.exec(before))) name = m[1] || m[2];
+    if (name === "Keyboard") return /\benter\s*:/.test(r.text) ? "restart" : "keys";
+    if (/\.move$/.test(name)) return /staysOnScreen/.test(r.text) ? "move-walls" : "move";
+    return name && stepOf(name) !== "regras" ? stepOf(name) : "blocos";
+  }
   function docFor(message, options) {
     options = options || {};
     message = String(message || "").replace(/^Uncaught /, "");
@@ -2816,7 +3525,7 @@
         anchor = /Keyboard\s*\.\s*on/.test(code) ? "ref-keyboard" : "objetos-criar";
       else if (isSyntax && line && spotIn(src)) anchor = "objetos-js";
       else if (isSyntax && /([\w$"'`)\]}])\s+([A-Za-z_$][\w$]*)\s*:/.test(src)) anchor = "objetos-criar";
-      else if (isSyntax && isBracketMessage(message)) anchor = "blocos";
+      else if (isSyntax && isBracketMessage(message)) { explain(message, options); anchor = repaired(code) ? stepIn(code, LAST.found) : "blocos"; }
       else if ((m = /([\w$]+) is not defined/.exec(message)) && m[1].length >= 5 && closest(m[1], ["function"])) anchor = "funcoes";
       else if ((m = /([\w$]+) is not defined/.exec(message)) && OBJECT_ONLY.indexOf(m[1]) >= 0) anchor = "objeto-funcoes";
       else if (/^(?:ReferenceError: )?(score|points) is not defined/.test(message)) anchor = "points";
@@ -2848,5 +3557,22 @@
     return docOf(anchor);
   }
 
-  window.TumoErrors = { BUG: BUG, INFO: INFO, SHOW: SHOW, LEFT: LEFT, RIGHT: RIGHT, HAND: HAND, CHECK: CHECK, CLOSE: CLOSE, toMarkdown: toMarkdown, exampleApart: exampleApart, explain: explain, marks: marks, lint: lint, problems: problems, editsFor: editsFor, applied: applied, hunks: hunks, solves: solves, isFixed: isFixed, toHtml: toHtml, brackets: brackets, docFor: docFor };
+  // A mistake in here must never hide the student's: without an explanation, the error shows as the browser said it.
+  function safely(work, otherwise) {
+    return function () {
+      try { return work.apply(null, arguments); } catch (e) {
+        if (window.console) console.warn("tumo-errors:", e);
+        return otherwise.apply(null, arguments);
+      }
+    };
+  }
+  function asReported(code, reported) {
+    return (reported || []).map(function (r) {
+      var syntax = /SyntaxError/.test(r.text);
+      return { key: syntax ? "syntax" : missingName(r.text) ? "fn:" + missingName(r.text) : r.text + ":" + (r.first || r.line || 0), brackets: syntax, text: String(r.text), line: r.line || 0, hint: "", doc: null, marks: null, ghosts: [], edits: [] };
+    });
+  }
+  var safeLint = safely(lint, function () { return []; });
+  var safeProblems = safely(problems, asReported);
+  window.TumoErrors = { twice: twice, misplaced: misplaced, BUG: BUG, INFO: INFO, SHOW: SHOW, LEFT: LEFT, RIGHT: RIGHT, HAND: HAND, CHECK: CHECK, CLOSE: CLOSE, toMarkdown: toMarkdown, exampleApart: exampleApart, explain: explain, marks: marks, lint: safeLint, problems: safeProblems, editsFor: editsFor, applied: applied, hunks: hunks, solves: safely(solves, function () { return false; }), isFixed: isFixed, toHtml: toHtml, brackets: brackets, docFor: docFor };
 })();

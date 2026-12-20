@@ -1319,7 +1319,7 @@
     var problems = [];        // what the box goes through with ‹ ›
     var problemAt = 0;        // the one on show
     var runKeys = {};         // the ones of the last run: while typing, only these can come back
-    var reported = [];        // the errors the game gave in this run: [{ text, line }]
+    var reported = [];        // the errors the game gave in this run: [{ text, line, first, mark }] (line: where it is now; first: where it was; mark: the decoration that follows it)
     var codeBroken = false;   // a syntax error: the code did not run at all
 
     function findProblems() {
@@ -1346,19 +1346,31 @@
     // At each run: the problems that can be seen in the code; the ones the game gives come after (addError).
     function startErrors(keepPlace) {
       if (!keepPlace) problemAt = 0;
-      reported = [];
+      forgetReported();
       codeBroken = false;
       setProblems(findProblems());
     }
     function addError(text, line) {
-      if (reported.some(function (e) { return e.text === text && e.line === line; })) return;   // the same one, 60 times per second
+      if (reported.some(function (e) { return e.text === text && e.first === line; })) return;   // the same one, 60 times per second
       if (/SyntaxError/.test(text)) codeBroken = true;
-      reported.push({ text: text, line: line });
+      var mark = line && gameModel && line <= gameModel.getLineCount() ? gameModel.deltaDecorations([], [{ range: new monaco.Range(line, 1, line, 1), options: {} }])[0] : null;
+      reported.push({ text: text, line: line, first: line, mark: mark });
       setProblems(findProblems());
+    }
+    function forgetReported() {
+      if (gameModel) gameModel.deltaDecorations(reported.map(function (r) { return r.mark; }).filter(Boolean), []);
+      reported = [];
+    }
+    // The student writes above the error: its line goes down with the code.
+    function followReported() {
+      reported.forEach(function (r) {
+        var now = r.mark && gameModel.getDecorationRange(r.mark);
+        if (now) r.line = now.startLineNumber;
+      });
     }
     // A message that is not about the code (a file that can't be opened...).
     function showErrors(text) {
-      reported = [];
+      forgetReported();
       codeBroken = false;
       problemAt = 0;
       setProblems([{ key: text, text: text, line: 0, hint: "", ghosts: [], notCode: true }]);
@@ -1372,10 +1384,16 @@
       recheckTimer = setTimeout(function () {
         if (!problems.length || !window.TumoErrors || !TumoErrors.problems) return;
         var code = getCode();
+        followReported();
         try { new Function(code); } catch (e) {
           // Can't be read yet: the problems stay. But one about brackets follows what the student does
           // ("{[ ... ]": the [ is still there, and the ] is still to change).
-          if (!problems.some(function (p) { return p.brackets; })) return;
+          if (!problems.some(function (p) { return p.brackets; })) {
+            // Another mistake (a function pasted twice...): only its line and its suggestion follow the code.
+            var same = findProblems().filter(function (p) { return p.hint && runKeys[p.key]; }), current = problems[problemAt];
+            if (same.some(function (p) { return p.key === current.key; })) setProblems(same, true);
+            return;
+          }
           reported = reported.filter(function (r) { return !/SyntaxError/.test(r.text); }).concat({ text: "Uncaught SyntaxError: " + e.message, line: 0 });
           var now = findProblems().filter(function (p) { return p.hint && (p.brackets || runKeys[p.key]); });
           if (now.some(function (p) { return p.brackets; })) { codeBroken = true; setProblems(now, true); }
@@ -1391,7 +1409,8 @@
       var p = problems[problemAt];
       errors.style.display = p ? "block" : "none";
       errors.textContent = "";
-      if (!sameAsBefore) markCode(p, quiet);
+      // (what is drawn in the code must not stop the box)
+      if (!sameAsBefore) try { markCode(p, quiet); } catch (e) { console.warn(e); }
       if (!p) return;
       var bar = document.createElement("div");
       bar.className = "bar";

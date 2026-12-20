@@ -126,62 +126,6 @@ Ainda vês a versão antiga? Espera uns minutos e recarrega com `Ctrl` + `Shift`
 
 </div>
 
-## Publicar à mão
-
-Também podes fazer tudo no site do GitHub, passo a passo.
-
-### Cria o repositório
-
-<div class="step">
-
-Abre [esta página](https://github.com/new?template_owner=ritapatacas&template_name=lab-jszerojogo-start), já dentro da tua conta. Escreve um nome em **Repository name**, por exemplo `o-meu-jogo`, escolhe **Public** e carrega em **Create repository**.
-
-<div class="note">
-
-É uma cópia do jogo inicial, já com as imagens e a página: só falta o teu código.
-
-No nome, usa só letras minúsculas, números e `-`.
-
-</div>
-
-</div>
-
-### Põe lá o teu código
-
-<div class="step">
-
-1. No teu repositório, abre o `game.js` e carrega no lápis (**Edit this file**).
-2. Apaga tudo o que lá está e cola o teu código do editor.
-3. Carrega em **Commit changes...** e outra vez em **Commit changes**.
-
-<div class="note">
-
-Para copiares o código todo do editor: clica nele, `Ctrl` + `A` e `Ctrl` + `C`.
-
-Um **commit** é guardar uma versão, com uma mensagem que diz o que mudou.
-
-</div>
-
-</div>
-
-### Liga a página
-
-<div class="step">
-
-1. Abre **Settings** (no topo do repositório) e, à esquerda, **Pages**.
-2. Em **Branch**, escolhe `main` e carrega em **Save**.
-3. Espera um ou dois minutos e recarrega: aparece o link do teu jogo.
-
-<div class="note">
-
-O link é `nome.github.io/o-meu-jogo`, com o teu nome de utilizador e o nome do repositório.
-
-Para mudares o jogo, muda o `game.js` da mesma maneira: a página atualiza-se sozinha.
-
-</div>
-
-</div>
-
 <details class="extra" id="apagar-o-jogo">
 <summary>Quero tirar o jogo da internet</summary>
 
